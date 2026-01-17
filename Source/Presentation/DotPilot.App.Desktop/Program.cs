@@ -1,5 +1,6 @@
 using System;
 using Avalonia;
+using Avalonia.Logging;
 using DotPilot.App;
 using Microsoft.Build.Locator;
 
@@ -15,8 +16,18 @@ internal static class Program
     }
 
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    {
+        var app = AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();
+
+        // Wrap the default logger to filter out IME errors on Linux
+        if (OperatingSystem.IsLinux() && Logger.Sink is not null)
+        {
+            Logger.Sink = new FilteredLogSink(Logger.Sink);
+        }
+
+        return app;
+    }
 }

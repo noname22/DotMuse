@@ -173,6 +173,43 @@ public class DotPilotDockFactory : Factory
             CloseDockable(document);
         }
     }
+
+    public void ActivateDockable(string id)
+    {
+        if (_rootDock is null) return;
+
+        var dockable = FindDockableById(_rootDock, id);
+        if (dockable is not null)
+        {
+            SetActiveDockable(dockable);
+            if (dockable.Owner is IDock owner)
+            {
+                SetFocusedDockable(owner, dockable);
+            }
+        }
+    }
+
+    private static IDockable? FindDockableById(IDockable dockable, string id)
+    {
+        if (dockable.Id == id)
+        {
+            return dockable;
+        }
+
+        if (dockable is IDock dock && dock.VisibleDockables is not null)
+        {
+            foreach (var child in dock.VisibleDockables)
+            {
+                var found = FindDockableById(child, id);
+                if (found is not null)
+                {
+                    return found;
+                }
+            }
+        }
+
+        return null;
+    }
 }
 
 public partial class WelcomeDocumentViewModel : Document

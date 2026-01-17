@@ -259,6 +259,24 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void ShowSolutionExplorer()
+    {
+        _dockFactory.ActivateDockable("SolutionExplorer");
+    }
+
+    [RelayCommand]
+    private void ShowErrorList()
+    {
+        _dockFactory.ActivateDockable("ErrorList");
+    }
+
+    [RelayCommand]
+    private void ShowOutput()
+    {
+        _dockFactory.ActivateDockable("Output");
+    }
+
+    [RelayCommand]
     private void Exit()
     {
         Environment.Exit(0);

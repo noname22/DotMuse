@@ -23,6 +23,7 @@
 
   <ItemGroup Label="Docking">
     <PackageVersion Include="Dock.Avalonia" Version="11.3.8" />
+    <PackageVersion Include="Dock.Avalonia.Themes.Fluent" Version="11.3.8" />
     <PackageVersion Include="Dock.Model" Version="11.3.8" />
     <PackageVersion Include="Dock.Model.Mvvm" Version="11.3.8" />
   </ItemGroup>

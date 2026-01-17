@@ -52,9 +52,9 @@
             </MenuItem>
 
             <MenuItem Header="_View">
-                <MenuItem Header="Solution _Explorer" />
-                <MenuItem Header="_Error List" />
-                <MenuItem Header="_Output" />
+                <MenuItem Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}" />
+                <MenuItem Header="_Error List" Command="{Binding ShowErrorListCommand}" />
+                <MenuItem Header="_Output" Command="{Binding ShowOutputCommand}" />
                 <Separator />
                 <MenuItem Header="Toggle _Dark Theme" Command="{Binding ToggleThemeCommand}" />
             </MenuItem>

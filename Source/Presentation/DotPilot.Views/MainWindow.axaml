@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:DotPilot.ViewModels"
         xmlns:dock="using:Dock.Avalonia.Controls"
+        xmlns:mi="using:Material.Icons.Avalonia"
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
         x:Class="DotPilot.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -85,16 +86,22 @@
         <!-- Toolbar -->
         <Border DockPanel.Dock="Top" Background="#3C3C3C" Padding="4">
             <StackPanel Orientation="Horizontal" Spacing="4">
-                <Button Content="▶" ToolTip.Tip="Start Debugging (F5)"
+                <Button ToolTip.Tip="Start Debugging (F5)"
                         Command="{Binding StartDebuggingCommand}"
-                        Width="32" Height="32" />
-                <Button Content="⏹" ToolTip.Tip="Stop Debugging"
+                        Width="32" Height="32">
+                    <mi:MaterialIcon Kind="Play" Width="16" Height="16" />
+                </Button>
+                <Button ToolTip.Tip="Stop Debugging"
                         Command="{Binding StopDebuggingCommand}"
-                        Width="32" Height="32" />
+                        Width="32" Height="32">
+                    <mi:MaterialIcon Kind="Stop" Width="16" Height="16" />
+                </Button>
                 <Separator Width="1" Height="24" Background="#555555" Margin="4,0" />
-                <Button Content="🔨" ToolTip.Tip="Build Solution"
+                <Button ToolTip.Tip="Build Solution"
                         Command="{Binding BuildSolutionCommand}"
-                        Width="32" Height="32" />
+                        Width="32" Height="32">
+                    <mi:MaterialIcon Kind="Hammer" Width="16" Height="16" />
+                </Button>
             </StackPanel>
         </Border>
 

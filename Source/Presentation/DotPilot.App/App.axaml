@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="using:DotPilot.Views"
              xmlns:dock="using:Dock.Avalonia.Themes.Fluent"
+             xmlns:mi="using:Material.Icons.Avalonia"
              x:Class="DotPilot.App.App"
              RequestedThemeVariant="Dark">
 
@@ -14,6 +15,8 @@
         <dock:DockFluentTheme />
         <!-- AvaloniaEdit styles (required for TextEditor to render) -->
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+        <!-- Material Icons -->
+        <mi:MaterialIconStyles />
     </Application.Styles>
 
     <Application.Resources>

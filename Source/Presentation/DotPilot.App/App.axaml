@@ -12,6 +12,8 @@
     <Application.Styles>
         <FluentTheme />
         <dock:DockFluentTheme />
+        <!-- AvaloniaEdit styles (required for TextEditor to render) -->
+        <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
     </Application.Styles>
 
     <Application.Resources>

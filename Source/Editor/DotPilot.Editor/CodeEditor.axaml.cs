@@ -82,6 +82,12 @@ public partial class CodeEditor : UserControl
         _editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
         _editor.TextArea.LeftMargins.Insert(0, new BreakpointMargin(this));
 
+        // Apply initial text that may have been set before the editor was loaded
+        if (!string.IsNullOrEmpty(Text))
+        {
+            _editor.Document.Text = Text;
+        }
+
         UpdateSyntaxHighlighting();
     }
 

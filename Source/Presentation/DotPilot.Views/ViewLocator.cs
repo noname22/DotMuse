@@ -14,7 +14,7 @@ public class ViewLocator : IDataTemplate
     {
         if (param is null) return null;
 
-        return param switch
+        Control? view = param switch
         {
             SolutionExplorerToolViewModel => new SolutionExplorerView(),
             ErrorListToolViewModel => new ErrorListView(),
@@ -25,6 +25,13 @@ public class ViewLocator : IDataTemplate
             WelcomeDocumentViewModel => new WelcomeDocumentView(),
             _ => CreateDefaultView(param)
         };
+
+        if (view is not null)
+        {
+            view.DataContext = param;
+        }
+
+        return view;
     }
 
     private static Control CreateDefaultView(object param)

@@ -14,6 +14,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IDocumentService _documentService;
     private readonly IBuildService _buildService;
     private readonly IDebugService _debugService;
+    private readonly IFileDialogService _fileDialogService;
     private readonly IMessenger _messenger;
     private readonly DotPilotDockFactory _dockFactory;
 
@@ -40,6 +41,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IDocumentService documentService,
         IBuildService buildService,
         IDebugService debugService,
+        IFileDialogService fileDialogService,
         IMessenger messenger,
         DotPilotDockFactory dockFactory)
     {
@@ -47,6 +49,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _documentService = documentService;
         _buildService = buildService;
         _debugService = debugService;
+        _fileDialogService = fileDialogService;
         _messenger = messenger;
         _dockFactory = dockFactory;
 
@@ -136,7 +139,12 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task OpenSolutionAsync()
     {
+        var filePath = await _fileDialogService.OpenSolutionFileAsync();
+        if (filePath is null)
+            return;
+
         StatusText = "Opening solution...";
+        await _solutionService.OpenSolutionAsync(filePath);
     }
 
     [RelayCommand]

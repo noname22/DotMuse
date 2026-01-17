@@ -1,0 +1,270 @@
+using DotPilot.Core.Abstractions.Models;
+using DotPilot.Core.Abstractions.Services;
+using Microsoft.Extensions.Logging;
+using Microsoft.VisualStudio.SolutionPersistence;
+using Microsoft.VisualStudio.SolutionPersistence.Model;
+using Microsoft.VisualStudio.SolutionPersistence.Serializer;
+
+namespace DotPilot.Workspace;
+
+#pragma warning disable CS0067 // Event is never used
+public sealed class SolutionService : ISolutionService
+{
+    private readonly WorkspaceManager _workspaceManager;
+    private readonly ILogger<SolutionService> _logger;
+    private SolutionInfo? _currentSolution;
+
+    public SolutionInfo? CurrentSolution => _currentSolution;
+
+    public event EventHandler<SolutionOpenedEventArgs>? SolutionOpened;
+    public event EventHandler<EventArgs>? SolutionClosed;
+    public event EventHandler<ProjectChangedEventArgs>? ProjectChanged;
+#pragma warning restore CS0067
+
+    public SolutionService(WorkspaceManager workspaceManager, ILogger<SolutionService> logger)
+    {
+        _workspaceManager = workspaceManager;
+        _logger = logger;
+    }
+
+    public async Task<SolutionInfo> OpenSolutionAsync(string filePath, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Opening solution: {FilePath}", filePath);
+
+        var roslynSolution = await _workspaceManager.OpenSolutionAsync(filePath, cancellationToken);
+        var solutionModel = await ParseSolutionFileAsync(filePath, cancellationToken);
+
+        var projects = new List<ProjectInfo>();
+        var folders = new List<SolutionFolder>();
+
+        if (solutionModel is not null)
+        {
+            folders.AddRange(BuildSolutionFolders(solutionModel, roslynSolution));
+        }
+
+        foreach (var roslynProject in roslynSolution.Projects)
+        {
+            if (!IsInFolder(solutionModel, roslynProject.FilePath))
+            {
+                projects.Add(BuildProjectInfo(roslynProject));
+            }
+        }
+
+        _currentSolution = new SolutionInfo(
+            filePath,
+            Path.GetFileNameWithoutExtension(filePath),
+            projects,
+            folders);
+
+        SolutionOpened?.Invoke(this, new SolutionOpenedEventArgs(_currentSolution));
+
+        return _currentSolution;
+    }
+
+    public Task CloseSolutionAsync(CancellationToken cancellationToken = default)
+    {
+        _workspaceManager.CloseSolution();
+        _currentSolution = null;
+
+        SolutionClosed?.Invoke(this, EventArgs.Empty);
+
+        return Task.CompletedTask;
+    }
+
+    public Task<ProjectInfo?> GetProjectAsync(Guid projectId, CancellationToken cancellationToken = default)
+    {
+        var project = FindProjectInSolution(_currentSolution, projectId);
+        return Task.FromResult(project);
+    }
+
+    public Task<DocumentInfo?> GetDocumentAsync(string filePath, CancellationToken cancellationToken = default)
+    {
+        if (_currentSolution is null) return Task.FromResult<DocumentInfo?>(null);
+
+        var document = FindDocumentInSolution(_currentSolution, filePath);
+        return Task.FromResult(document);
+    }
+
+    private static async Task<SolutionModel?> ParseSolutionFileAsync(string filePath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            ISolutionSerializer? serializer = Path.GetExtension(filePath).ToLowerInvariant() switch
+            {
+                ".sln" => SolutionSerializers.SlnFileV12,
+                ".slnx" => SolutionSerializers.SlnXml,
+                _ => null
+            };
+
+            if (serializer is null) return null;
+
+            return await serializer.OpenAsync(filePath, cancellationToken);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static IEnumerable<SolutionFolder> BuildSolutionFolders(
+        SolutionModel solutionModel,
+        Microsoft.CodeAnalysis.Solution roslynSolution)
+    {
+        var result = new List<SolutionFolder>();
+
+        foreach (var folder in solutionModel.SolutionFolders ?? [])
+        {
+            var subFolders = new List<SolutionFolder>();
+            var projects = new List<ProjectInfo>();
+
+            foreach (var item in folder.Files ?? [])
+            {
+                var roslynProject = roslynSolution.Projects
+                    .FirstOrDefault(p => p.FilePath?.EndsWith(item, StringComparison.OrdinalIgnoreCase) == true);
+
+                if (roslynProject is not null)
+                {
+                    projects.Add(BuildProjectInfo(roslynProject));
+                }
+            }
+
+            result.Add(new SolutionFolder(folder.Path ?? "Unknown", projects, subFolders));
+        }
+
+        return result;
+    }
+
+    private static bool IsInFolder(SolutionModel? solutionModel, string? projectPath)
+    {
+        if (solutionModel is null || projectPath is null) return false;
+
+        return solutionModel.SolutionFolders?
+            .SelectMany(f => f.Files ?? [])
+            .Any(f => projectPath.EndsWith(f, StringComparison.OrdinalIgnoreCase)) == true;
+    }
+
+    private static ProjectInfo BuildProjectInfo(Microsoft.CodeAnalysis.Project roslynProject)
+    {
+        var documents = roslynProject.Documents
+            .Select(d => new DocumentInfo(
+                d.FilePath ?? string.Empty,
+                d.Name,
+                GetDocumentKind(d.FilePath ?? string.Empty),
+                d.Folders.ToList()))
+            .ToList();
+
+        var projectRefs = roslynProject.ProjectReferences
+            .Select(r => new ProjectReference(r.ProjectId.Id, roslynProject.Solution.GetProject(r.ProjectId)?.Name ?? "Unknown"))
+            .ToList();
+
+        var packageRefs = roslynProject.MetadataReferences
+            .OfType<Microsoft.CodeAnalysis.PortableExecutableReference>()
+            .Where(r => r.FilePath?.Contains("nuget", StringComparison.OrdinalIgnoreCase) == true)
+            .Select(r => new PackageReference(
+                Path.GetFileNameWithoutExtension(r.FilePath ?? "Unknown"),
+                "Unknown"))
+            .ToList();
+
+        return new ProjectInfo(
+            roslynProject.Id.Id,
+            roslynProject.Name,
+            roslynProject.FilePath ?? string.Empty,
+            GetProjectKind(roslynProject),
+            documents,
+            projectRefs,
+            packageRefs);
+    }
+
+    private static ProjectKind GetProjectKind(Microsoft.CodeAnalysis.Project project)
+    {
+        var outputKind = project.CompilationOptions?.OutputKind;
+        return outputKind switch
+        {
+            Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary => ProjectKind.ClassLibrary,
+            Microsoft.CodeAnalysis.OutputKind.ConsoleApplication => ProjectKind.Console,
+            Microsoft.CodeAnalysis.OutputKind.WindowsApplication => ProjectKind.WinExe,
+            _ => ProjectKind.Unknown
+        };
+    }
+
+    private static DocumentKind GetDocumentKind(string filePath)
+    {
+        var extension = Path.GetExtension(filePath).ToLowerInvariant();
+        return extension switch
+        {
+            ".cs" => DocumentKind.CSharp,
+            ".razor" or ".cshtml" => DocumentKind.Razor,
+            ".xaml" or ".axaml" => DocumentKind.Xaml,
+            ".json" => DocumentKind.Json,
+            ".xml" or ".csproj" or ".props" or ".targets" => DocumentKind.Xml,
+            ".md" or ".markdown" => DocumentKind.Markdown,
+            _ => DocumentKind.Text
+        };
+    }
+
+    private static ProjectInfo? FindProjectInSolution(SolutionInfo? solution, Guid projectId)
+    {
+        if (solution is null) return null;
+
+        var project = solution.Projects.FirstOrDefault(p => p.Id == projectId);
+        if (project is not null) return project;
+
+        foreach (var folder in solution.Folders)
+        {
+            project = FindProjectInFolder(folder, projectId);
+            if (project is not null) return project;
+        }
+
+        return null;
+    }
+
+    private static ProjectInfo? FindProjectInFolder(SolutionFolder folder, Guid projectId)
+    {
+        var project = folder.Projects.FirstOrDefault(p => p.Id == projectId);
+        if (project is not null) return project;
+
+        foreach (var subFolder in folder.SubFolders)
+        {
+            project = FindProjectInFolder(subFolder, projectId);
+            if (project is not null) return project;
+        }
+
+        return null;
+    }
+
+    private static DocumentInfo? FindDocumentInSolution(SolutionInfo solution, string filePath)
+    {
+        foreach (var project in solution.Projects)
+        {
+            var doc = project.Documents.FirstOrDefault(d =>
+                string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+            if (doc is not null) return doc;
+        }
+
+        foreach (var folder in solution.Folders)
+        {
+            var doc = FindDocumentInFolder(folder, filePath);
+            if (doc is not null) return doc;
+        }
+
+        return null;
+    }
+
+    private static DocumentInfo? FindDocumentInFolder(SolutionFolder folder, string filePath)
+    {
+        foreach (var project in folder.Projects)
+        {
+            var doc = project.Documents.FirstOrDefault(d =>
+                string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+            if (doc is not null) return doc;
+        }
+
+        foreach (var subFolder in folder.SubFolders)
+        {
+            var doc = FindDocumentInFolder(subFolder, filePath);
+            if (doc is not null) return doc;
+        }
+
+        return null;
+    }
+}

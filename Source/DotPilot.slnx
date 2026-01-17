@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/Core/">
+    <Project Path="Core/DotPilot.Core.Abstractions/DotPilot.Core.Abstractions.csproj" />
+    <Project Path="Core/DotPilot.Core/DotPilot.Core.csproj" />
+  </Folder>
+  <Folder Name="/Infrastructure/">
+    <Project Path="Infrastructure/DotPilot.Workspace/DotPilot.Workspace.csproj" />
+    <Project Path="Infrastructure/DotPilot.Build/DotPilot.Build.csproj" />
+    <Project Path="Infrastructure/DotPilot.LanguageServices/DotPilot.LanguageServices.csproj" />
+    <Project Path="Infrastructure/DotPilot.Debugger/DotPilot.Debugger.csproj" />
+  </Folder>
+  <Folder Name="/Editor/">
+    <Project Path="Editor/DotPilot.Editor/DotPilot.Editor.csproj" />
+  </Folder>
+  <Folder Name="/Presentation/">
+    <Project Path="Presentation/DotPilot.ViewModels/DotPilot.ViewModels.csproj" />
+    <Project Path="Presentation/DotPilot.Views/DotPilot.Views.csproj" />
+    <Project Path="Presentation/DotPilot.App/DotPilot.App.csproj" />
+    <Project Path="Presentation/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj" />
+  </Folder>
+</Solution>

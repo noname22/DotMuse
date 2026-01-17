@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DotPilot.ViewModels.Tools"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="200"
+             x:Class="DotPilot.Views.Tools.CallStackView"
+             x:DataType="vm:CallStackToolViewModel"
+             Background="#1E1E1E">
+
+    <ListBox ItemsSource="{Binding StackFrames}"
+             SelectedItem="{Binding SelectedFrame}"
+             Background="Transparent">
+        <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:StackFrameViewModel">
+                <TextBlock Text="{Binding DisplayText}"
+                           Foreground="#CCCCCC"
+                           FontFamily="Cascadia Code, Consolas, Courier New"
+                           FontSize="12"
+                           Padding="4" />
+            </DataTemplate>
+        </ListBox.ItemTemplate>
+    </ListBox>
+</UserControl>

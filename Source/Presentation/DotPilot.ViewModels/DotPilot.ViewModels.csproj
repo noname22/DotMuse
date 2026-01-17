@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\DotPilot.Core\DotPilot.Core.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\DotPilot.Workspace\DotPilot.Workspace.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\DotPilot.Build\DotPilot.Build.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\DotPilot.LanguageServices\DotPilot.LanguageServices.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\DotPilot.Debugger\DotPilot.Debugger.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Dock.Avalonia" />
+    <PackageReference Include="Dock.Model" />
+    <PackageReference Include="Dock.Model.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+</Project>

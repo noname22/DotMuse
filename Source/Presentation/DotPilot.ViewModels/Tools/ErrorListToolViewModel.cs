@@ -1,0 +1,128 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using DotPilot.Core.Abstractions.Models;
+using DotPilot.Core.Abstractions.Services;
+using DotPilot.Core.Messaging;
+using DotPilot.ViewModels.Dock;
+
+namespace DotPilot.ViewModels.Tools;
+
+public partial class ErrorListToolViewModel : ToolViewModelBase
+{
+    private readonly IDiagnosticsService _diagnosticsService;
+    private readonly IMessenger _messenger;
+
+    [ObservableProperty]
+    private ObservableCollection<DiagnosticItemViewModel> _diagnostics = [];
+
+    [ObservableProperty]
+    private bool _showErrors = true;
+
+    [ObservableProperty]
+    private bool _showWarnings = true;
+
+    [ObservableProperty]
+    private bool _showMessages = true;
+
+    [ObservableProperty]
+    private int _errorCount;
+
+    [ObservableProperty]
+    private int _warningCount;
+
+    [ObservableProperty]
+    private int _messageCount;
+
+    public ErrorListToolViewModel(IDiagnosticsService diagnosticsService, IMessenger messenger)
+    {
+        _diagnosticsService = diagnosticsService;
+        _messenger = messenger;
+
+        _diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
+    }
+
+    private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
+    {
+        UpdateDiagnostics(e.Diagnostics);
+    }
+
+    private void UpdateDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
+    {
+        Diagnostics.Clear();
+
+        foreach (var diag in diagnostics)
+        {
+            Diagnostics.Add(new DiagnosticItemViewModel(diag));
+        }
+
+        ErrorCount = diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error);
+        WarningCount = diagnostics.Count(d => d.Severity == DiagnosticSeverity.Warning);
+        MessageCount = diagnostics.Count(d => d.Severity is DiagnosticSeverity.Info or DiagnosticSeverity.Hidden);
+
+        ApplyFilter();
+    }
+
+    partial void OnShowErrorsChanged(bool value) => ApplyFilter();
+    partial void OnShowWarningsChanged(bool value) => ApplyFilter();
+    partial void OnShowMessagesChanged(bool value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        foreach (var diag in Diagnostics)
+        {
+            diag.IsVisible = diag.Severity switch
+            {
+                DiagnosticSeverity.Error => ShowErrors,
+                DiagnosticSeverity.Warning => ShowWarnings,
+                _ => ShowMessages
+            };
+        }
+    }
+
+    [RelayCommand]
+    private void NavigateToDiagnostic(DiagnosticItemViewModel? item)
+    {
+        if (item is null) return;
+
+        var location = new Location(
+            item.FilePath,
+            item.StartLine,
+            item.StartColumn,
+            item.EndLine,
+            item.EndColumn);
+
+        _messenger.Send(new NavigateToLocationMessage(location));
+    }
+}
+
+public partial class DiagnosticItemViewModel : ObservableObject
+{
+    public string Id { get; }
+    public string Message { get; }
+    public DiagnosticSeverity Severity { get; }
+    public string FilePath { get; }
+    public string FileName { get; }
+    public int StartLine { get; }
+    public int StartColumn { get; }
+    public int EndLine { get; }
+    public int EndColumn { get; }
+    public string? ProjectName { get; }
+
+    [ObservableProperty]
+    private bool _isVisible = true;
+
+    public DiagnosticItemViewModel(DiagnosticInfo diagnostic)
+    {
+        Id = diagnostic.Id;
+        Message = diagnostic.Message;
+        Severity = diagnostic.Severity;
+        FilePath = diagnostic.FilePath;
+        FileName = Path.GetFileName(diagnostic.FilePath);
+        StartLine = diagnostic.StartLine;
+        StartColumn = diagnostic.StartColumn;
+        EndLine = diagnostic.EndLine;
+        EndColumn = diagnostic.EndColumn;
+        ProjectName = diagnostic.ProjectName;
+    }
+}

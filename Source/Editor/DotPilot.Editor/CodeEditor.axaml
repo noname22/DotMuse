@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:aedit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+             xmlns:local="clr-namespace:DotPilot.Editor"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="DotPilot.Editor.CodeEditor"
+             x:DataType="local:CodeEditor">
+
+    <Grid>
+        <aedit:TextEditor Name="Editor"
+                          FontFamily="Cascadia Code, JetBrains Mono, Consolas, Courier New"
+                          FontSize="14"
+                          ShowLineNumbers="True"
+                          Background="#1E1E1E"
+                          Foreground="#D4D4D4"
+                          LineNumbersForeground="#858585"
+                          WordWrap="False"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto" />
+    </Grid>
+</UserControl>

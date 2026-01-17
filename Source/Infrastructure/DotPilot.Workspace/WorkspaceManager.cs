@@ -1,0 +1,134 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.MSBuild;
+using Microsoft.Extensions.Logging;
+
+namespace DotPilot.Workspace;
+
+public sealed class WorkspaceManager : IDisposable
+{
+    private readonly ILogger<WorkspaceManager> _logger;
+    private MSBuildWorkspace? _workspace;
+    private Solution? _solution;
+    private readonly object _lock = new();
+
+    public MSBuildWorkspace? Workspace => _workspace;
+    public Solution? CurrentSolution => _solution;
+
+    public event EventHandler<WorkspaceChangedEventArgs>? WorkspaceChanged;
+    public event EventHandler<DocumentChangedEventArgs>? DocumentChanged;
+
+    public WorkspaceManager(ILogger<WorkspaceManager> logger)
+    {
+        _logger = logger;
+    }
+
+    public async Task<Solution> OpenSolutionAsync(string solutionPath, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            _workspace?.Dispose();
+            _workspace = MSBuildWorkspace.Create();
+            _workspace.WorkspaceFailed += OnWorkspaceFailed;
+        }
+
+        _logger.LogInformation("Opening solution: {SolutionPath}", solutionPath);
+
+        _solution = await _workspace.OpenSolutionAsync(solutionPath, cancellationToken: cancellationToken);
+
+        _logger.LogInformation("Solution opened with {ProjectCount} projects", _solution.ProjectIds.Count);
+
+        WorkspaceChanged?.Invoke(this, new WorkspaceChangedEventArgs(WorkspaceChangeKind.SolutionOpened));
+
+        return _solution;
+    }
+
+    public void CloseSolution()
+    {
+        lock (_lock)
+        {
+            _solution = null;
+            _workspace?.Dispose();
+            _workspace = null;
+        }
+
+        WorkspaceChanged?.Invoke(this, new WorkspaceChangedEventArgs(WorkspaceChangeKind.SolutionClosed));
+    }
+
+    public void UpdateDocument(DocumentId documentId, string text)
+    {
+        if (_workspace is null || _solution is null) return;
+
+        var document = _solution.GetDocument(documentId);
+        if (document is null) return;
+
+        var newText = Microsoft.CodeAnalysis.Text.SourceText.From(text);
+        _solution = _solution.WithDocumentText(documentId, newText);
+
+        if (!_workspace.TryApplyChanges(_solution))
+        {
+            _logger.LogWarning("Failed to apply document changes for {DocumentId}", documentId);
+        }
+
+        DocumentChanged?.Invoke(this, new DocumentChangedEventArgs(documentId));
+    }
+
+    public Document? GetDocument(string filePath)
+    {
+        if (_solution is null) return null;
+
+        return _solution.Projects
+            .SelectMany(p => p.Documents)
+            .FirstOrDefault(d => string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public DocumentId? GetDocumentId(string filePath)
+    {
+        return GetDocument(filePath)?.Id;
+    }
+
+    public Project? GetProject(string filePath)
+    {
+        if (_solution is null) return null;
+
+        return _solution.Projects
+            .FirstOrDefault(p => string.Equals(p.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void OnWorkspaceFailed(object? sender, WorkspaceDiagnosticEventArgs e)
+    {
+        if (e.Diagnostic.Kind == WorkspaceDiagnosticKind.Failure)
+        {
+            _logger.LogError("Workspace failure: {Message}", e.Diagnostic.Message);
+        }
+        else
+        {
+            _logger.LogWarning("Workspace warning: {Message}", e.Diagnostic.Message);
+        }
+    }
+
+    public void Dispose()
+    {
+        _workspace?.Dispose();
+    }
+}
+
+public sealed class WorkspaceChangedEventArgs(WorkspaceChangeKind kind) : EventArgs
+{
+    public WorkspaceChangeKind Kind { get; } = kind;
+}
+
+public sealed class DocumentChangedEventArgs(DocumentId documentId) : EventArgs
+{
+    public DocumentId DocumentId { get; } = documentId;
+}
+
+public enum WorkspaceChangeKind
+{
+    SolutionOpened,
+    SolutionClosed,
+    ProjectAdded,
+    ProjectRemoved,
+    DocumentAdded,
+    DocumentRemoved,
+    DocumentChanged
+}

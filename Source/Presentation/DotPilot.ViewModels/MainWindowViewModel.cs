@@ -1,0 +1,258 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Dock.Model.Controls;
+using DotPilot.Core.Abstractions.Models;
+using DotPilot.Core.Abstractions.Services;
+using DotPilot.Core.Messaging;
+using DotPilot.ViewModels.Dock;
+
+namespace DotPilot.ViewModels;
+
+public partial class MainWindowViewModel : ViewModelBase
+{
+    private readonly ISolutionService _solutionService;
+    private readonly IDocumentService _documentService;
+    private readonly IBuildService _buildService;
+    private readonly IDebugService _debugService;
+    private readonly IMessenger _messenger;
+    private readonly DotPilotDockFactory _dockFactory;
+
+    [ObservableProperty]
+    private IRootDock? _layout;
+
+    [ObservableProperty]
+    private string _title = "DotPilot";
+
+    [ObservableProperty]
+    private string _statusText = "Ready";
+
+    [ObservableProperty]
+    private bool _isDarkTheme = true;
+
+    [ObservableProperty]
+    private bool _isBuildInProgress;
+
+    [ObservableProperty]
+    private DebugState _debugState = DebugState.Idle;
+
+    public MainWindowViewModel(
+        ISolutionService solutionService,
+        IDocumentService documentService,
+        IBuildService buildService,
+        IDebugService debugService,
+        IMessenger messenger,
+        DotPilotDockFactory dockFactory)
+    {
+        _solutionService = solutionService;
+        _documentService = documentService;
+        _buildService = buildService;
+        _debugService = debugService;
+        _messenger = messenger;
+        _dockFactory = dockFactory;
+
+        Layout = _dockFactory.CreateLayout();
+        _dockFactory.InitLayout(Layout);
+
+        SubscribeToEvents();
+        RegisterMessages();
+    }
+
+    private void SubscribeToEvents()
+    {
+        _solutionService.SolutionOpened += OnSolutionOpened;
+        _solutionService.SolutionClosed += OnSolutionClosed;
+        _buildService.BuildStarted += OnBuildStarted;
+        _buildService.BuildCompleted += OnBuildCompleted;
+        _debugService.StateChanged += OnDebugStateChanged;
+    }
+
+    private void RegisterMessages()
+    {
+        _messenger.Register<DocumentOpenedMessage>(this, OnDocumentOpenRequested);
+        _messenger.Register<NavigateToLocationMessage>(this, OnNavigateToLocation);
+        _messenger.Register<StatusBarUpdateMessage>(this, msg => StatusText = msg.Text);
+    }
+
+    private void OnSolutionOpened(object? sender, SolutionOpenedEventArgs e)
+    {
+        Title = $"DotPilot - {e.Solution.Name}";
+        StatusText = $"Opened {e.Solution.Name}";
+    }
+
+    private void OnSolutionClosed(object? sender, EventArgs e)
+    {
+        Title = "DotPilot";
+        StatusText = "Ready";
+    }
+
+    private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
+    {
+        IsBuildInProgress = true;
+        StatusText = "Building...";
+    }
+
+    private void OnBuildCompleted(object? sender, BuildCompletedEventArgs e)
+    {
+        IsBuildInProgress = false;
+        StatusText = e.Result.Success
+            ? $"Build succeeded ({e.Result.Duration.TotalSeconds:F1}s)"
+            : $"Build failed with {e.Result.Diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error)} error(s)";
+    }
+
+    private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
+    {
+        DebugState = e.NewState;
+    }
+
+    private async void OnDocumentOpenRequested(DocumentOpenedMessage message)
+    {
+        await OpenDocumentAsync(message.FilePath);
+    }
+
+    private void OnNavigateToLocation(NavigateToLocationMessage message)
+    {
+        _ = NavigateToLocationAsync(message.Location);
+    }
+
+    private async Task NavigateToLocationAsync(Location location)
+    {
+        var doc = await OpenDocumentAsync(location.FilePath);
+        if (doc is not null)
+        {
+            doc.CaretLine = location.StartLine;
+            doc.CaretColumn = location.StartColumn;
+        }
+    }
+
+    private async Task<CodeEditorDocumentViewModel?> OpenDocumentAsync(string filePath)
+    {
+        var openDoc = await _documentService.OpenDocumentAsync(filePath);
+        var viewModel = new CodeEditorDocumentViewModel(filePath, openDoc.Content);
+
+        _dockFactory.OpenDocument(viewModel);
+        return viewModel;
+    }
+
+    [RelayCommand]
+    private async Task OpenSolutionAsync()
+    {
+        StatusText = "Opening solution...";
+    }
+
+    [RelayCommand]
+    private async Task CloseSolutionAsync()
+    {
+        await _solutionService.CloseSolutionAsync();
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        if (_documentService.ActiveDocument is not null)
+        {
+            await _documentService.SaveDocumentAsync(_documentService.ActiveDocument.FilePath);
+            StatusText = $"Saved {_documentService.ActiveDocument.Name}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveAllAsync()
+    {
+        await _documentService.SaveAllDocumentsAsync();
+        StatusText = "All files saved";
+    }
+
+    [RelayCommand]
+    private async Task BuildSolutionAsync()
+    {
+        if (_solutionService.CurrentSolution is null)
+        {
+            StatusText = "No solution loaded";
+            return;
+        }
+
+        await _buildService.BuildSolutionAsync();
+    }
+
+    [RelayCommand]
+    private async Task RebuildSolutionAsync()
+    {
+        if (_solutionService.CurrentSolution is null)
+        {
+            StatusText = "No solution loaded";
+            return;
+        }
+
+        await _buildService.RebuildSolutionAsync();
+    }
+
+    [RelayCommand]
+    private async Task CleanSolutionAsync()
+    {
+        if (_solutionService.CurrentSolution is null)
+        {
+            StatusText = "No solution loaded";
+            return;
+        }
+
+        await _buildService.CleanSolutionAsync();
+    }
+
+    [RelayCommand]
+    private void CancelBuild()
+    {
+        _buildService.CancelBuild();
+        StatusText = "Build cancelled";
+    }
+
+    [RelayCommand]
+    private async Task StartDebuggingAsync()
+    {
+        if (_solutionService.CurrentSolution is null)
+        {
+            StatusText = "No solution loaded";
+            return;
+        }
+
+        var project = _solutionService.CurrentSolution.Projects
+            .FirstOrDefault(p => p.Kind is ProjectKind.Console or ProjectKind.WinExe or ProjectKind.WebApplication);
+
+        if (project is null)
+        {
+            StatusText = "No runnable project found";
+            return;
+        }
+
+        var outputPath = Path.Combine(
+            Path.GetDirectoryName(project.FilePath)!,
+            "bin", "Debug", "net10.0",
+            $"{project.Name}.dll");
+
+        var config = new DebugConfiguration(
+            Name: project.Name,
+            Program: outputPath,
+            WorkingDirectory: Path.GetDirectoryName(project.FilePath)!,
+            Arguments: [],
+            EnvironmentVariables: new Dictionary<string, string>());
+
+        await _debugService.StartDebuggingAsync(config);
+    }
+
+    [RelayCommand]
+    private async Task StopDebuggingAsync()
+    {
+        await _debugService.StopDebuggingAsync();
+    }
+
+    [RelayCommand]
+    private void ToggleTheme()
+    {
+        IsDarkTheme = !IsDarkTheme;
+    }
+
+    [RelayCommand]
+    private void Exit()
+    {
+        Environment.Exit(0);
+    }
+}

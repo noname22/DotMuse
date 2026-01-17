@@ -1,0 +1,66 @@
+using DotPilot.Build;
+using DotPilot.Core.Abstractions.Services;
+using DotPilot.Core.Messaging;
+using DotPilot.Core.Services;
+using DotPilot.Debugger;
+using DotPilot.LanguageServices;
+using DotPilot.ViewModels;
+using DotPilot.ViewModels.Dock;
+using DotPilot.ViewModels.Tools;
+using DotPilot.Workspace;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace DotPilot.App.Services;
+
+public static class ServiceConfiguration
+{
+    public static void ConfigureServices(IServiceCollection services)
+    {
+        ConfigureLogging(services);
+        ConfigureCoreServices(services);
+        ConfigureInfrastructureServices(services);
+        ConfigureViewModels(services);
+    }
+
+    private static void ConfigureLogging(IServiceCollection services)
+    {
+        services.AddLogging(builder =>
+        {
+            builder.SetMinimumLevel(LogLevel.Debug);
+            builder.AddDebug();
+        });
+    }
+
+    private static void ConfigureCoreServices(IServiceCollection services)
+    {
+        services.AddSingleton<IMessenger>(_ => Messenger.Default);
+    }
+
+    private static void ConfigureInfrastructureServices(IServiceCollection services)
+    {
+        services.AddSingleton<WorkspaceManager>();
+        services.AddSingleton<ISolutionService>(sp => sp.GetRequiredService<SolutionService>());
+        services.AddSingleton<SolutionService>();
+        services.AddSingleton<IDocumentService, DocumentService>();
+        services.AddSingleton<IBuildService, BuildService>();
+        services.AddSingleton<IDiagnosticsService, DiagnosticsService>();
+        services.AddSingleton<ICompletionService, CompletionService>();
+        services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<IDebugService, DebugService>();
+        services.AddSingleton<IBreakpointService, BreakpointService>();
+    }
+
+    private static void ConfigureViewModels(IServiceCollection services)
+    {
+        services.AddSingleton<MainWindowViewModel>();
+        services.AddSingleton<DotPilotDockFactory>();
+
+        services.AddTransient<SolutionExplorerToolViewModel>();
+        services.AddTransient<ErrorListToolViewModel>();
+        services.AddTransient<OutputToolViewModel>();
+        services.AddTransient<DebugToolViewModel>();
+        services.AddTransient<CallStackToolViewModel>();
+        services.AddTransient<LocalsToolViewModel>();
+    }
+}

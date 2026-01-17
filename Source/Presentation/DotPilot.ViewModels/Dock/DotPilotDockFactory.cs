@@ -1,0 +1,185 @@
+using Dock.Avalonia.Controls;
+using Dock.Model.Controls;
+using Dock.Model.Core;
+using Dock.Model.Mvvm;
+using Dock.Model.Mvvm.Controls;
+using DotPilot.ViewModels.Tools;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DotPilot.ViewModels.Dock;
+
+public class DotPilotDockFactory : Factory
+{
+    private readonly IServiceProvider _services;
+    private IRootDock? _rootDock;
+    private IDocumentDock? _documentDock;
+
+    public DotPilotDockFactory(IServiceProvider services)
+    {
+        _services = services;
+    }
+
+    public IDocumentDock? DocumentDock => _documentDock;
+
+    public override IRootDock CreateLayout()
+    {
+        var solutionExplorer = _services.GetRequiredService<SolutionExplorerToolViewModel>();
+        solutionExplorer.Id = "SolutionExplorer";
+        solutionExplorer.Title = "Solution Explorer";
+
+        var errorList = _services.GetRequiredService<ErrorListToolViewModel>();
+        errorList.Id = "ErrorList";
+        errorList.Title = "Error List";
+
+        var output = _services.GetRequiredService<OutputToolViewModel>();
+        output.Id = "Output";
+        output.Title = "Output";
+
+        var callStack = _services.GetRequiredService<CallStackToolViewModel>();
+        callStack.Id = "CallStack";
+        callStack.Title = "Call Stack";
+
+        var locals = _services.GetRequiredService<LocalsToolViewModel>();
+        locals.Id = "Locals";
+        locals.Title = "Locals";
+
+        var welcomeDocument = new WelcomeDocumentViewModel
+        {
+            Id = "Welcome",
+            Title = "Welcome"
+        };
+
+        _documentDock = new DocumentDock
+        {
+            Id = "DocumentDock",
+            Title = "Documents",
+            IsCollapsable = false,
+            Proportion = 0.7,
+            VisibleDockables = CreateList<IDockable>(welcomeDocument),
+            ActiveDockable = welcomeDocument,
+            CanCreateDocument = false
+        };
+
+        var rightToolDock = new ToolDock
+        {
+            Id = "RightToolDock",
+            Title = "Right",
+            Proportion = 0.25,
+            VisibleDockables = CreateList<IDockable>(solutionExplorer),
+            ActiveDockable = solutionExplorer,
+            Alignment = Alignment.Right,
+            GripMode = GripMode.Visible
+        };
+
+        var bottomToolDock = new ToolDock
+        {
+            Id = "BottomToolDock",
+            Title = "Bottom",
+            Proportion = 0.25,
+            VisibleDockables = CreateList<IDockable>(errorList, output, callStack, locals),
+            ActiveDockable = errorList,
+            Alignment = Alignment.Bottom,
+            GripMode = GripMode.Visible
+        };
+
+        var mainLayout = new ProportionalDock
+        {
+            Id = "MainLayout",
+            Orientation = Orientation.Horizontal,
+            VisibleDockables = CreateList<IDockable>(
+                new ProportionalDock
+                {
+                    Id = "CenterLayout",
+                    Orientation = Orientation.Vertical,
+                    Proportion = 0.75,
+                    VisibleDockables = CreateList<IDockable>(
+                        _documentDock,
+                        new ProportionalDockSplitter { Id = "BottomSplitter" },
+                        bottomToolDock
+                    )
+                },
+                new ProportionalDockSplitter { Id = "RightSplitter" },
+                rightToolDock
+            )
+        };
+
+        _rootDock = new RootDock
+        {
+            Id = "RootDock",
+            Title = "Root",
+            IsCollapsable = false,
+            VisibleDockables = CreateList<IDockable>(mainLayout),
+            ActiveDockable = mainLayout,
+            DefaultDockable = mainLayout
+        };
+
+        return _rootDock;
+    }
+
+    public override void InitLayout(IDockable layout)
+    {
+        ContextLocator = new Dictionary<string, Func<object?>>
+        {
+            ["SolutionExplorer"] = () => _services.GetService<SolutionExplorerToolViewModel>(),
+            ["ErrorList"] = () => _services.GetService<ErrorListToolViewModel>(),
+            ["Output"] = () => _services.GetService<OutputToolViewModel>(),
+            ["CallStack"] = () => _services.GetService<CallStackToolViewModel>(),
+            ["Locals"] = () => _services.GetService<LocalsToolViewModel>()
+        };
+
+        DockableLocator = new Dictionary<string, Func<IDockable?>>
+        {
+            ["RootDock"] = () => _rootDock,
+            ["DocumentDock"] = () => _documentDock
+        };
+
+        HostWindowLocator = new Dictionary<string, Func<IHostWindow?>>
+        {
+            [nameof(IDockWindow)] = () => new HostWindow()
+        };
+
+        base.InitLayout(layout);
+    }
+
+    public void OpenDocument(CodeEditorDocumentViewModel document)
+    {
+        if (_documentDock is null) return;
+
+        var existing = _documentDock.VisibleDockables?
+            .OfType<CodeEditorDocumentViewModel>()
+            .FirstOrDefault(d => d.FilePath == document.FilePath);
+
+        if (existing is not null)
+        {
+            _documentDock.ActiveDockable = existing;
+            return;
+        }
+
+        AddDockable(_documentDock, document);
+        SetActiveDockable(document);
+        SetFocusedDockable(_documentDock, document);
+    }
+
+    public void CloseDocument(string filePath)
+    {
+        if (_documentDock is null) return;
+
+        var document = _documentDock.VisibleDockables?
+            .OfType<CodeEditorDocumentViewModel>()
+            .FirstOrDefault(d => d.FilePath == filePath);
+
+        if (document is not null)
+        {
+            CloseDockable(document);
+        }
+    }
+}
+
+public partial class WelcomeDocumentViewModel : Document
+{
+    public WelcomeDocumentViewModel()
+    {
+        CanClose = true;
+        CanFloat = false;
+    }
+}

@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:DotPilot.ViewModels.Tools"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="200"
+             x:Class="DotPilot.Views.Tools.ErrorListView"
+             x:DataType="vm:ErrorListToolViewModel"
+             Background="#1E1E1E">
+
+    <DockPanel>
+        <!-- Filter toolbar -->
+        <Border DockPanel.Dock="Top" Background="#2D2D2D" Padding="8,4">
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <CheckBox IsChecked="{Binding ShowErrors}" />
+                    <TextBlock Text="🔴" />
+                    <TextBlock Text="{Binding ErrorCount}" Foreground="#F14C4C" />
+                    <TextBlock Text="Errors" Foreground="#CCCCCC" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <CheckBox IsChecked="{Binding ShowWarnings}" />
+                    <TextBlock Text="🟡" />
+                    <TextBlock Text="{Binding WarningCount}" Foreground="#CCA700" />
+                    <TextBlock Text="Warnings" Foreground="#CCCCCC" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <CheckBox IsChecked="{Binding ShowMessages}" />
+                    <TextBlock Text="🔵" />
+                    <TextBlock Text="{Binding MessageCount}" Foreground="#3794FF" />
+                    <TextBlock Text="Messages" Foreground="#CCCCCC" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Diagnostics list -->
+        <DataGrid ItemsSource="{Binding Diagnostics}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  GridLinesVisibility="None"
+                  HeadersVisibility="Column"
+                  Background="Transparent"
+                  RowBackground="#1E1E1E">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="" Binding="{Binding Severity}" Width="30" />
+                <DataGridTextColumn Header="Code" Binding="{Binding Id}" Width="80" />
+                <DataGridTextColumn Header="Description" Binding="{Binding Message}" Width="*" />
+                <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="150" />
+                <DataGridTextColumn Header="Line" Binding="{Binding StartLine}" Width="60" />
+                <DataGridTextColumn Header="Project" Binding="{Binding ProjectName}" Width="120" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

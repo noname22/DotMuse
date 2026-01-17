@@ -1,0 +1,55 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- VS Code Dark+ inspired colors -->
+    <Color x:Key="EditorBackground">#1E1E1E</Color>
+    <Color x:Key="EditorForeground">#D4D4D4</Color>
+    <Color x:Key="SidebarBackground">#252526</Color>
+    <Color x:Key="ActivityBarBackground">#333333</Color>
+    <Color x:Key="StatusBarBackground">#007ACC</Color>
+    <Color x:Key="StatusBarForeground">#FFFFFF</Color>
+    <Color x:Key="TitleBarBackground">#3C3C3C</Color>
+    <Color x:Key="TabActiveBackground">#1E1E1E</Color>
+    <Color x:Key="TabInactiveBackground">#2D2D2D</Color>
+    <Color x:Key="PanelBackground">#1E1E1E</Color>
+    <Color x:Key="PanelBorder">#474747</Color>
+    <Color x:Key="ListHoverBackground">#2A2D2E</Color>
+    <Color x:Key="ListSelectionBackground">#094771</Color>
+    <Color x:Key="ButtonBackground">#0E639C</Color>
+    <Color x:Key="ButtonHoverBackground">#1177BB</Color>
+    <Color x:Key="ErrorForeground">#F14C4C</Color>
+    <Color x:Key="WarningForeground">#CCA700</Color>
+    <Color x:Key="InfoForeground">#3794FF</Color>
+
+    <!-- Syntax highlighting colors -->
+    <Color x:Key="SyntaxKeyword">#569CD6</Color>
+    <Color x:Key="SyntaxString">#CE9178</Color>
+    <Color x:Key="SyntaxNumber">#B5CEA8</Color>
+    <Color x:Key="SyntaxComment">#6A9955</Color>
+    <Color x:Key="SyntaxType">#4EC9B0</Color>
+    <Color x:Key="SyntaxMethod">#DCDCAA</Color>
+    <Color x:Key="SyntaxParameter">#9CDCFE</Color>
+    <Color x:Key="SyntaxProperty">#9CDCFE</Color>
+    <Color x:Key="SyntaxOperator">#D4D4D4</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="EditorBackgroundBrush" Color="{StaticResource EditorBackground}" />
+    <SolidColorBrush x:Key="EditorForegroundBrush" Color="{StaticResource EditorForeground}" />
+    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="{StaticResource SidebarBackground}" />
+    <SolidColorBrush x:Key="ActivityBarBackgroundBrush" Color="{StaticResource ActivityBarBackground}" />
+    <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="{StaticResource StatusBarBackground}" />
+    <SolidColorBrush x:Key="StatusBarForegroundBrush" Color="{StaticResource StatusBarForeground}" />
+    <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="{StaticResource TitleBarBackground}" />
+    <SolidColorBrush x:Key="TabActiveBackgroundBrush" Color="{StaticResource TabActiveBackground}" />
+    <SolidColorBrush x:Key="TabInactiveBackgroundBrush" Color="{StaticResource TabInactiveBackground}" />
+    <SolidColorBrush x:Key="PanelBackgroundBrush" Color="{StaticResource PanelBackground}" />
+    <SolidColorBrush x:Key="PanelBorderBrush" Color="{StaticResource PanelBorder}" />
+    <SolidColorBrush x:Key="ListHoverBackgroundBrush" Color="{StaticResource ListHoverBackground}" />
+    <SolidColorBrush x:Key="ListSelectionBackgroundBrush" Color="{StaticResource ListSelectionBackground}" />
+    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="{StaticResource ButtonBackground}" />
+    <SolidColorBrush x:Key="ButtonHoverBackgroundBrush" Color="{StaticResource ButtonHoverBackground}" />
+    <SolidColorBrush x:Key="ErrorForegroundBrush" Color="{StaticResource ErrorForeground}" />
+    <SolidColorBrush x:Key="WarningForegroundBrush" Color="{StaticResource WarningForeground}" />
+    <SolidColorBrush x:Key="InfoForegroundBrush" Color="{StaticResource InfoForeground}" />
+
+</ResourceDictionary>

@@ -74,6 +74,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _messenger.Register<DocumentOpenedMessage>(this, OnDocumentOpenRequested);
         _messenger.Register<NavigateToLocationMessage>(this, OnNavigateToLocation);
         _messenger.Register<StatusBarUpdateMessage>(this, msg => StatusText = msg.Text);
+        _messenger.Register<OpenSolutionRequestedMessage>(this, OnOpenSolutionRequested);
     }
 
     private void OnSolutionOpened(object? sender, SolutionOpenedEventArgs e)
@@ -115,6 +116,11 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnNavigateToLocation(NavigateToLocationMessage message)
     {
         _ = NavigateToLocationAsync(message.Location);
+    }
+
+    private async void OnOpenSolutionRequested(OpenSolutionRequestedMessage message)
+    {
+        await OpenSolutionAsync();
     }
 
     private async Task NavigateToLocationAsync(Location location)

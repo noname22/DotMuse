@@ -63,5 +63,6 @@ public static class ServiceConfiguration
         services.AddTransient<DebugToolViewModel>();
         services.AddTransient<CallStackToolViewModel>();
         services.AddTransient<LocalsToolViewModel>();
+        services.AddTransient<WelcomeDocumentViewModel>();
     }
 }

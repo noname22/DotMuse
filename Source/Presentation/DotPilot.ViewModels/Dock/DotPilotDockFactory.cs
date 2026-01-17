@@ -43,11 +43,9 @@ public class DotPilotDockFactory : Factory
         locals.Id = "Locals";
         locals.Title = "Locals";
 
-        var welcomeDocument = new WelcomeDocumentViewModel
-        {
-            Id = "Welcome",
-            Title = "Welcome"
-        };
+        var welcomeDocument = _services.GetRequiredService<WelcomeDocumentViewModel>();
+        welcomeDocument.Id = "Welcome";
+        welcomeDocument.Title = "Welcome";
 
         _documentDock = new DocumentDock
         {
@@ -209,14 +207,5 @@ public class DotPilotDockFactory : Factory
         }
 
         return null;
-    }
-}
-
-public partial class WelcomeDocumentViewModel : Document
-{
-    public WelcomeDocumentViewModel()
-    {
-        CanClose = true;
-        CanFloat = false;
     }
 }

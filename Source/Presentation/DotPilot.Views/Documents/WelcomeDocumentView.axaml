@@ -30,6 +30,7 @@
                        Margin="0,0,0,8" />
 
             <Button Content="Open Solution..."
+                    Command="{Binding OpenSolutionCommand}"
                     Width="250"
                     HorizontalContentAlignment="Left"
                     Padding="16,12" />
@@ -37,12 +38,16 @@
             <Button Content="Open Folder..."
                     Width="250"
                     HorizontalContentAlignment="Left"
-                    Padding="16,12" />
+                    Padding="16,12"
+                    IsEnabled="False"
+                    ToolTip.Tip="Not yet implemented" />
 
             <Button Content="Clone Repository..."
                     Width="250"
                     HorizontalContentAlignment="Left"
-                    Padding="16,12" />
+                    Padding="16,12"
+                    IsEnabled="False"
+                    ToolTip.Tip="Not yet implemented" />
 
             <TextBlock Text="Recent"
                        FontSize="20"

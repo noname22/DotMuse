@@ -37,3 +37,5 @@ public enum StatusBarSeverity
     Warning,
     Error
 }
+
+public sealed record OpenSolutionRequestedMessage;

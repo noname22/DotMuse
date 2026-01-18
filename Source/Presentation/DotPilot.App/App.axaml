@@ -17,6 +17,10 @@
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
         <!-- Material Icons -->
         <mi:MaterialIconStyles />
+        <!-- Global font -->
+        <Style Selector="Window">
+            <Setter Property="FontFamily" Value="avares://DotPilot.Resources/Fonts#Segoe UI" />
+        </Style>
     </Application.Styles>
 
     <Application.Resources>

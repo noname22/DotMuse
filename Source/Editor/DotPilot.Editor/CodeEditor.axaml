@@ -10,7 +10,7 @@
 
     <Grid>
         <aedit:TextEditor Name="Editor"
-                          FontFamily="Cascadia Code, JetBrains Mono, Consolas, Courier New"
+                          FontFamily="avares://DotPilot.Resources/Fonts#JetBrains Mono"
                           FontSize="14"
                           ShowLineNumbers="True"
                           Background="#1E1E1E"

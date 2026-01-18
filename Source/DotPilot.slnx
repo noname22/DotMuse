@@ -12,6 +12,9 @@
   <Folder Name="/Editor/">
     <Project Path="Editor/DotPilot.Editor/DotPilot.Editor.csproj" />
   </Folder>
+  <Folder Name="/Resources/">
+    <Project Path="Resources/DotPilot.Resources/DotPilot.Resources.csproj" />
+  </Folder>
   <Folder Name="/Presentation/">
     <Project Path="Presentation/DotPilot.ViewModels/DotPilot.ViewModels.csproj" />
     <Project Path="Presentation/DotPilot.Views/DotPilot.Views.csproj" />

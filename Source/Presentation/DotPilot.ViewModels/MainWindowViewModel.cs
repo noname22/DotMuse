@@ -249,7 +249,14 @@ public partial class MainWindowViewModel : ViewModelBase
             Arguments: [],
             EnvironmentVariables: new Dictionary<string, string>());
 
-        await _debugService.StartDebuggingAsync(config);
+        try
+        {
+            await _debugService.StartDebuggingAsync(config);
+        }
+        catch (Exception ex)
+        {
+            _messenger.Send(new StatusBarUpdateMessage(ex.Message, StatusBarSeverity.Error));
+        }
     }
 
     [RelayCommand]

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
+using DotPilot.Core.Messaging;
 using DotPilot.ViewModels.Dock;
 
 namespace DotPilot.ViewModels.Tools;
@@ -11,6 +12,7 @@ public partial class DebugToolViewModel : ToolViewModelBase
     private readonly IDebugService _debugService;
     private readonly IBreakpointService _breakpointService;
     private readonly ISolutionService _solutionService;
+    private readonly IMessenger _messenger;
 
     [ObservableProperty]
     private DebugState _debugState = DebugState.Idle;
@@ -33,11 +35,13 @@ public partial class DebugToolViewModel : ToolViewModelBase
     public DebugToolViewModel(
         IDebugService debugService,
         IBreakpointService breakpointService,
-        ISolutionService solutionService)
+        ISolutionService solutionService,
+        IMessenger messenger)
     {
         _debugService = debugService;
         _breakpointService = breakpointService;
         _solutionService = solutionService;
+        _messenger = messenger;
 
         _debugService.StateChanged += OnDebugStateChanged;
     }
@@ -79,7 +83,14 @@ public partial class DebugToolViewModel : ToolViewModelBase
             Arguments: [],
             EnvironmentVariables: new Dictionary<string, string>());
 
-        await _debugService.StartDebuggingAsync(config);
+        try
+        {
+            await _debugService.StartDebuggingAsync(config);
+        }
+        catch (Exception ex)
+        {
+            _messenger.Send(new StatusBarUpdateMessage(ex.Message, StatusBarSeverity.Error));
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanStop))]

@@ -101,7 +101,15 @@ public sealed class DebugService : IDebugService, IDisposable
         {
             if (_dapClient is not null)
             {
-                await _dapClient.DisconnectAsync(cancellationToken);
+                try
+                {
+                    await _dapClient.DisconnectAsync(cancellationToken);
+                }
+                catch (IOException)
+                {
+                    // Expected when debugger process already terminated
+                }
+
                 await _dapClient.StopAsync();
                 _dapClient.Dispose();
                 _dapClient = null;

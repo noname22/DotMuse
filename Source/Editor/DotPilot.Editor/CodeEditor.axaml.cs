@@ -12,6 +12,7 @@ public partial class CodeEditor : UserControl
 {
     private TextEditor? _editor;
     private TextMate.Installation? _textMateInstallation;
+    private CurrentLineHighlighter? _currentLineHighlighter;
     private readonly RegistryOptions _registryOptions;
 
     public static readonly StyledProperty<string> TextProperty =
@@ -81,6 +82,9 @@ public partial class CodeEditor : UserControl
         _editor.Document.TextChanged += OnDocumentTextChanged;
         _editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
         _editor.TextArea.LeftMargins.Insert(0, new BreakpointMargin(this));
+
+        _currentLineHighlighter = new CurrentLineHighlighter(_editor.TextArea.TextView);
+        _editor.TextArea.TextView.BackgroundRenderers.Add(_currentLineHighlighter);
 
         // Apply initial text that may have been set before the editor was loaded
         if (!string.IsNullOrEmpty(Text))
@@ -194,6 +198,19 @@ public partial class CodeEditor : UserControl
     public void Focus()
     {
         _editor?.Focus();
+    }
+
+    public void SetBreakpoint(int line, bool enabled)
+    {
+        if (_editor?.TextArea.LeftMargins.OfType<BreakpointMargin>().FirstOrDefault() is { } margin)
+        {
+            margin.SetBreakpoint(line, enabled);
+        }
+    }
+
+    public void SetCurrentExecutionLine(int? line)
+    {
+        _currentLineHighlighter?.SetCurrentLine(line);
     }
 }
 

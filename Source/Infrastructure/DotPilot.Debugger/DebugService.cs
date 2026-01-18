@@ -32,6 +32,8 @@ public sealed class DebugService : IDebugService, IDisposable
 
     public async Task StartDebuggingAsync(DebugConfiguration configuration, CancellationToken cancellationToken = default)
     {
+        _logger.LogInformation("StartDebuggingAsync called, current state: {State}", _state);
+
         if (_state != DebugState.Idle)
         {
             throw new InvalidOperationException("Debug session already in progress");
@@ -41,12 +43,17 @@ public sealed class DebugService : IDebugService, IDisposable
 
         try
         {
+            _logger.LogInformation("Ensuring debugger tool is available...");
             var debuggerPath = await _toolDownloadService.EnsureToolAvailableAsync("netcoredbg", cancellationToken);
+            _logger.LogInformation("Debugger path: {Path}", debuggerPath);
+
             _dapClient = new DapClient(_loggerFactory.CreateLogger<DapClient>());
             _dapClient.EventReceived += OnDapEvent;
 
+            _logger.LogInformation("Starting DAP client...");
             await _dapClient.StartAsync(debuggerPath, cancellationToken);
 
+            _logger.LogInformation("Launching program: {Program}", configuration.Program);
             await _dapClient.LaunchAsync(
                 configuration.Program,
                 configuration.WorkingDirectory,
@@ -54,11 +61,27 @@ public sealed class DebugService : IDebugService, IDisposable
                 configuration.EnvironmentVariables,
                 configuration.StopAtEntry,
                 cancellationToken);
+            _logger.LogInformation("Launch complete, state: {State}", _state);
 
+            _logger.LogInformation("Setting breakpoints...");
             await SetAllBreakpointsAsync(cancellationToken);
-            await _dapClient.ConfigurationDoneAsync(cancellationToken);
+            _logger.LogInformation("Breakpoints set, state: {State}", _state);
 
-            SetState(DebugState.Running);
+            _logger.LogInformation("Sending ConfigurationDone...");
+            await _dapClient.ConfigurationDoneAsync(cancellationToken);
+            _logger.LogInformation("ConfigurationDone complete, state: {State}", _state);
+
+            // Only set Running if we haven't already received a stopped event
+            // (e.g., breakpoint on first line hit before ConfigurationDone returns)
+            if (_state == DebugState.Starting)
+            {
+                _logger.LogInformation("Setting state to Running");
+                SetState(DebugState.Running);
+            }
+            else
+            {
+                _logger.LogInformation("State already changed to {State}, not setting Running", _state);
+            }
         }
         catch (Exception ex)
         {
@@ -151,7 +174,7 @@ public sealed class DebugService : IDebugService, IDisposable
 
     public async Task<IReadOnlyList<StackFrame>> GetStackFramesAsync(int threadId, CancellationToken cancellationToken = default)
     {
-        if (_dapClient is null) return [];
+        if (_dapClient is null || _state != DebugState.Paused) return [];
 
         var response = await _dapClient.GetStackTraceAsync(threadId, cancellationToken);
         if (!response.TryGetProperty("stackFrames", out var framesElement)) return [];
@@ -178,7 +201,7 @@ public sealed class DebugService : IDebugService, IDisposable
 
     public async Task<IReadOnlyList<Variable>> GetVariablesAsync(int variablesReference, CancellationToken cancellationToken = default)
     {
-        if (_dapClient is null) return [];
+        if (_dapClient is null || _state != DebugState.Paused) return [];
 
         var response = await _dapClient.GetVariablesAsync(variablesReference, cancellationToken);
         if (!response.TryGetProperty("variables", out var variablesElement)) return [];
@@ -195,7 +218,7 @@ public sealed class DebugService : IDebugService, IDisposable
 
     public async Task<IReadOnlyList<Variable>> GetScopesAsync(int frameId, CancellationToken cancellationToken = default)
     {
-        if (_dapClient is null) return [];
+        if (_dapClient is null || _state != DebugState.Paused) return [];
 
         var response = await _dapClient.GetScopesAsync(frameId, cancellationToken);
         if (!response.TryGetProperty("scopes", out var scopesElement)) return [];
@@ -233,15 +256,21 @@ public sealed class DebugService : IDebugService, IDisposable
             .Where(b => b.IsEnabled)
             .GroupBy(b => b.FilePath);
 
+        _logger.LogInformation("Setting {Count} breakpoint groups", breakpointsByFile.Count());
+
         foreach (var group in breakpointsByFile)
         {
-            var dapBreakpoints = group.Select(b => new DapBreakpoint(b.Line, b.Column, b.Condition));
+            var dapBreakpoints = group.Select(b => new DapBreakpoint(b.Line, b.Column, b.Condition)).ToList();
+            _logger.LogInformation("Setting {Count} breakpoints in {File}: lines {Lines}",
+                dapBreakpoints.Count, group.Key, string.Join(", ", dapBreakpoints.Select(b => b.Line)));
             await _dapClient.SetBreakpointsAsync(group.Key, dapBreakpoints, cancellationToken);
         }
     }
 
     private void OnDapEvent(object? sender, DapEvent e)
     {
+        _logger.LogInformation("DAP event received: {Event}, current state: {State}", e.Event, _state);
+
         switch (e.Event)
         {
             case "stopped":
@@ -252,6 +281,7 @@ public sealed class DebugService : IDebugService, IDisposable
                 break;
             case "terminated":
             case "exited":
+                _logger.LogInformation("Program terminated/exited");
                 _ = StopDebuggingAsync();
                 break;
             case "output":
@@ -266,8 +296,11 @@ public sealed class DebugService : IDebugService, IDisposable
         var threadId = body.TryGetProperty("threadId", out var t) ? t.GetInt32() : 0;
         var description = body.TryGetProperty("description", out var d) ? d.GetString() : null;
 
+        _logger.LogInformation("Stopped event: reason={Reason}, threadId={ThreadId}, description={Description}", reason, threadId, description);
+
         _currentThreadId = threadId;
         SetState(DebugState.Paused);
+        _logger.LogInformation("State set to Paused, firing Stopped event");
 
         var stopReason = reason switch
         {

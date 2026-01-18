@@ -234,6 +234,12 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task StartDebuggingAsync()
     {
+        if (_debugService.State == DebugState.Paused)
+        {
+            await ContinueAsync();
+            return;
+        }
+
         if (_solutionService.CurrentSolution is null)
         {
             StatusText = "No solution loaded";
@@ -274,7 +280,79 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task StopDebuggingAsync()
     {
-        await _debugService.StopDebuggingAsync();
+        try
+        {
+            await _debugService.StopDebuggingAsync();
+        }
+        catch (Exception ex)
+        {
+            _messenger.Send(new StatusBarUpdateMessage(ex.Message, StatusBarSeverity.Error));
+        }
+    }
+
+    [RelayCommand]
+    private async Task PauseAsync()
+    {
+        try
+        {
+            await _debugService.PauseAsync();
+        }
+        catch (Exception ex)
+        {
+            _messenger.Send(new StatusBarUpdateMessage(ex.Message, StatusBarSeverity.Error));
+        }
+    }
+
+    [RelayCommand]
+    private async Task ContinueAsync()
+    {
+        try
+        {
+            await _debugService.ContinueAsync();
+        }
+        catch (Exception ex)
+        {
+            _messenger.Send(new StatusBarUpdateMessage(ex.Message, StatusBarSeverity.Error));
+        }
+    }
+
+    [RelayCommand]
+    private async Task StepOverAsync()
+    {
+        try
+        {
+            await _debugService.StepOverAsync();
+        }
+        catch (Exception ex)
+        {
+            _messenger.Send(new StatusBarUpdateMessage(ex.Message, StatusBarSeverity.Error));
+        }
+    }
+
+    [RelayCommand]
+    private async Task StepIntoAsync()
+    {
+        try
+        {
+            await _debugService.StepIntoAsync();
+        }
+        catch (Exception ex)
+        {
+            _messenger.Send(new StatusBarUpdateMessage(ex.Message, StatusBarSeverity.Error));
+        }
+    }
+
+    [RelayCommand]
+    private async Task StepOutAsync()
+    {
+        try
+        {
+            await _debugService.StepOutAsync();
+        }
+        catch (Exception ex)
+        {
+            _messenger.Send(new StatusBarUpdateMessage(ex.Message, StatusBarSeverity.Error));
+        }
     }
 
     [RelayCommand]

@@ -15,6 +15,7 @@ public sealed class DapClient : IDisposable
     private int _sequenceNumber;
     private readonly Dictionary<int, TaskCompletionSource<JsonElement>> _pendingRequests = [];
     private readonly object _lock = new();
+    private readonly SemaphoreSlim _writeLock = new(1, 1);
     private CancellationTokenSource? _readCts;
     private Task? _readTask;
 
@@ -216,9 +217,17 @@ public sealed class DapClient : IDisposable
         var json = JsonSerializer.Serialize(message, JsonOptions.Default);
         var header = $"Content-Length: {Encoding.UTF8.GetByteCount(json)}\r\n\r\n";
 
-        await _writer!.WriteAsync(header);
-        await _writer.WriteAsync(json);
-        await _writer.FlushAsync();
+        await _writeLock.WaitAsync(cancellationToken);
+        try
+        {
+            await _writer!.WriteAsync(header);
+            await _writer.WriteAsync(json);
+            await _writer.FlushAsync();
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(TimeSpan.FromSeconds(30));
@@ -345,6 +354,7 @@ public sealed class DapClient : IDisposable
     {
         _readCts?.Cancel();
         _readCts?.Dispose();
+        _writeLock.Dispose();
         _writer?.Dispose();
         _reader?.Dispose();
         _debuggerProcess?.Dispose();

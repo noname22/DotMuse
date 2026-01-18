@@ -12,6 +12,7 @@
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="11.3.11" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="11.3.11" />
     <PackageVersion Include="Avalonia.Diagnostics" Version="11.3.11" />
+    <PackageVersion Include="Material.Icons" Version="2.4.1" />
     <PackageVersion Include="Material.Icons.Avalonia" Version="2.4.1" />
   </ItemGroup>
   <ItemGroup Label="Editor">

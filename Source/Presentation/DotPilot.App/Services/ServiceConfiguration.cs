@@ -48,6 +48,7 @@ public static class ServiceConfiguration
         services.AddSingleton<IDiagnosticsService, DiagnosticsService>();
         services.AddSingleton<ICompletionService, CompletionService>();
         services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<IToolDownloadService, ToolDownloadService>();
         services.AddSingleton<IDebugService, DebugService>();
         services.AddSingleton<IBreakpointService, BreakpointService>();
     }

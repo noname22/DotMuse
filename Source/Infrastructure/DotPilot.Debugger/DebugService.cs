@@ -8,6 +8,7 @@ namespace DotPilot.Debugger;
 public sealed class DebugService : IDebugService, IDisposable
 {
     private readonly IBreakpointService _breakpointService;
+    private readonly IToolDownloadService _toolDownloadService;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<DebugService> _logger;
     private DapClient? _dapClient;
@@ -21,9 +22,10 @@ public sealed class DebugService : IDebugService, IDisposable
     public event EventHandler<DebugStoppedEventArgs>? Stopped;
     public event EventHandler<DebugOutputEventArgs>? Output;
 
-    public DebugService(IBreakpointService breakpointService, ILoggerFactory loggerFactory)
+    public DebugService(IBreakpointService breakpointService, IToolDownloadService toolDownloadService, ILoggerFactory loggerFactory)
     {
         _breakpointService = breakpointService;
+        _toolDownloadService = toolDownloadService;
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<DebugService>();
     }
@@ -39,7 +41,7 @@ public sealed class DebugService : IDebugService, IDisposable
 
         try
         {
-            var debuggerPath = FindDebuggerPath();
+            var debuggerPath = await _toolDownloadService.EnsureToolAvailableAsync("netcoredbg", cancellationToken);
             _dapClient = new DapClient(_loggerFactory.CreateLogger<DapClient>());
             _dapClient.EventReceived += OnDapEvent;
 
@@ -302,33 +304,6 @@ public sealed class DebugService : IDebugService, IDisposable
         var oldState = _state;
         _state = newState;
         StateChanged?.Invoke(this, new DebugStateChangedEventArgs(oldState, newState));
-    }
-
-    private static string FindDebuggerPath()
-    {
-        var toolsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools", "netcoredbg");
-        var executableName = OperatingSystem.IsWindows() ? "netcoredbg.exe" : "netcoredbg";
-        var debuggerPath = Path.Combine(toolsPath, executableName);
-
-        if (File.Exists(debuggerPath))
-        {
-            return debuggerPath;
-        }
-
-        var envPath = Environment.GetEnvironmentVariable("PATH");
-        if (envPath is not null)
-        {
-            foreach (var path in envPath.Split(Path.PathSeparator))
-            {
-                var fullPath = Path.Combine(path, executableName);
-                if (File.Exists(fullPath))
-                {
-                    return fullPath;
-                }
-            }
-        }
-
-        throw new FileNotFoundException($"netcoredbg not found. Please install it or place it in {toolsPath}");
     }
 
     public void Dispose()

@@ -14,6 +14,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IDocumentService _documentService;
     private readonly IBuildService _buildService;
     private readonly IDebugService _debugService;
+    private readonly IToolDownloadService _toolDownloadService;
     private readonly IFileDialogService _fileDialogService;
     private readonly IMessenger _messenger;
     private readonly DotPilotDockFactory _dockFactory;
@@ -41,6 +42,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IDocumentService documentService,
         IBuildService buildService,
         IDebugService debugService,
+        IToolDownloadService toolDownloadService,
         IFileDialogService fileDialogService,
         IMessenger messenger,
         DotPilotDockFactory dockFactory)
@@ -49,6 +51,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _documentService = documentService;
         _buildService = buildService;
         _debugService = debugService;
+        _toolDownloadService = toolDownloadService;
         _fileDialogService = fileDialogService;
         _messenger = messenger;
         _dockFactory = dockFactory;
@@ -67,6 +70,15 @@ public partial class MainWindowViewModel : ViewModelBase
         _buildService.BuildStarted += OnBuildStarted;
         _buildService.BuildCompleted += OnBuildCompleted;
         _debugService.StateChanged += OnDebugStateChanged;
+        _toolDownloadService.DownloadProgress += OnToolDownloadProgress;
+    }
+
+    private void OnToolDownloadProgress(object? sender, ToolDownloadProgressEventArgs e)
+    {
+        if (e.Message is not null)
+        {
+            StatusText = e.Message;
+        }
     }
 
     private void RegisterMessages()

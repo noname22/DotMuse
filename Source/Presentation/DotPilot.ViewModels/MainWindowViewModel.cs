@@ -234,6 +234,12 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task StartDebuggingAsync()
     {
+        if (_debugService.State == DebugState.Running)
+        {
+            await PauseAsync();
+            return;
+        }
+
         if (_debugService.State == DebugState.Paused)
         {
             await ContinueAsync();

@@ -25,105 +25,104 @@
     </Window.Styles>
 
     <DockPanel>
-        <!-- Menu Bar -->
-        <Menu DockPanel.Dock="Top">
-            <MenuItem Header="_File">
-                <MenuItem Header="_New File" InputGesture="Ctrl+N" />
-                <MenuItem Header="_Open File..." InputGesture="Ctrl+O" />
-                <MenuItem Header="Open _Solution..." Command="{Binding OpenSolutionCommand}" />
-                <Separator />
-                <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
-                <MenuItem Header="Save _All" Command="{Binding SaveAllCommand}" InputGesture="Ctrl+Shift+S" />
-                <Separator />
-                <MenuItem Header="Close Solution" Command="{Binding CloseSolutionCommand}" />
-                <Separator />
-                <MenuItem Header="E_xit" Command="{Binding ExitCommand}" />
-            </MenuItem>
+        <!-- Menu Bar and Toolbar -->
+        <Grid DockPanel.Dock="Top" Background="#3C3C3C" ColumnDefinitions="Auto,*">
+            <Menu Grid.Column="0">
+                <MenuItem Header="_File">
+                    <MenuItem Header="_New File" InputGesture="Ctrl+N" />
+                    <MenuItem Header="_Open File..." InputGesture="Ctrl+O" />
+                    <MenuItem Header="Open _Solution..." Command="{Binding OpenSolutionCommand}" />
+                    <Separator />
+                    <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
+                    <MenuItem Header="Save _All" Command="{Binding SaveAllCommand}" InputGesture="Ctrl+Shift+S" />
+                    <Separator />
+                    <MenuItem Header="Close Solution" Command="{Binding CloseSolutionCommand}" />
+                    <Separator />
+                    <MenuItem Header="E_xit" Command="{Binding ExitCommand}" />
+                </MenuItem>
 
-            <MenuItem Header="_Edit">
-                <MenuItem Header="_Undo" InputGesture="Ctrl+Z" />
-                <MenuItem Header="_Redo" InputGesture="Ctrl+Y" />
-                <Separator />
-                <MenuItem Header="Cu_t" InputGesture="Ctrl+X" />
-                <MenuItem Header="_Copy" InputGesture="Ctrl+C" />
-                <MenuItem Header="_Paste" InputGesture="Ctrl+V" />
-                <Separator />
-                <MenuItem Header="_Find..." InputGesture="Ctrl+F" />
-                <MenuItem Header="Find and _Replace..." InputGesture="Ctrl+H" />
-                <MenuItem Header="_Go to Line..." InputGesture="Ctrl+G" />
-            </MenuItem>
+                <MenuItem Header="_Edit">
+                    <MenuItem Header="_Undo" InputGesture="Ctrl+Z" />
+                    <MenuItem Header="_Redo" InputGesture="Ctrl+Y" />
+                    <Separator />
+                    <MenuItem Header="Cu_t" InputGesture="Ctrl+X" />
+                    <MenuItem Header="_Copy" InputGesture="Ctrl+C" />
+                    <MenuItem Header="_Paste" InputGesture="Ctrl+V" />
+                    <Separator />
+                    <MenuItem Header="_Find..." InputGesture="Ctrl+F" />
+                    <MenuItem Header="Find and _Replace..." InputGesture="Ctrl+H" />
+                    <MenuItem Header="_Go to Line..." InputGesture="Ctrl+G" />
+                </MenuItem>
 
-            <MenuItem Header="_View">
-                <MenuItem Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}" />
-                <MenuItem Header="_Error List" Command="{Binding ShowErrorListCommand}" />
-                <MenuItem Header="_Output" Command="{Binding ShowOutputCommand}" />
-                <Separator />
-                <MenuItem Header="Toggle _Dark Theme" Command="{Binding ToggleThemeCommand}" />
-            </MenuItem>
+                <MenuItem Header="_View">
+                    <MenuItem Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}" />
+                    <MenuItem Header="_Error List" Command="{Binding ShowErrorListCommand}" />
+                    <MenuItem Header="_Output" Command="{Binding ShowOutputCommand}" />
+                    <Separator />
+                    <MenuItem Header="Toggle _Dark Theme" Command="{Binding ToggleThemeCommand}" />
+                </MenuItem>
 
-            <MenuItem Header="_Build">
-                <MenuItem Header="_Build Solution" Command="{Binding BuildSolutionCommand}" InputGesture="Ctrl+Shift+B" />
-                <MenuItem Header="_Rebuild Solution" Command="{Binding RebuildSolutionCommand}" />
-                <MenuItem Header="_Clean Solution" Command="{Binding CleanSolutionCommand}" />
-                <Separator />
-                <MenuItem Header="Cancel Build" Command="{Binding CancelBuildCommand}" />
-            </MenuItem>
+                <MenuItem Header="_Build">
+                    <MenuItem Header="_Build Solution" Command="{Binding BuildSolutionCommand}" InputGesture="Ctrl+Shift+B" />
+                    <MenuItem Header="_Rebuild Solution" Command="{Binding RebuildSolutionCommand}" />
+                    <MenuItem Header="_Clean Solution" Command="{Binding CleanSolutionCommand}" />
+                    <Separator />
+                    <MenuItem Header="Cancel Build" Command="{Binding CancelBuildCommand}" />
+                </MenuItem>
 
-            <MenuItem Header="_Debug">
-                <MenuItem Header="_Start Debugging" Command="{Binding StartDebuggingCommand}" InputGesture="F5" />
-                <MenuItem Header="Start _Without Debugging" InputGesture="Ctrl+F5" />
-                <MenuItem Header="S_top Debugging" Command="{Binding StopDebuggingCommand}" InputGesture="Shift+F5" />
-                <Separator />
-                <MenuItem Header="_Continue" Command="{Binding ContinueCommand}" InputGesture="F5" />
-                <MenuItem Header="_Pause" Command="{Binding PauseCommand}" />
-                <Separator />
-                <MenuItem Header="Step _Over" Command="{Binding StepOverCommand}" InputGesture="F10" />
-                <MenuItem Header="Step _Into" Command="{Binding StepIntoCommand}" InputGesture="F11" />
-                <MenuItem Header="Step O_ut" Command="{Binding StepOutCommand}" InputGesture="Shift+F11" />
-            </MenuItem>
+                <MenuItem Header="_Debug">
+                    <MenuItem Header="_Start Debugging" Command="{Binding StartDebuggingCommand}" InputGesture="F5" />
+                    <MenuItem Header="Start _Without Debugging" InputGesture="Ctrl+F5" />
+                    <MenuItem Header="S_top Debugging" Command="{Binding StopDebuggingCommand}" InputGesture="Shift+F5" />
+                    <Separator />
+                    <MenuItem Header="_Continue" Command="{Binding ContinueCommand}" InputGesture="F5" />
+                    <MenuItem Header="_Pause" Command="{Binding PauseCommand}" />
+                    <Separator />
+                    <MenuItem Header="Step _Over" Command="{Binding StepOverCommand}" InputGesture="F10" />
+                    <MenuItem Header="Step _Into" Command="{Binding StepIntoCommand}" InputGesture="F11" />
+                    <MenuItem Header="Step O_ut" Command="{Binding StepOutCommand}" InputGesture="Shift+F11" />
+                </MenuItem>
 
-            <MenuItem Header="_Help">
-                <MenuItem Header="_About DotPilot" />
-            </MenuItem>
-        </Menu>
+                <MenuItem Header="_Help">
+                    <MenuItem Header="_About DotPilot" />
+                </MenuItem>
+            </Menu>
 
-        <!-- Toolbar -->
-        <Border DockPanel.Dock="Top" Background="#3C3C3C" Padding="4">
-            <StackPanel Orientation="Horizontal" Spacing="4">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="4,0,0,0" VerticalAlignment="Center">
                 <Button ToolTip.Tip="Start/Continue/Pause (F5)"
                         Command="{Binding StartDebuggingCommand}"
-                        Width="32" Height="32">
+                        Width="24" Height="24">
                     <mi:MaterialIcon Kind="{Binding DebugState, Converter={x:Static converters:DebugStateToIconConverter.Instance}}"
-                                     Width="16" Height="16" />
+                                     Width="12" Height="12" />
                 </Button>
                 <Button ToolTip.Tip="Stop Debugging"
                         Command="{Binding StopDebuggingCommand}"
-                        Width="32" Height="32">
-                    <mi:MaterialIcon Kind="Stop" Width="16" Height="16" />
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="Stop" Width="12" Height="12" />
                 </Button>
                 <Button ToolTip.Tip="Step Over (F10)"
                         Command="{Binding StepOverCommand}"
-                        Width="32" Height="32">
-                    <mi:MaterialIcon Kind="DebugStepOver" Width="16" Height="16" />
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="DebugStepOver" Width="12" Height="12" />
                 </Button>
                 <Button ToolTip.Tip="Step Into (F11)"
                         Command="{Binding StepIntoCommand}"
-                        Width="32" Height="32">
-                    <mi:MaterialIcon Kind="DebugStepInto" Width="16" Height="16" />
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="DebugStepInto" Width="12" Height="12" />
                 </Button>
                 <Button ToolTip.Tip="Step Out (Shift+F11)"
                         Command="{Binding StepOutCommand}"
-                        Width="32" Height="32">
-                    <mi:MaterialIcon Kind="DebugStepOut" Width="16" Height="16" />
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="DebugStepOut" Width="12" Height="12" />
                 </Button>
-                <Separator Width="1" Height="24" Background="#555555" Margin="4,0" />
+                <Separator Width="1" Height="18" Background="#555555" Margin="4,0" />
                 <Button ToolTip.Tip="Build Solution"
                         Command="{Binding BuildSolutionCommand}"
-                        Width="32" Height="32">
-                    <mi:MaterialIcon Kind="Hammer" Width="16" Height="16" />
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="Hammer" Width="12" Height="12" />
                 </Button>
             </StackPanel>
-        </Border>
+        </Grid>
 
         <!-- Status Bar -->
         <Border DockPanel.Dock="Bottom" Background="#007ACC" Height="22" Padding="8,0">

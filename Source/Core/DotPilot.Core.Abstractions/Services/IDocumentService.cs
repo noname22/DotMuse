@@ -7,23 +7,20 @@ public interface IDocumentService
 
     Task<OpenDocument> OpenDocumentAsync(string filePath, CancellationToken cancellationToken = default);
     Task CloseDocumentAsync(string filePath, CancellationToken cancellationToken = default);
-    Task SaveDocumentAsync(string filePath, CancellationToken cancellationToken = default);
-    Task SaveAllDocumentsAsync(CancellationToken cancellationToken = default);
+    Task SaveDocumentAsync(string filePath, string content, CancellationToken cancellationToken = default);
+    Task SaveAllDocumentsAsync(Func<string, string?> contentProvider, CancellationToken cancellationToken = default);
     void SetActiveDocument(string filePath);
-    void UpdateDocumentContent(string filePath, string content);
 
     event EventHandler<DocumentOpenedEventArgs>? DocumentOpened;
     event EventHandler<DocumentClosedEventArgs>? DocumentClosed;
     event EventHandler<DocumentSavedEventArgs>? DocumentSaved;
-    event EventHandler<DocumentChangedEventArgs>? DocumentChanged;
     event EventHandler<ActiveDocumentChangedEventArgs>? ActiveDocumentChanged;
 }
 
-public sealed class OpenDocument(string filePath, string content, bool isDirty = false)
+public sealed class OpenDocument(string filePath, bool isDirty = false)
 {
     public string FilePath { get; } = filePath;
     public string Name => Path.GetFileName(FilePath);
-    public string Content { get; set; } = content;
     public bool IsDirty { get; set; } = isDirty;
 }
 
@@ -40,12 +37,6 @@ public sealed class DocumentClosedEventArgs(string filePath) : EventArgs
 public sealed class DocumentSavedEventArgs(string filePath) : EventArgs
 {
     public string FilePath { get; } = filePath;
-}
-
-public sealed class DocumentChangedEventArgs(string filePath, string content) : EventArgs
-{
-    public string FilePath { get; } = filePath;
-    public string Content { get; } = content;
 }
 
 public sealed class ActiveDocumentChangedEventArgs(OpenDocument? document) : EventArgs

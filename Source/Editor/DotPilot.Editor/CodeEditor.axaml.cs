@@ -15,8 +15,8 @@ public partial class CodeEditor : UserControl
     private CurrentLineHighlighter? _currentLineHighlighter;
     private readonly RegistryOptions _registryOptions;
 
-    public static readonly StyledProperty<string> TextProperty =
-        AvaloniaProperty.Register<CodeEditor, string>(nameof(Text), defaultValue: string.Empty);
+    public static readonly StyledProperty<TextDocument?> DocumentProperty =
+        AvaloniaProperty.Register<CodeEditor, TextDocument?>(nameof(Document));
 
     public static readonly StyledProperty<string> FilePathProperty =
         AvaloniaProperty.Register<CodeEditor, string>(nameof(FilePath), defaultValue: string.Empty);
@@ -30,10 +30,10 @@ public partial class CodeEditor : UserControl
     public static readonly StyledProperty<bool> IsModifiedProperty =
         AvaloniaProperty.Register<CodeEditor, bool>(nameof(IsModified), defaultValue: false);
 
-    public string Text
+    public TextDocument? Document
     {
-        get => GetValue(TextProperty);
-        set => SetValue(TextProperty, value);
+        get => GetValue(DocumentProperty);
+        set => SetValue(DocumentProperty, value);
     }
 
     public string FilePath
@@ -60,7 +60,6 @@ public partial class CodeEditor : UserControl
         set => SetValue(IsModifiedProperty, value);
     }
 
-    public event EventHandler<TextChangedEventArgs>? TextChanged;
     public event EventHandler<CaretPositionChangedEventArgs>? CaretPositionChanged;
     public event EventHandler<BreakpointToggledEventArgs>? BreakpointToggled;
 
@@ -79,17 +78,16 @@ public partial class CodeEditor : UserControl
 
         _textMateInstallation = _editor.InstallTextMate(_registryOptions);
 
-        _editor.Document.TextChanged += OnDocumentTextChanged;
         _editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
         _editor.TextArea.LeftMargins.Insert(0, new BreakpointMargin(this));
 
         _currentLineHighlighter = new CurrentLineHighlighter(_editor.TextArea.TextView);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_currentLineHighlighter);
 
-        // Apply initial text that may have been set before the editor was loaded
-        if (!string.IsNullOrEmpty(Text))
+        // Apply the bound document if it was set before the editor was loaded
+        if (Document is not null)
         {
-            _editor.Document.Text = Text;
+            SetEditorDocument(Document);
         }
 
         UpdateSyntaxHighlighting();
@@ -99,14 +97,12 @@ public partial class CodeEditor : UserControl
     {
         base.OnPropertyChanged(change);
 
-        if (_editor is null) return;
-
-        if (change.Property == TextProperty)
+        if (change.Property == DocumentProperty)
         {
-            var newText = change.GetNewValue<string>() ?? string.Empty;
-            if (_editor.Document.Text != newText)
+            var newDocument = change.GetNewValue<TextDocument?>();
+            if (newDocument is not null && _editor is not null)
             {
-                _editor.Document.Text = newText;
+                SetEditorDocument(newDocument);
             }
         }
         else if (change.Property == FilePathProperty)
@@ -115,6 +111,8 @@ public partial class CodeEditor : UserControl
         }
         else if (change.Property == CaretLineProperty || change.Property == CaretColumnProperty)
         {
+            if (_editor is null) return;
+
             var line = CaretLine;
             var column = CaretColumn;
 
@@ -124,6 +122,19 @@ public partial class CodeEditor : UserControl
                 _editor.CaretOffset = offset;
             }
         }
+    }
+
+    private void SetEditorDocument(TextDocument document)
+    {
+        if (_editor is null) return;
+
+        _editor.Document = document;
+        document.TextChanged += OnDocumentTextChanged;
+    }
+
+    private void OnDocumentTextChanged(object? sender, EventArgs e)
+    {
+        IsModified = true;
     }
 
     private void UpdateSyntaxHighlighting()
@@ -136,19 +147,6 @@ public partial class CodeEditor : UserControl
         if (language is not null)
         {
             _textMateInstallation.SetGrammar(_registryOptions.GetScopeByLanguageId(language.Id));
-        }
-    }
-
-    private void OnDocumentTextChanged(object? sender, EventArgs e)
-    {
-        if (_editor is null) return;
-
-        var newText = _editor.Document.Text;
-        if (Text != newText)
-        {
-            Text = newText;
-            IsModified = true;
-            TextChanged?.Invoke(this, new TextChangedEventArgs(newText));
         }
     }
 
@@ -212,11 +210,6 @@ public partial class CodeEditor : UserControl
     {
         _currentLineHighlighter?.SetCurrentLine(line);
     }
-}
-
-public sealed class TextChangedEventArgs(string text) : EventArgs
-{
-    public string Text { get; } = text;
 }
 
 public sealed class CaretPositionChangedEventArgs(int line, int column) : EventArgs

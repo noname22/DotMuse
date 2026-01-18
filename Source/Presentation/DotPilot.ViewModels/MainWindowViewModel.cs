@@ -164,8 +164,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private async Task<CodeEditorDocumentViewModel?> OpenDocumentAsync(string filePath)
     {
-        var openDoc = await _documentService.OpenDocumentAsync(filePath);
-        var viewModel = new CodeEditorDocumentViewModel(filePath, openDoc.Content);
+        await _documentService.OpenDocumentAsync(filePath);
+        var content = await File.ReadAllTextAsync(filePath);
+        var viewModel = new CodeEditorDocumentViewModel(filePath, content);
 
         _dockFactory.OpenDocument(viewModel);
         return viewModel;
@@ -191,17 +192,21 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task SaveAsync()
     {
-        if (_documentService.ActiveDocument is not null)
-        {
-            await _documentService.SaveDocumentAsync(_documentService.ActiveDocument.FilePath);
-            StatusText = $"Saved {_documentService.ActiveDocument.Name}";
-        }
+        if (_documentService.ActiveDocument is null) return;
+
+        var filePath = _documentService.ActiveDocument.FilePath;
+        var viewModel = _dockFactory.GetActiveDocumentViewModel();
+        if (viewModel is null) return;
+
+        await _documentService.SaveDocumentAsync(filePath, viewModel.Document.Text);
+        StatusText = $"Saved {_documentService.ActiveDocument.Name}";
     }
 
     [RelayCommand]
     private async Task SaveAllAsync()
     {
-        await _documentService.SaveAllDocumentsAsync();
+        await _documentService.SaveAllDocumentsAsync(filePath =>
+            _dockFactory.GetDocumentViewModel(filePath)?.Document.Text);
         StatusText = "All files saved";
     }
 

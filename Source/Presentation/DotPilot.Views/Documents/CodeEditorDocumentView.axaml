@@ -8,7 +8,8 @@
              x:Class="DotPilot.Views.Documents.CodeEditorDocumentView"
              x:DataType="vm:CodeEditorDocumentViewModel">
 
-    <editor:CodeEditor Text="{Binding Content, Mode=TwoWay}"
+    <editor:CodeEditor x:Name="Editor"
+                       Document="{Binding Document}"
                        FilePath="{Binding FilePath}"
                        CaretLine="{Binding CaretLine, Mode=TwoWay}"
                        CaretColumn="{Binding CaretColumn, Mode=TwoWay}"

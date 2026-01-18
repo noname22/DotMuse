@@ -13,27 +13,25 @@ public class DocumentService : IDocumentService
     public event EventHandler<DocumentOpenedEventArgs>? DocumentOpened;
     public event EventHandler<DocumentClosedEventArgs>? DocumentClosed;
     public event EventHandler<DocumentSavedEventArgs>? DocumentSaved;
-    public event EventHandler<DocumentChangedEventArgs>? DocumentChanged;
     public event EventHandler<ActiveDocumentChangedEventArgs>? ActiveDocumentChanged;
 
-    public async Task<OpenDocument> OpenDocumentAsync(string filePath, CancellationToken cancellationToken = default)
+    public Task<OpenDocument> OpenDocumentAsync(string filePath, CancellationToken cancellationToken = default)
     {
         var existing = _openDocuments.FirstOrDefault(d => d.FilePath == filePath);
         if (existing is not null)
         {
             SetActiveDocument(filePath);
-            return existing;
+            return Task.FromResult(existing);
         }
 
-        var content = await File.ReadAllTextAsync(filePath, cancellationToken);
-        var document = new OpenDocument(filePath, content);
+        var document = new OpenDocument(filePath);
 
         _openDocuments.Add(document);
         SetActiveDocument(filePath);
 
         DocumentOpened?.Invoke(this, new DocumentOpenedEventArgs(document));
 
-        return document;
+        return Task.FromResult(document);
     }
 
     public Task CloseDocumentAsync(string filePath, CancellationToken cancellationToken = default)
@@ -54,24 +52,28 @@ public class DocumentService : IDocumentService
         return Task.CompletedTask;
     }
 
-    public async Task SaveDocumentAsync(string filePath, CancellationToken cancellationToken = default)
+    public async Task SaveDocumentAsync(string filePath, string content, CancellationToken cancellationToken = default)
     {
         var document = _openDocuments.FirstOrDefault(d => d.FilePath == filePath);
         if (document is null) return;
 
-        await File.WriteAllTextAsync(filePath, document.Content, cancellationToken);
+        await File.WriteAllTextAsync(filePath, content, cancellationToken);
         document.IsDirty = false;
 
         DocumentSaved?.Invoke(this, new DocumentSavedEventArgs(filePath));
     }
 
-    public async Task SaveAllDocumentsAsync(CancellationToken cancellationToken = default)
+    public async Task SaveAllDocumentsAsync(Func<string, string?> contentProvider, CancellationToken cancellationToken = default)
     {
         var dirtyDocuments = _openDocuments.Where(d => d.IsDirty).ToList();
 
         foreach (var document in dirtyDocuments)
         {
-            await SaveDocumentAsync(document.FilePath, cancellationToken);
+            var content = contentProvider(document.FilePath);
+            if (content is not null)
+            {
+                await SaveDocumentAsync(document.FilePath, content, cancellationToken);
+            }
         }
     }
 
@@ -82,16 +84,5 @@ public class DocumentService : IDocumentService
 
         _activeDocument = document;
         ActiveDocumentChanged?.Invoke(this, new ActiveDocumentChangedEventArgs(_activeDocument));
-    }
-
-    public void UpdateDocumentContent(string filePath, string content)
-    {
-        var document = _openDocuments.FirstOrDefault(d => d.FilePath == filePath);
-        if (document is null) return;
-
-        document.Content = content;
-        document.IsDirty = true;
-
-        DocumentChanged?.Invoke(this, new DocumentChangedEventArgs(filePath, content));
     }
 }

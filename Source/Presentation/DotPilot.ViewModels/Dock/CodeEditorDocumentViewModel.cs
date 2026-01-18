@@ -1,3 +1,4 @@
+using AvaloniaEdit.Document;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DotPilot.Core.Abstractions.Models;
 
@@ -5,9 +6,6 @@ namespace DotPilot.ViewModels.Dock;
 
 public partial class CodeEditorDocumentViewModel : DocumentViewModelBase
 {
-    [ObservableProperty]
-    private string _content = string.Empty;
-
     [ObservableProperty]
     private int _caretLine = 1;
 
@@ -17,15 +15,18 @@ public partial class CodeEditorDocumentViewModel : DocumentViewModelBase
     [ObservableProperty]
     private DocumentKind _documentKind = DocumentKind.Unknown;
 
+    public TextDocument Document { get; }
+
     public CodeEditorDocumentViewModel()
     {
         Id = $"document_{Guid.NewGuid():N}";
+        Document = new TextDocument();
     }
 
-    public CodeEditorDocumentViewModel(string filePath, string content) : this()
+    public CodeEditorDocumentViewModel(string filePath, string initialContent) : this()
     {
         FilePath = filePath;
-        Content = content;
+        Document = new TextDocument(initialContent);
         DocumentKind = GetDocumentKind(filePath);
         Title = Path.GetFileName(filePath);
     }

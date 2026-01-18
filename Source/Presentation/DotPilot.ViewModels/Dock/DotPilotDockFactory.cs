@@ -158,6 +158,18 @@ public class DotPilotDockFactory : Factory
         SetFocusedDockable(_documentDock, document);
     }
 
+    public CodeEditorDocumentViewModel? GetActiveDocumentViewModel()
+    {
+        return _documentDock?.ActiveDockable as CodeEditorDocumentViewModel;
+    }
+
+    public CodeEditorDocumentViewModel? GetDocumentViewModel(string filePath)
+    {
+        return _documentDock?.VisibleDockables?
+            .OfType<CodeEditorDocumentViewModel>()
+            .FirstOrDefault(d => d.FilePath == filePath);
+    }
+
     public void CloseDocument(string filePath)
     {
         if (_documentDock is null) return;

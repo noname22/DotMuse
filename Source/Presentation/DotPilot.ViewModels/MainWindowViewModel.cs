@@ -37,6 +37,16 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private DebugState _debugState = DebugState.Idle;
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StopDebuggingCommand))]
+    private bool _canStop;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StepOverCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StepIntoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StepOutCommand))]
+    private bool _canStep;
+
     public MainWindowViewModel(
         ISolutionService solutionService,
         IDocumentService documentService,
@@ -118,6 +128,13 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
     {
         DebugState = e.NewState;
+        UpdateCanExecute();
+    }
+
+    private void UpdateCanExecute()
+    {
+        CanStop = DebugState is DebugState.Running or DebugState.Paused;
+        CanStep = DebugState == DebugState.Paused;
     }
 
     private async void OnDocumentOpenRequested(DocumentOpenedMessage message)
@@ -283,7 +300,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanStop))]
     private async Task StopDebuggingAsync()
     {
         try
@@ -322,7 +339,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanStep))]
     private async Task StepOverAsync()
     {
         try
@@ -335,7 +352,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanStep))]
     private async Task StepIntoAsync()
     {
         try
@@ -348,7 +365,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanStep))]
     private async Task StepOutAsync()
     {
         try

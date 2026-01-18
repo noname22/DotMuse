@@ -10,6 +10,17 @@ namespace DotPilot.ViewModels.Tools;
 
 public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 {
+    private static readonly HashSet<string> ExcludedFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "obj",
+        "bin",
+        ".git",
+        ".vs",
+        ".idea",
+        "node_modules",
+        "packages"
+    };
+
     private readonly ISolutionService _solutionService;
     private readonly IMessenger _messenger;
 
@@ -91,6 +102,11 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
         return folderNode;
     }
 
+    private static bool IsExcludedFolder(IReadOnlyList<string> folders)
+    {
+        return folders.Any(f => ExcludedFolders.Contains(f));
+    }
+
     private SolutionTreeNode BuildProjectNode(ProjectInfo project, SolutionTreeNode parent)
     {
         var projectNode = new SolutionTreeNode(
@@ -100,6 +116,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             parent);
 
         var documentsByFolder = project.Documents
+            .Where(d => !IsExcludedFolder(d.Folders))
             .GroupBy(d => d.Folders.Count > 0 ? d.Folders[0] : string.Empty)
             .OrderBy(g => g.Key);
 

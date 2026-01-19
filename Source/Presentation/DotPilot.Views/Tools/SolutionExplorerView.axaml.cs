@@ -72,9 +72,9 @@ public partial class SolutionExplorerView : UserControl
     {
         var menu = new ContextMenu();
 
-        var openExplorerItem = new MenuItem { Header = "Open in File Explorer" };
-        openExplorerItem.Click += (_, _) => vm.OpenInFileExplorerCommand.Execute(node);
-        menu.Items.Add(openExplorerItem);
+        var revealItem = new MenuItem { Header = "Reveal in File Manager" };
+        revealItem.Click += (_, _) => vm.RevealInFileManagerCommand.Execute(node);
+        menu.Items.Add(revealItem);
 
         if (node.IsFile)
         {

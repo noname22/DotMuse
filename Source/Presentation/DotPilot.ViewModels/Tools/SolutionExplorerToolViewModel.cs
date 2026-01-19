@@ -239,11 +239,18 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     public event Func<SolutionTreeNode, Task>? DeleteRequested;
 
     [RelayCommand]
-    private void OpenInFileExplorer(SolutionTreeNode? node)
+    private void RevealInFileManager(SolutionTreeNode? node)
     {
         if (node is null) return;
 
-        // For directories, use the path directly; for everything else, get the parent directory
+        // For files, highlight them in the file manager; for directories, just open them
+        if (node.IsFile && !string.IsNullOrEmpty(node.FilePath))
+        {
+            RevealFileInFileManager(node.FilePath);
+            return;
+        }
+
+        // For directories, use the path directly; for projects/solutions, get parent directory
         var path = node.IsDirectory
             ? node.FilePath
             : Path.GetDirectoryName(node.FilePath);
@@ -255,6 +262,32 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             FileName = path,
             UseShellExecute = true
         });
+    }
+
+    private static void RevealFileInFileManager(string filePath)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Process.Start("explorer.exe", $"/select,\"{filePath}\"");
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            Process.Start("open", $"-R \"{filePath}\"");
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            // Use freedesktop.org FileManager1 D-Bus interface
+            var uri = new Uri(filePath).AbsoluteUri;
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "dbus-send",
+                Arguments = $"--session --dest=org.freedesktop.FileManager1 --type=method_call " +
+                            $"/org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems " +
+                            $"array:string:\"{uri}\" string:\"\"",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            });
+        }
     }
 
     [RelayCommand]

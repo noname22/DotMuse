@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DotPilot.Core.Abstractions.Models;
@@ -37,8 +38,11 @@ public partial class CallStackToolViewModel : ToolViewModelBase
     {
         if (e.NewState == DebugState.Idle)
         {
-            StackFrames.Clear();
-            SelectedFrame = null;
+            Dispatcher.UIThread.Post(() =>
+            {
+                StackFrames.Clear();
+                SelectedFrame = null;
+            });
         }
     }
 
@@ -46,16 +50,19 @@ public partial class CallStackToolViewModel : ToolViewModelBase
     {
         var frames = await _debugService.GetStackFramesAsync(threadId);
 
-        StackFrames.Clear();
-        foreach (var frame in frames)
+        await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            StackFrames.Add(new StackFrameViewModel(frame));
-        }
+            StackFrames.Clear();
+            foreach (var frame in frames)
+            {
+                StackFrames.Add(new StackFrameViewModel(frame));
+            }
 
-        if (StackFrames.Count > 0)
-        {
-            SelectedFrame = StackFrames[0];
-        }
+            if (StackFrames.Count > 0)
+            {
+                SelectedFrame = StackFrames[0];
+            }
+        });
     }
 
     [RelayCommand]
@@ -85,7 +92,7 @@ public class StackFrameViewModel
     public string? ModuleName { get; }
     public string DisplayText { get; }
 
-    public StackFrameViewModel(StackFrame frame)
+    public StackFrameViewModel(Core.Abstractions.Models.StackFrame frame)
     {
         Id = frame.Id;
         Name = frame.Name;

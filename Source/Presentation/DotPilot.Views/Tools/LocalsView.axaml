@@ -8,7 +8,8 @@
              x:DataType="vm:LocalsToolViewModel"
              Background="#1E1E1E">
 
-    <TreeView ItemsSource="{Binding Variables}"
+    <TreeView x:Name="VariablesTree"
+              ItemsSource="{Binding Variables}"
               Background="Transparent">
         <TreeView.ItemTemplate>
             <TreeDataTemplate ItemsSource="{Binding Children}">

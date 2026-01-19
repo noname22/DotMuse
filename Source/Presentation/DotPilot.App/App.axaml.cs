@@ -22,6 +22,7 @@ public partial class App : Application
         var services = new ServiceCollection();
         ServiceConfiguration.ConfigureServices(services);
         Services = services.BuildServiceProvider();
+        ViewModels.ServiceLocator.Services = Services;
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

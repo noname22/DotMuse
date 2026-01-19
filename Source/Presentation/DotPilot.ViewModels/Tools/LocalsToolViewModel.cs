@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
@@ -37,24 +38,28 @@ public partial class LocalsToolViewModel : ToolViewModelBase
     {
         if (e.NewState == DebugState.Idle)
         {
-            Variables.Clear();
+            Dispatcher.UIThread.Post(() => Variables.Clear());
         }
     }
 
     private async Task RefreshVariablesAsync()
     {
         var scopes = await _debugService.GetScopesAsync(_currentFrameId);
-        Variables.Clear();
+
+        await Dispatcher.UIThread.InvokeAsync(() => Variables.Clear());
 
         foreach (var scope in scopes)
         {
             if (scope.VariablesReference > 0)
             {
                 var vars = await _debugService.GetVariablesAsync(scope.VariablesReference);
-                foreach (var v in vars)
+                await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    Variables.Add(new VariableViewModel(v, _debugService));
-                }
+                    foreach (var v in vars)
+                    {
+                        Variables.Add(new VariableViewModel(v, _debugService));
+                    }
+                });
             }
         }
     }

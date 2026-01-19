@@ -199,7 +199,11 @@ public partial class SolutionExplorerView : UserControl
 
             node.IsNew = false;
             if (DataContext is SolutionExplorerToolViewModel vm)
+            {
                 vm.RenameNode(node, newName, newPath);
+                vm.RepositionNodeAlphabetically(node);
+                vm.SelectedNode = node;
+            }
         }
         else if (node.IsFile)
         {

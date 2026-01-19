@@ -298,6 +298,18 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
         node.FilePath = newFilePath;
     }
 
+    public void RepositionNodeAlphabetically(SolutionTreeNode node)
+    {
+        if (node.Parent is not { } parent)
+            return;
+
+        parent.Children.Remove(node);
+        var insertIndex = parent.Children
+            .TakeWhile(c => string.Compare(c.Name, node.Name, StringComparison.OrdinalIgnoreCase) < 0)
+            .Count();
+        parent.Children.Insert(insertIndex, node);
+    }
+
     public void AddChildNode(SolutionTreeNode parent, string name, string filePath, SolutionNodeKind kind)
     {
         var newNode = new SolutionTreeNode(name, filePath, kind, parent);
@@ -313,7 +325,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
         var filePath = Path.Combine(parentPath, defaultName);
 
         var newNode = new SolutionTreeNode(defaultName, filePath, kind, parent) { IsNew = true };
-        parent.Children.Add(newNode);
+        parent.Children.Insert(0, newNode);
         parent.IsExpanded = true;
         return newNode;
     }

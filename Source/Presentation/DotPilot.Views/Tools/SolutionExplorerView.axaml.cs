@@ -36,6 +36,7 @@ public partial class SolutionExplorerView : UserControl
             vm.DeleteRequested += OnDeleteRequested;
             vm.RemoveFromSolutionRequested += OnRemoveFromSolutionRequested;
             vm.AddExistingProjectRequested += OnAddExistingProjectRequested;
+            vm.PasteRequested += OnPasteRequested;
 
             SolutionTreeView.SelectionChanged += (_, _) =>
             {
@@ -88,6 +89,29 @@ public partial class SolutionExplorerView : UserControl
     private ContextMenu CreateContextMenu(SolutionTreeNode node, SolutionExplorerToolViewModel vm)
     {
         var menu = new ContextMenu();
+
+        // Copy/Cut for files and directories
+        if (node.IsFile || node.IsDirectory)
+        {
+            var copyItem = new MenuItem { Header = "Copy", InputGesture = new KeyGesture(Key.C, KeyModifiers.Control) };
+            copyItem.Click += (_, _) => vm.CopyCommand.Execute(null);
+            menu.Items.Add(copyItem);
+
+            var cutItem = new MenuItem { Header = "Cut", InputGesture = new KeyGesture(Key.X, KeyModifiers.Control) };
+            cutItem.Click += (_, _) => vm.CutCommand.Execute(null);
+            menu.Items.Add(cutItem);
+        }
+
+        // Paste for directories and projects
+        if (node.CanAddItems)
+        {
+            var pasteItem = new MenuItem { Header = "Paste", InputGesture = new KeyGesture(Key.V, KeyModifiers.Control), IsEnabled = vm.CanPaste };
+            pasteItem.Click += (_, _) => vm.PasteCommand.Execute(node);
+            menu.Items.Add(pasteItem);
+        }
+
+        if (menu.Items.Count > 0)
+            menu.Items.Add(new Separator());
 
         var revealItem = new MenuItem { Header = "Reveal in File Manager" };
         revealItem.Click += (_, _) => vm.RevealInFileManagerCommand.Execute(node);
@@ -150,6 +174,20 @@ public partial class SolutionExplorerView : UserControl
     private ContextMenu CreateMultiSelectContextMenu(IReadOnlyList<SolutionTreeNode> nodes, SolutionExplorerToolViewModel vm)
     {
         var menu = new ContextMenu();
+
+        var copyableNodes = nodes.Where(n => n.IsFile || n.IsDirectory).ToList();
+        if (copyableNodes.Count > 0)
+        {
+            var copyItem = new MenuItem { Header = $"Copy ({copyableNodes.Count} items)" };
+            copyItem.Click += (_, _) => vm.CopyCommand.Execute(null);
+            menu.Items.Add(copyItem);
+
+            var cutItem = new MenuItem { Header = $"Cut ({copyableNodes.Count} items)" };
+            cutItem.Click += (_, _) => vm.CutCommand.Execute(null);
+            menu.Items.Add(cutItem);
+
+            menu.Items.Add(new Separator());
+        }
 
         // Only show Delete if all selected nodes can be deleted
         var deletableNodes = nodes.Where(n => n.CanDelete).ToList();
@@ -528,6 +566,33 @@ public partial class SolutionExplorerView : UserControl
         if (DataContext is not SolutionExplorerToolViewModel vm)
             return;
 
+        // Ctrl+C (Copy)
+        if (e.Key == Key.C && e.KeyModifiers == KeyModifiers.Control)
+        {
+            vm.CopyCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        // Ctrl+X (Cut)
+        if (e.Key == Key.X && e.KeyModifiers == KeyModifiers.Control)
+        {
+            vm.CutCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        // Ctrl+V (Paste)
+        if (e.Key == Key.V && e.KeyModifiers == KeyModifiers.Control)
+        {
+            var pasteTarget = vm.SelectedNodes.FirstOrDefault(n => n.CanAddItems)
+                              ?? (vm.SelectedNode?.Parent?.CanAddItems == true ? vm.SelectedNode.Parent : null);
+            if (pasteTarget is not null)
+                await vm.PasteCommand.ExecuteAsync(pasteTarget);
+            e.Handled = true;
+            return;
+        }
+
         // F2 (Rename) only works when exactly 1 file is selected
         if (e.Key == Key.F2)
         {
@@ -601,5 +666,100 @@ public partial class SolutionExplorerView : UserControl
             textBox.SelectionStart = 0;
             textBox.SelectionEnd = nameWithoutExtension.Length;
         });
+    }
+
+    private async Task OnPasteRequested(SolutionTreeNode targetNode, IReadOnlyList<SolutionTreeNode> sourceNodes, ClipboardOperation operation)
+    {
+        if (DataContext is not SolutionExplorerToolViewModel vm)
+            return;
+
+        var targetPath = targetNode.IsProject
+            ? Path.GetDirectoryName(targetNode.FilePath)!
+            : targetNode.FilePath;
+
+        // Filter valid nodes and prevent pasting into self
+        var validNodes = sourceNodes.Where(n =>
+            (n.IsFile ? File.Exists(n.FilePath) : Directory.Exists(n.FilePath)) &&
+            (!n.IsDirectory || !targetPath.StartsWith(n.FilePath, StringComparison.OrdinalIgnoreCase))
+        ).ToList();
+
+        if (validNodes.Count == 0)
+        {
+            vm.ClearClipboard();
+            return;
+        }
+
+        foreach (var sourceNode in validNodes)
+        {
+            var destName = GetUniqueDestinationName(targetPath, sourceNode.Name, operation);
+            var destPath = Path.Combine(targetPath, destName);
+
+            try
+            {
+                if (sourceNode.IsFile)
+                {
+                    if (operation == ClipboardOperation.Cut)
+                    {
+                        File.Move(sourceNode.FilePath, destPath);
+                        vm.RemoveNode(sourceNode);
+                    }
+                    else
+                        File.Copy(sourceNode.FilePath, destPath);
+                }
+                else if (sourceNode.IsDirectory)
+                {
+                    if (operation == ClipboardOperation.Cut)
+                    {
+                        Directory.Move(sourceNode.FilePath, destPath);
+                        vm.RemoveNode(sourceNode);
+                    }
+                    else
+                        CopyDirectory(sourceNode.FilePath, destPath);
+                }
+
+                var kind = sourceNode.IsDirectory ? SolutionNodeKind.Folder : SolutionExplorerToolViewModel.GetNodeKindFromExtension(destPath);
+                vm.AddChildNode(targetNode, destName, destPath, kind);
+                vm.RepositionNodeAlphabetically(targetNode.Children[^1]);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Paste error: {ex.Message}");
+            }
+        }
+
+        if (operation == ClipboardOperation.Cut)
+            vm.ClearClipboard();
+    }
+
+    private static string GetUniqueDestinationName(string targetPath, string name, ClipboardOperation op)
+    {
+        var destPath = Path.Combine(targetPath, name);
+        if (!File.Exists(destPath) && !Directory.Exists(destPath))
+            return name;
+
+        if (op == ClipboardOperation.Cut)
+            return name; // Will overwrite
+
+        var baseName = Path.GetFileNameWithoutExtension(name);
+        var ext = Path.GetExtension(name);
+        var counter = 1;
+        string newName;
+        do
+        {
+            newName = counter == 1 ? $"{baseName}_Copy{ext}" : $"{baseName}_Copy_{counter}{ext}";
+            destPath = Path.Combine(targetPath, newName);
+            counter++;
+        } while (File.Exists(destPath) || Directory.Exists(destPath));
+
+        return newName;
+    }
+
+    private static void CopyDirectory(string source, string dest)
+    {
+        Directory.CreateDirectory(dest);
+        foreach (var file in Directory.GetFiles(source))
+            File.Copy(file, Path.Combine(dest, Path.GetFileName(file)));
+        foreach (var dir in Directory.GetDirectories(source))
+            CopyDirectory(dir, Path.Combine(dest, Path.GetFileName(dir)));
     }
 }

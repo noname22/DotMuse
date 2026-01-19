@@ -48,7 +48,8 @@
                   Background="Transparent">
             <TreeView.ItemTemplate>
                 <TreeDataTemplate ItemsSource="{Binding Children}">
-                    <Panel Background="Transparent">
+                    <Panel Background="Transparent"
+                           Opacity="{Binding IsCut, Converter={x:Static vm:BoolToCutOpacityConverter.Instance}}">
                         <StackPanel x:Name="DisplayPanel"
                                     Orientation="Horizontal"
                                     Spacing="4"

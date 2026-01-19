@@ -38,6 +38,14 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     [ObservableProperty]
     private string _filterText = string.Empty;
 
+    [ObservableProperty]
+    private ClipboardOperation _clipboardOperation = ClipboardOperation.None;
+
+    [ObservableProperty]
+    private IReadOnlyList<SolutionTreeNode> _clipboardNodes = [];
+
+    public bool CanPaste => ClipboardOperation != ClipboardOperation.None && ClipboardNodes.Count > 0;
+
     public SolutionExplorerToolViewModel(ISolutionService solutionService, IFileDialogService fileDialogService, IMessenger messenger)
     {
         _solutionService = solutionService;
@@ -245,6 +253,49 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     public event Func<SolutionTreeNode, Task>? DeleteRequested;
     public event Func<SolutionTreeNode, Task>? RemoveFromSolutionRequested;
     public event Func<SolutionTreeNode, Task>? AddExistingProjectRequested;
+    public event Func<SolutionTreeNode, IReadOnlyList<SolutionTreeNode>, ClipboardOperation, Task>? PasteRequested;
+
+    [RelayCommand]
+    private void Copy()
+    {
+        if (SelectedNodes.Count == 0) return;
+        ClearCutState();
+        ClipboardNodes = SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
+        ClipboardOperation = ClipboardOperation.Copy;
+    }
+
+    [RelayCommand]
+    private void Cut()
+    {
+        if (SelectedNodes.Count == 0) return;
+        ClearCutState();
+        ClipboardNodes = SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
+        ClipboardOperation = ClipboardOperation.Cut;
+        foreach (var node in ClipboardNodes)
+            node.IsCut = true;
+    }
+
+    [RelayCommand]
+    private async Task Paste(SolutionTreeNode? targetNode)
+    {
+        if (targetNode is null || !targetNode.CanAddItems) return;
+        if (!CanPaste) return;
+        if (PasteRequested is not null)
+            await PasteRequested(targetNode, ClipboardNodes, ClipboardOperation);
+    }
+
+    public void ClearClipboard()
+    {
+        ClearCutState();
+        ClipboardNodes = [];
+        ClipboardOperation = ClipboardOperation.None;
+    }
+
+    private void ClearCutState()
+    {
+        foreach (var node in ClipboardNodes)
+            node.IsCut = false;
+    }
 
     [RelayCommand]
     private void RevealInFileManager(SolutionTreeNode? node)
@@ -361,7 +412,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             node.Kind = GetNodeKindFromExtension(newFilePath);
     }
 
-    private static SolutionNodeKind GetNodeKindFromExtension(string filePath)
+    public static SolutionNodeKind GetNodeKindFromExtension(string filePath)
     {
         var extension = Path.GetExtension(filePath).ToLowerInvariant();
         return extension switch
@@ -459,6 +510,9 @@ public partial class SolutionTreeNode : ObservableObject
     [ObservableProperty]
     private SolutionNodeKind _kind;
 
+    [ObservableProperty]
+    private bool _isCut;
+
     public string FilePath { get; set; }
     public SolutionTreeNode? Parent { get; }
     public Guid? ProjectId { get; }
@@ -534,3 +588,5 @@ public enum SolutionNodeKind
     XmlFile,
     File
 }
+
+public enum ClipboardOperation { None, Copy, Cut }

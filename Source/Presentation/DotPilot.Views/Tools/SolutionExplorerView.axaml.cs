@@ -36,6 +36,13 @@ public partial class SolutionExplorerView : UserControl
             vm.DeleteRequested += OnDeleteRequested;
             vm.RemoveFromSolutionRequested += OnRemoveFromSolutionRequested;
             vm.AddExistingProjectRequested += OnAddExistingProjectRequested;
+
+            SolutionTreeView.SelectionChanged += (_, _) =>
+            {
+                vm.SelectedNodes = SolutionTreeView.SelectedItems?
+                    .Cast<SolutionTreeNode>()
+                    .ToList() ?? [];
+            };
         }
     }
 
@@ -64,7 +71,15 @@ public partial class SolutionExplorerView : UserControl
 
         if (treeViewItem?.DataContext is SolutionTreeNode node)
         {
-            _activeContextMenu = CreateContextMenu(node, vm);
+            // If the right-clicked node is part of a multi-selection, show multi-select menu
+            if (vm.SelectedNodes.Count > 1 && vm.SelectedNodes.Contains(node))
+            {
+                _activeContextMenu = CreateMultiSelectContextMenu(vm.SelectedNodes, vm);
+            }
+            else
+            {
+                _activeContextMenu = CreateContextMenu(node, vm);
+            }
             _activeContextMenu.Open(treeViewItem);
             e.Handled = true;
         }
@@ -127,6 +142,22 @@ public partial class SolutionExplorerView : UserControl
             var addProjectItem = new MenuItem { Header = "Add Existing Project..." };
             addProjectItem.Click += (_, _) => vm.AddExistingProjectCommand.Execute(node);
             menu.Items.Add(addProjectItem);
+        }
+
+        return menu;
+    }
+
+    private ContextMenu CreateMultiSelectContextMenu(IReadOnlyList<SolutionTreeNode> nodes, SolutionExplorerToolViewModel vm)
+    {
+        var menu = new ContextMenu();
+
+        // Only show Delete if all selected nodes can be deleted
+        var deletableNodes = nodes.Where(n => n.CanDelete).ToList();
+        if (deletableNodes.Count > 0)
+        {
+            var deleteItem = new MenuItem { Header = $"Delete ({deletableNodes.Count} items)" };
+            deleteItem.Click += async (_, _) => await OnDeleteMultipleRequested(deletableNodes);
+            menu.Items.Add(deleteItem);
         }
 
         return menu;
@@ -425,6 +456,48 @@ public partial class SolutionExplorerView : UserControl
         }
     }
 
+    private async Task OnDeleteMultipleRequested(IReadOnlyList<SolutionTreeNode> nodes)
+    {
+        var dialog = new ConfirmationDialog
+        {
+            Title = "Delete",
+            Message = $"Are you sure you want to delete {nodes.Count} items?"
+        };
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is Window window)
+            await dialog.ShowDialog(window);
+
+        if (dialog.Confirmed)
+        {
+            // Sort by depth (deepest first) to avoid deleting parent before child
+            var sortedNodes = nodes.OrderByDescending(n => GetNodeDepth(n)).ToList();
+
+            foreach (var node in sortedNodes)
+            {
+                if (node.IsFile)
+                    File.Delete(node.FilePath);
+                else if (node.IsDirectory)
+                    Directory.Delete(node.FilePath, recursive: true);
+
+                if (DataContext is SolutionExplorerToolViewModel vm)
+                    vm.RemoveNode(node);
+            }
+        }
+    }
+
+    private static int GetNodeDepth(SolutionTreeNode node)
+    {
+        var depth = 0;
+        var current = node.Parent;
+        while (current is not null)
+        {
+            depth++;
+            current = current.Parent;
+        }
+        return depth;
+    }
+
     private async Task OnRemoveFromSolutionRequested(SolutionTreeNode node)
     {
         var dialog = new ConfirmationDialog
@@ -455,23 +528,38 @@ public partial class SolutionExplorerView : UserControl
         if (DataContext is not SolutionExplorerToolViewModel vm)
             return;
 
-        var node = vm.SelectedNode;
-        if (node is null)
-            return;
-
-        if (e.Key == Key.F2 && node.IsFile)
+        // F2 (Rename) only works when exactly 1 file is selected
+        if (e.Key == Key.F2)
         {
-            await OnRenameRequested(node);
-            e.Handled = true;
+            if (vm.SelectedNodes.Count == 1 && vm.SelectedNodes[0].IsFile)
+            {
+                await OnRenameRequested(vm.SelectedNodes[0]);
+                e.Handled = true;
+            }
             return;
         }
 
-        if (e.Key == Key.Delete && node.CanDelete)
+        // Delete works with multiple selections
+        if (e.Key == Key.Delete)
         {
-            if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-                await DeleteNodeWithoutConfirmation(node);
+            var deletableNodes = vm.SelectedNodes.Where(n => n.CanDelete).ToList();
+            if (deletableNodes.Count == 0)
+                return;
+
+            if (deletableNodes.Count == 1)
+            {
+                if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                    await DeleteNodeWithoutConfirmation(deletableNodes[0]);
+                else
+                    await OnDeleteRequested(deletableNodes[0]);
+            }
             else
-                await OnDeleteRequested(node);
+            {
+                if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                    await DeleteNodesWithoutConfirmation(deletableNodes);
+                else
+                    await OnDeleteMultipleRequested(deletableNodes);
+            }
 
             e.Handled = true;
         }
@@ -486,6 +574,23 @@ public partial class SolutionExplorerView : UserControl
 
         if (DataContext is SolutionExplorerToolViewModel vm)
             vm.RemoveNode(node);
+    }
+
+    private async Task DeleteNodesWithoutConfirmation(IReadOnlyList<SolutionTreeNode> nodes)
+    {
+        // Sort by depth (deepest first) to avoid deleting parent before child
+        var sortedNodes = nodes.OrderByDescending(n => GetNodeDepth(n)).ToList();
+
+        foreach (var node in sortedNodes)
+        {
+            if (node.IsFile)
+                File.Delete(node.FilePath);
+            else if (node.IsDirectory)
+                Directory.Delete(node.FilePath, recursive: true);
+
+            if (DataContext is SolutionExplorerToolViewModel vm)
+                vm.RemoveNode(node);
+        }
     }
 
     private static void SelectFileNameWithoutExtension(TextBox textBox, string fileName)

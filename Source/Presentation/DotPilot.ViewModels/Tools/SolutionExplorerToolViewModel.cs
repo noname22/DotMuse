@@ -33,6 +33,9 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     private SolutionTreeNode? _selectedNode;
 
     [ObservableProperty]
+    private IReadOnlyList<SolutionTreeNode> _selectedNodes = [];
+
+    [ObservableProperty]
     private string _filterText = string.Empty;
 
     public SolutionExplorerToolViewModel(ISolutionService solutionService, IFileDialogService fileDialogService, IMessenger messenger)

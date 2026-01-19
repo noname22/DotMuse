@@ -44,6 +44,7 @@
         <TreeView x:Name="SolutionTreeView"
                   ItemsSource="{Binding RootNodes}"
                   SelectedItem="{Binding SelectedNode}"
+                  SelectionMode="Multiple"
                   Background="Transparent">
             <TreeView.ItemTemplate>
                 <TreeDataTemplate ItemsSource="{Binding Children}">

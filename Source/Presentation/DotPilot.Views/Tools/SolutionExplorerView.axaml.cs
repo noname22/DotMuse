@@ -399,22 +399,29 @@ public partial class SolutionExplorerView : UserControl
 
     private async void OnTreeViewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Delete)
-            return;
-
         if (DataContext is not SolutionExplorerToolViewModel vm)
             return;
 
         var node = vm.SelectedNode;
-        if (node is null || !node.CanDelete)
+        if (node is null)
             return;
 
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-            await DeleteNodeWithoutConfirmation(node);
-        else
-            await OnDeleteRequested(node);
+        if (e.Key == Key.F2 && node.IsFile)
+        {
+            await OnRenameRequested(node);
+            e.Handled = true;
+            return;
+        }
 
-        e.Handled = true;
+        if (e.Key == Key.Delete && node.CanDelete)
+        {
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                await DeleteNodeWithoutConfirmation(node);
+            else
+                await OnDeleteRequested(node);
+
+            e.Handled = true;
+        }
     }
 
     private async Task DeleteNodeWithoutConfirmation(SolutionTreeNode node)

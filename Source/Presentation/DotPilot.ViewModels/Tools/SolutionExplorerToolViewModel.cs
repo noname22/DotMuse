@@ -119,7 +119,8 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             project.Name,
             project.FilePath,
             SolutionNodeKind.Project,
-            parent);
+            parent,
+            project.Id);
 
         var projectDir = Path.GetDirectoryName(project.FilePath)!;
         var documentsByFolder = project.Documents
@@ -237,6 +238,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     public event Func<SolutionTreeNode, Task>? AddFileRequested;
     public event Func<SolutionTreeNode, Task>? CreateDirectoryRequested;
     public event Func<SolutionTreeNode, Task>? DeleteRequested;
+    public event Func<SolutionTreeNode, Task>? RemoveFromSolutionRequested;
 
     [RelayCommand]
     private void RevealInFileManager(SolutionTreeNode? node)
@@ -329,6 +331,14 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             await DeleteRequested(node);
     }
 
+    [RelayCommand]
+    private async Task RemoveFromSolution(SolutionTreeNode? node)
+    {
+        if (node is null || !node.IsProject) return;
+        if (RemoveFromSolutionRequested is not null)
+            await RemoveFromSolutionRequested(node);
+    }
+
     public void RenameNode(SolutionTreeNode node, string newName, string newFilePath)
     {
         node.Name = newName;
@@ -371,6 +381,14 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     {
         node.Parent?.Children.Remove(node);
     }
+
+    public async Task RemoveProjectFromSolutionAsync(SolutionTreeNode node)
+    {
+        if (!node.IsProject || node.ProjectId is null) return;
+
+        await _solutionService.RemoveProjectFromSolutionAsync(node.ProjectId.Value);
+        RemoveNode(node);
+    }
 }
 
 public partial class SolutionTreeNode : ObservableObject
@@ -402,6 +420,7 @@ public partial class SolutionTreeNode : ObservableObject
     public string FilePath { get; set; }
     public SolutionNodeKind Kind { get; }
     public SolutionTreeNode? Parent { get; }
+    public Guid? ProjectId { get; }
     public ObservableCollection<SolutionTreeNode> Children { get; } = [];
 
     public bool IsFile => Kind is SolutionNodeKind.CSharpFile or SolutionNodeKind.RazorFile
@@ -416,12 +435,13 @@ public partial class SolutionTreeNode : ObservableObject
 
     public bool CanDelete => IsFile || IsDirectory;
 
-    public SolutionTreeNode(string name, string filePath, SolutionNodeKind kind, SolutionTreeNode? parent)
+    public SolutionTreeNode(string name, string filePath, SolutionNodeKind kind, SolutionTreeNode? parent, Guid? projectId = null)
     {
         _name = name;
         FilePath = filePath;
         Kind = kind;
         Parent = parent;
+        ProjectId = projectId;
     }
 
     public void ValidateEditingName(string parentPath, string? currentText = null)

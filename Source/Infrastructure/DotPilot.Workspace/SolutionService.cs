@@ -85,6 +85,68 @@ public sealed class SolutionService : ISolutionService
         return Task.FromResult(document);
     }
 
+    public async Task RemoveProjectFromSolutionAsync(Guid projectId, CancellationToken cancellationToken = default)
+    {
+        if (_currentSolution is null)
+            throw new InvalidOperationException("No solution is currently open.");
+
+        var project = FindProjectInSolution(_currentSolution, projectId);
+        if (project is null)
+            throw new InvalidOperationException($"Project with ID {projectId} not found in solution.");
+
+        _logger.LogInformation("Removing project {ProjectName} from solution", project.Name);
+
+        var solutionFilePath = _currentSolution.FilePath;
+        var solutionModel = await ParseSolutionFileAsync(solutionFilePath, cancellationToken);
+        if (solutionModel is null)
+            throw new InvalidOperationException("Failed to parse solution file.");
+
+        var projectFileName = Path.GetFileName(project.FilePath);
+        var solutionProject = solutionModel.SolutionProjects
+            .FirstOrDefault(p => p.FilePath?.EndsWith(projectFileName, StringComparison.OrdinalIgnoreCase) == true);
+
+        if (solutionProject is not null)
+        {
+            solutionModel.RemoveProject(solutionProject);
+
+            var serializer = GetSerializerForFile(solutionFilePath);
+            if (serializer is not null)
+            {
+                await serializer.SaveAsync(solutionFilePath, solutionModel, cancellationToken);
+            }
+        }
+
+        _currentSolution = RebuildSolutionWithoutProject(_currentSolution, projectId);
+
+        ProjectChanged?.Invoke(this, new ProjectChangedEventArgs(project, ProjectChangeKind.Removed));
+    }
+
+    private static ISolutionSerializer? GetSerializerForFile(string filePath)
+    {
+        return Path.GetExtension(filePath).ToLowerInvariant() switch
+        {
+            ".sln" => SolutionSerializers.SlnFileV12,
+            ".slnx" => SolutionSerializers.SlnXml,
+            _ => null
+        };
+    }
+
+    private static SolutionInfo RebuildSolutionWithoutProject(SolutionInfo solution, Guid projectId)
+    {
+        var projects = solution.Projects.Where(p => p.Id != projectId).ToList();
+        var folders = solution.Folders.Select(f => RebuildFolderWithoutProject(f, projectId)).ToList();
+
+        return new SolutionInfo(solution.FilePath, solution.Name, projects, folders);
+    }
+
+    private static SolutionFolder RebuildFolderWithoutProject(SolutionFolder folder, Guid projectId)
+    {
+        var projects = folder.Projects.Where(p => p.Id != projectId).ToList();
+        var subFolders = folder.SubFolders.Select(f => RebuildFolderWithoutProject(f, projectId)).ToList();
+
+        return new SolutionFolder(folder.Name, projects, subFolders);
+    }
+
     private static async Task<SolutionModel?> ParseSolutionFileAsync(string filePath, CancellationToken cancellationToken)
     {
         try

@@ -34,6 +34,7 @@ public partial class SolutionExplorerView : UserControl
             vm.AddFileRequested += OnAddFileRequested;
             vm.CreateDirectoryRequested += OnCreateDirectoryRequested;
             vm.DeleteRequested += OnDeleteRequested;
+            vm.RemoveFromSolutionRequested += OnRemoveFromSolutionRequested;
         }
     }
 
@@ -103,6 +104,10 @@ public partial class SolutionExplorerView : UserControl
             var editProjectItem = new MenuItem { Header = "Edit Project File" };
             editProjectItem.Click += (_, _) => vm.EditProjectFileCommand.Execute(node);
             menu.Items.Add(editProjectItem);
+
+            var removeFromSolutionItem = new MenuItem { Header = "Remove from Solution" };
+            removeFromSolutionItem.Click += (_, _) => vm.RemoveFromSolutionCommand.Execute(node);
+            menu.Items.Add(removeFromSolutionItem);
         }
 
         if (node.CanDelete)
@@ -407,6 +412,25 @@ public partial class SolutionExplorerView : UserControl
 
             if (DataContext is SolutionExplorerToolViewModel vm)
                 vm.RemoveNode(node);
+        }
+    }
+
+    private async Task OnRemoveFromSolutionRequested(SolutionTreeNode node)
+    {
+        var dialog = new ConfirmationDialog
+        {
+            Title = "Remove from Solution",
+            Message = $"Are you sure you want to remove '{node.Name}' from the solution?\n\nThe project files will not be deleted from disk."
+        };
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is Window window)
+            await dialog.ShowDialog(window);
+
+        if (dialog.Confirmed)
+        {
+            if (DataContext is SolutionExplorerToolViewModel vm)
+                await vm.RemoveProjectFromSolutionAsync(node);
         }
     }
 

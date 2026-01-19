@@ -10,6 +10,7 @@ public interface ISolutionService
     Task CloseSolutionAsync(CancellationToken cancellationToken = default);
     Task<ProjectInfo?> GetProjectAsync(Guid projectId, CancellationToken cancellationToken = default);
     Task<DocumentInfo?> GetDocumentAsync(string filePath, CancellationToken cancellationToken = default);
+    Task RemoveProjectFromSolutionAsync(Guid projectId, CancellationToken cancellationToken = default);
 
     event EventHandler<SolutionOpenedEventArgs>? SolutionOpened;
     event EventHandler<EventArgs>? SolutionClosed;

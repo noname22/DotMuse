@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Specialized;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -11,6 +12,23 @@ public partial class OutputView : UserControl
     public OutputView()
     {
         InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
+    }
+
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is OutputToolViewModelBase vm)
+        {
+            vm.Lines.CollectionChanged += OnLinesCollectionChanged;
+        }
+    }
+
+    private void OnLinesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Add && DataContext is OutputToolViewModelBase vm && vm.Lines.Count > 0)
+        {
+            OutputList.ScrollIntoView(vm.Lines[^1]);
+        }
     }
 
     private async void CopyLine_Click(object? sender, RoutedEventArgs e)

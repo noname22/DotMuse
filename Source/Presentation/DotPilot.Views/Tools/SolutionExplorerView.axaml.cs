@@ -16,6 +16,7 @@ public partial class SolutionExplorerView : UserControl
         DoubleTapped += OnDoubleTapped;
         DataContextChanged += OnDataContextChanged;
         SolutionTreeView.AddHandler(PointerPressedEvent, OnTreeViewPointerPressed, handledEventsToo: true);
+        SolutionTreeView.KeyDown += OnTreeViewKeyDown;
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
@@ -222,6 +223,45 @@ public partial class SolutionExplorerView : UserControl
             if (DataContext is SolutionExplorerToolViewModel vm)
                 vm.RemoveNode(node);
         }
+    }
+
+    private async void OnTreeViewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Delete)
+            return;
+
+        if (DataContext is not SolutionExplorerToolViewModel vm)
+            return;
+
+        var node = vm.SelectedNode;
+        if (node is null || !node.CanDelete)
+            return;
+
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            await DeleteNodeWithoutConfirmation(node);
+        }
+        else
+        {
+            await OnDeleteRequested(node);
+        }
+
+        e.Handled = true;
+    }
+
+    private async Task DeleteNodeWithoutConfirmation(SolutionTreeNode node)
+    {
+        if (node.IsFile)
+        {
+            File.Delete(node.FilePath);
+        }
+        else if (node.IsDirectory)
+        {
+            Directory.Delete(node.FilePath, recursive: true);
+        }
+
+        if (DataContext is SolutionExplorerToolViewModel vm)
+            vm.RemoveNode(node);
     }
 
     private static SolutionNodeKind GetKindFromExtension(string fileName)

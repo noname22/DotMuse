@@ -21,6 +21,7 @@ public partial class SolutionExplorerView : UserControl
         SolutionTreeView.AddHandler(PointerPressedEvent, OnTreeViewPointerPressed, handledEventsToo: true);
         SolutionTreeView.AddHandler(TextBox.GotFocusEvent, OnTreeViewTextBoxGotFocus, RoutingStrategies.Bubble);
         SolutionTreeView.AddHandler(TextBox.LostFocusEvent, OnTreeViewTextBoxLostFocus, RoutingStrategies.Bubble);
+        SolutionTreeView.AddHandler(TextBox.TextChangedEvent, OnEditTextBoxTextChanged, RoutingStrategies.Bubble);
         SolutionTreeView.AddHandler(KeyDownEvent, OnTreeViewKeyDownForEdit, RoutingStrategies.Tunnel);
         SolutionTreeView.KeyDown += OnTreeViewKeyDown;
     }
@@ -165,6 +166,9 @@ public partial class SolutionExplorerView : UserControl
 
     private void CommitEdit(SolutionTreeNode node)
     {
+        if (node.HasValidationError)
+            return;
+
         _editFocusAcquired = false;
         node.IsEditing = false;
 
@@ -253,6 +257,23 @@ public partial class SolutionExplorerView : UserControl
         CommitEdit(node);
     }
 
+    private void OnEditTextBoxTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (e.Source is not TextBox textBox)
+            return;
+
+        if (textBox.DataContext is not SolutionTreeNode node)
+            return;
+
+        if (!node.IsEditing)
+            return;
+
+        var parentPath = node.Parent?.IsProject == true
+            ? Path.GetDirectoryName(node.Parent.FilePath)!
+            : node.Parent?.FilePath ?? string.Empty;
+        node.ValidateEditingName(parentPath, textBox.Text);
+    }
+
     private void RemoveNode(SolutionTreeNode node)
     {
         if (DataContext is SolutionExplorerToolViewModel vm)
@@ -318,6 +339,11 @@ public partial class SolutionExplorerView : UserControl
                 else
                     SelectFileNameWithoutExtension(editTextBox, node.Name);
             }
+
+            var parentPath = node.Parent?.IsProject == true
+                ? Path.GetDirectoryName(node.Parent.FilePath)!
+                : node.Parent?.FilePath ?? string.Empty;
+            node.ValidateEditingName(parentPath, editTextBox.Text);
         }, DispatcherPriority.Background);
     }
 

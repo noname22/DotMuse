@@ -344,6 +344,12 @@ public partial class SolutionTreeNode : ObservableObject
     [ObservableProperty]
     private bool _isEditing;
 
+    [ObservableProperty]
+    private bool _hasValidationError;
+
+    [ObservableProperty]
+    private string _validationMessage = string.Empty;
+
     public string FilePath { get; set; }
     public SolutionNodeKind Kind { get; }
     public SolutionTreeNode? Parent { get; }
@@ -367,6 +373,40 @@ public partial class SolutionTreeNode : ObservableObject
         FilePath = filePath;
         Kind = kind;
         Parent = parent;
+    }
+
+    public void ValidateEditingName(string parentPath, string? currentText = null)
+    {
+        HasValidationError = false;
+        ValidationMessage = string.Empty;
+
+        var name = (currentText ?? EditingName)?.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            HasValidationError = true;
+            ValidationMessage = "Name cannot be empty";
+            return;
+        }
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        if (name.IndexOfAny(invalidChars) >= 0)
+        {
+            HasValidationError = true;
+            ValidationMessage = "Name contains invalid characters";
+            return;
+        }
+
+        var newPath = Path.Combine(parentPath, name);
+
+        if (IsNew || name != Name)
+        {
+            if (File.Exists(newPath) || Directory.Exists(newPath))
+            {
+                HasValidationError = true;
+                ValidationMessage = IsDirectory ? "A folder with this name already exists" : "A file with this name already exists";
+            }
+        }
     }
 }
 

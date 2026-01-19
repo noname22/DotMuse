@@ -60,15 +60,18 @@
                                        Foreground="#CCCCCC" />
                         </StackPanel>
 
-                        <TextBox x:Name="EditTextBox"
-                                 IsVisible="{Binding IsEditing}"
-                                 Text="{Binding EditingName, Mode=TwoWay}"
-                                 Background="#1E1E1E"
-                                 Foreground="#CCCCCC"
-                                 BorderBrush="#007ACC"
-                                 BorderThickness="1"
-                                 Padding="2,0"
-                                 MinWidth="100" />
+                        <Border IsVisible="{Binding IsEditing}"
+                                BorderBrush="{Binding HasValidationError, Converter={x:Static vm:BoolToErrorBrushConverter.Instance}}"
+                                BorderThickness="1"
+                                ToolTip.Tip="{Binding ValidationMessage}">
+                            <TextBox x:Name="EditTextBox"
+                                     Text="{Binding EditingName, Mode=TwoWay}"
+                                     Background="#1E1E1E"
+                                     Foreground="#CCCCCC"
+                                     BorderThickness="0"
+                                     Padding="2,0"
+                                     MinWidth="100" />
+                        </Border>
                     </Panel>
                 </TreeDataTemplate>
             </TreeView.ItemTemplate>

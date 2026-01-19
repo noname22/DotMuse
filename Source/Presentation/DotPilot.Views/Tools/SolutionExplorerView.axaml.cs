@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DotPilot.ViewModels.Tools;
 using DotPilot.Views.Dialogs;
@@ -137,7 +138,7 @@ public partial class SolutionExplorerView : UserControl
                 displayPanel.IsVisible = false;
                 editTextBox.IsVisible = true;
                 editTextBox.Focus();
-                editTextBox.SelectAll();
+                SelectFileNameWithoutExtension(editTextBox, node.Name);
             }
         }
 
@@ -201,7 +202,7 @@ public partial class SolutionExplorerView : UserControl
         if (string.IsNullOrEmpty(node.EditingName) || node.EditingName != node.Name)
         {
             node.EditingName = node.Name;
-            textBox.SelectAll();
+            SelectFileNameWithoutExtension(textBox, node.Name);
         }
     }
 
@@ -367,5 +368,15 @@ public partial class SolutionExplorerView : UserControl
             ".xml" or ".csproj" or ".props" or ".targets" => SolutionNodeKind.XmlFile,
             _ => SolutionNodeKind.File
         };
+    }
+
+    private static void SelectFileNameWithoutExtension(TextBox textBox, string fileName)
+    {
+        var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
+        Dispatcher.UIThread.Post(() =>
+        {
+            textBox.SelectionStart = 0;
+            textBox.SelectionEnd = nameWithoutExtension.Length;
+        });
     }
 }

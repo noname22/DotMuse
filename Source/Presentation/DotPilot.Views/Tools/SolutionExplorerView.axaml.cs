@@ -265,69 +265,49 @@ public partial class SolutionExplorerView : UserControl
 
         var newName = node.EditingName.Trim();
 
+        if (DataContext is not SolutionExplorerToolViewModel vm)
+            return;
+
         if (node.IsNew)
         {
-            var parentPath = Path.GetDirectoryName(node.FilePath)!;
-            var newPath = Path.Combine(parentPath, newName);
+            bool success;
+            if (node.Kind == SolutionNodeKind.Folder)
+                success = vm.CreateNewDirectory(node, newName);
+            else
+                success = vm.CreateNewFile(node, newName);
 
-            if (File.Exists(newPath) || Directory.Exists(newPath))
+            if (!success)
             {
                 RemoveNode(node);
                 return;
             }
 
-            if (node.Kind == SolutionNodeKind.Folder)
-                Directory.CreateDirectory(newPath);
-            else
-                File.WriteAllText(newPath, string.Empty);
-
-            node.IsNew = false;
-            if (DataContext is SolutionExplorerToolViewModel vm)
+            // Select and focus the TreeViewItem so keyboard commands work
+            Dispatcher.UIThread.Post(() =>
             {
-                vm.RenameNode(node, newName, newPath);
-                vm.RepositionNodeAlphabetically(node);
-                vm.SelectedNode = node;
-
-                // Select and focus the TreeViewItem so keyboard commands work
-                Dispatcher.UIThread.Post(() =>
+                var treeViewItem = FindTreeViewItemForNode(SolutionTreeView, node);
+                if (treeViewItem is not null)
                 {
-                    var treeViewItem = FindTreeViewItemForNode(SolutionTreeView, node);
-                    if (treeViewItem is not null)
-                    {
-                        treeViewItem.IsSelected = true;
-                        treeViewItem.Focus();
-                    }
-                });
-            }
+                    treeViewItem.IsSelected = true;
+                    treeViewItem.Focus();
+                }
+            });
         }
         else if (node.IsFile)
         {
-            if (newName == node.Name)
+            if (!vm.RenameFile(node, newName))
                 return;
 
-            var directory = Path.GetDirectoryName(node.FilePath);
-            var newPath = Path.Combine(directory!, newName);
-
-            if (File.Exists(newPath))
-                return;
-
-            File.Move(node.FilePath, newPath);
-
-            if (DataContext is SolutionExplorerToolViewModel vm)
+            // Select and focus the TreeViewItem so keyboard commands work
+            Dispatcher.UIThread.Post(() =>
             {
-                vm.RenameNode(node, newName, newPath);
-
-                // Select and focus the TreeViewItem so keyboard commands work
-                Dispatcher.UIThread.Post(() =>
+                var treeViewItem = FindTreeViewItemForNode(SolutionTreeView, node);
+                if (treeViewItem is not null)
                 {
-                    var treeViewItem = FindTreeViewItemForNode(SolutionTreeView, node);
-                    if (treeViewItem is not null)
-                    {
-                        treeViewItem.IsSelected = true;
-                        treeViewItem.Focus();
-                    }
-                });
-            }
+                    treeViewItem.IsSelected = true;
+                    treeViewItem.Focus();
+                }
+            });
         }
     }
 
@@ -482,16 +462,8 @@ public partial class SolutionExplorerView : UserControl
         if (topLevel is Window window)
             await dialog.ShowDialog(window);
 
-        if (dialog.Confirmed)
-        {
-            if (node.IsFile)
-                File.Delete(node.FilePath);
-            else if (node.IsDirectory)
-                Directory.Delete(node.FilePath, recursive: true);
-
-            if (DataContext is SolutionExplorerToolViewModel vm)
-                vm.RemoveNode(node);
-        }
+        if (dialog.Confirmed && DataContext is SolutionExplorerToolViewModel vm)
+            vm.DeleteItem(node);
     }
 
     private async Task OnDeleteMultipleRequested(IReadOnlyList<SolutionTreeNode> nodes)
@@ -506,34 +478,8 @@ public partial class SolutionExplorerView : UserControl
         if (topLevel is Window window)
             await dialog.ShowDialog(window);
 
-        if (dialog.Confirmed)
-        {
-            // Sort by depth (deepest first) to avoid deleting parent before child
-            var sortedNodes = nodes.OrderByDescending(n => GetNodeDepth(n)).ToList();
-
-            foreach (var node in sortedNodes)
-            {
-                if (node.IsFile)
-                    File.Delete(node.FilePath);
-                else if (node.IsDirectory)
-                    Directory.Delete(node.FilePath, recursive: true);
-
-                if (DataContext is SolutionExplorerToolViewModel vm)
-                    vm.RemoveNode(node);
-            }
-        }
-    }
-
-    private static int GetNodeDepth(SolutionTreeNode node)
-    {
-        var depth = 0;
-        var current = node.Parent;
-        while (current is not null)
-        {
-            depth++;
-            current = current.Parent;
-        }
-        return depth;
+        if (dialog.Confirmed && DataContext is SolutionExplorerToolViewModel vm)
+            vm.DeleteItems(nodes);
     }
 
     private async Task OnRemoveFromSolutionRequested(SolutionTreeNode node)
@@ -614,14 +560,14 @@ public partial class SolutionExplorerView : UserControl
             if (deletableNodes.Count == 1)
             {
                 if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-                    await DeleteNodeWithoutConfirmation(deletableNodes[0]);
+                    DeleteNodeWithoutConfirmation(deletableNodes[0]);
                 else
                     await OnDeleteRequested(deletableNodes[0]);
             }
             else
             {
                 if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-                    await DeleteNodesWithoutConfirmation(deletableNodes);
+                    DeleteNodesWithoutConfirmation(deletableNodes);
                 else
                     await OnDeleteMultipleRequested(deletableNodes);
             }
@@ -630,32 +576,16 @@ public partial class SolutionExplorerView : UserControl
         }
     }
 
-    private async Task DeleteNodeWithoutConfirmation(SolutionTreeNode node)
+    private void DeleteNodeWithoutConfirmation(SolutionTreeNode node)
     {
-        if (node.IsFile)
-            File.Delete(node.FilePath);
-        else if (node.IsDirectory)
-            Directory.Delete(node.FilePath, recursive: true);
-
         if (DataContext is SolutionExplorerToolViewModel vm)
-            vm.RemoveNode(node);
+            vm.DeleteItem(node);
     }
 
-    private async Task DeleteNodesWithoutConfirmation(IReadOnlyList<SolutionTreeNode> nodes)
+    private void DeleteNodesWithoutConfirmation(IReadOnlyList<SolutionTreeNode> nodes)
     {
-        // Sort by depth (deepest first) to avoid deleting parent before child
-        var sortedNodes = nodes.OrderByDescending(n => GetNodeDepth(n)).ToList();
-
-        foreach (var node in sortedNodes)
-        {
-            if (node.IsFile)
-                File.Delete(node.FilePath);
-            else if (node.IsDirectory)
-                Directory.Delete(node.FilePath, recursive: true);
-
-            if (DataContext is SolutionExplorerToolViewModel vm)
-                vm.RemoveNode(node);
-        }
+        if (DataContext is SolutionExplorerToolViewModel vm)
+            vm.DeleteItems(nodes);
     }
 
     private static void SelectFileNameWithoutExtension(TextBox textBox, string fileName)
@@ -673,32 +603,18 @@ public partial class SolutionExplorerView : UserControl
         if (DataContext is not SolutionExplorerToolViewModel vm)
             return;
 
-        var targetPath = targetNode.IsProject
-            ? Path.GetDirectoryName(targetNode.FilePath)!
-            : targetNode.FilePath;
-
-        // Filter valid nodes and prevent pasting into self
-        var validNodes = sourceNodes.Where(n =>
-            (n.IsFile ? File.Exists(n.FilePath) : Directory.Exists(n.FilePath)) &&
-            (!n.IsDirectory || !targetPath.StartsWith(n.FilePath, StringComparison.OrdinalIgnoreCase))
-        ).ToList();
-
+        var validNodes = vm.GetValidPasteSources(targetNode, sourceNodes);
         if (validNodes.Count == 0)
         {
             vm.ClearClipboard();
             return;
         }
 
-        // Detect conflicts BEFORE any file operations
-        var conflicts = validNodes
-            .Select(n => new { Node = n, DestPath = Path.Combine(targetPath, n.Name) })
-            .Where(x => File.Exists(x.DestPath) || Directory.Exists(x.DestPath))
-            .ToList();
-
+        var conflicts = vm.GetPasteConflicts(targetNode, validNodes);
         if (conflicts.Count > 0)
         {
             const int maxDisplayed = 10;
-            var displayedConflicts = conflicts.Take(maxDisplayed).Select(c => $"• {c.Node.Name}");
+            var displayedConflicts = conflicts.Take(maxDisplayed).Select(c => $"• {c.Name}");
             var fileList = string.Join("\n", displayedConflicts);
 
             if (conflicts.Count > maxDisplayed)
@@ -712,78 +628,14 @@ public partial class SolutionExplorerView : UserControl
 
             var topLevel = TopLevel.GetTopLevel(this);
             if (topLevel is not Window window)
-                return; // Cannot show dialog, abort paste
+                return;
 
             await dialog.ShowDialog(window);
 
             if (!dialog.Confirmed)
-                return; // User cancelled - no changes made, clipboard unchanged
+                return;
         }
 
-        foreach (var sourceNode in validNodes)
-        {
-            var destName = sourceNode.Name;
-            var destPath = Path.Combine(targetPath, destName);
-
-            try
-            {
-                // Remove existing node from tree if overwriting
-                var existingNode = targetNode.Children.FirstOrDefault(c =>
-                    c.Name.Equals(destName, StringComparison.OrdinalIgnoreCase));
-                if (existingNode is not null)
-                    vm.RemoveNode(existingNode);
-
-                if (sourceNode.IsFile)
-                {
-                    if (File.Exists(destPath))
-                        File.Delete(destPath);
-
-                    if (operation == ClipboardOperation.Cut)
-                    {
-                        File.Move(sourceNode.FilePath, destPath);
-                        vm.RemoveNode(sourceNode);
-                    }
-                    else
-                    {
-                        File.Copy(sourceNode.FilePath, destPath);
-                    }
-                }
-                else if (sourceNode.IsDirectory)
-                {
-                    if (Directory.Exists(destPath))
-                        Directory.Delete(destPath, recursive: true);
-
-                    if (operation == ClipboardOperation.Cut)
-                    {
-                        Directory.Move(sourceNode.FilePath, destPath);
-                        vm.RemoveNode(sourceNode);
-                    }
-                    else
-                    {
-                        CopyDirectory(sourceNode.FilePath, destPath);
-                    }
-                }
-
-                var kind = sourceNode.IsDirectory ? SolutionNodeKind.Folder : SolutionExplorerToolViewModel.GetNodeKindFromExtension(destPath);
-                vm.AddChildNode(targetNode, destName, destPath, kind);
-                vm.RepositionNodeAlphabetically(targetNode.Children[^1]);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Paste error: {ex.Message}");
-            }
-        }
-
-        if (operation == ClipboardOperation.Cut)
-            vm.ClearClipboard();
-    }
-
-    private static void CopyDirectory(string source, string dest)
-    {
-        Directory.CreateDirectory(dest);
-        foreach (var file in Directory.GetFiles(source))
-            File.Copy(file, Path.Combine(dest, Path.GetFileName(file)));
-        foreach (var dir in Directory.GetDirectories(source))
-            CopyDirectory(dir, Path.Combine(dest, Path.GetFileName(dir)));
+        vm.PasteItems(targetNode, validNodes, operation);
     }
 }

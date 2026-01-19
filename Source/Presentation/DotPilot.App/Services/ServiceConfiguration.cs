@@ -36,6 +36,7 @@ public static class ServiceConfiguration
     {
         services.AddSingleton<IMessenger>(_ => Messenger.Default);
         services.AddSingleton<IFileDialogService, FileDialogService>();
+        services.AddSingleton<IFileSystemService, FileSystemService>();
     }
 
     private static void ConfigureInfrastructureServices(IServiceCollection services)

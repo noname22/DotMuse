@@ -24,6 +24,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 
     private readonly ISolutionService _solutionService;
     private readonly IFileDialogService _fileDialogService;
+    private readonly IFileSystemService _fileSystemService;
     private readonly IMessenger _messenger;
 
     [ObservableProperty]
@@ -46,10 +47,15 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 
     public bool CanPaste => ClipboardOperation != ClipboardOperation.None && ClipboardNodes.Count > 0;
 
-    public SolutionExplorerToolViewModel(ISolutionService solutionService, IFileDialogService fileDialogService, IMessenger messenger)
+    public SolutionExplorerToolViewModel(
+        ISolutionService solutionService,
+        IFileDialogService fileDialogService,
+        IFileSystemService fileSystemService,
+        IMessenger messenger)
     {
         _solutionService = solutionService;
         _fileDialogService = fileDialogService;
+        _fileSystemService = fileSystemService;
         _messenger = messenger;
 
         _solutionService.SolutionOpened += OnSolutionOpened;
@@ -479,6 +485,244 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 
         await _solutionService.AddProjectToSolutionAsync(projectPath);
     }
+
+    /// <summary>
+    /// Creates a new file on disk and updates the tree. Called after inline edit is completed.
+    /// Returns true if successful.
+    /// </summary>
+    public bool CreateNewFile(SolutionTreeNode node, string name)
+    {
+        var parentPath = Path.GetDirectoryName(node.FilePath)!;
+        var newPath = Path.Combine(parentPath, name);
+
+        if (_fileSystemService.FileExists(newPath) || _fileSystemService.DirectoryExists(newPath))
+            return false;
+
+        _fileSystemService.CreateEmptyFile(newPath);
+        node.IsNew = false;
+        RenameNode(node, name, newPath);
+        RepositionNodeAlphabetically(node);
+        SelectedNode = node;
+        return true;
+    }
+
+    /// <summary>
+    /// Creates a new directory on disk and updates the tree. Called after inline edit is completed.
+    /// Returns true if successful.
+    /// </summary>
+    public bool CreateNewDirectory(SolutionTreeNode node, string name)
+    {
+        var parentPath = Path.GetDirectoryName(node.FilePath)!;
+        var newPath = Path.Combine(parentPath, name);
+
+        if (_fileSystemService.FileExists(newPath) || _fileSystemService.DirectoryExists(newPath))
+            return false;
+
+        _fileSystemService.CreateDirectory(newPath);
+        node.IsNew = false;
+        RenameNode(node, name, newPath);
+        RepositionNodeAlphabetically(node);
+        SelectedNode = node;
+        return true;
+    }
+
+    /// <summary>
+    /// Renames a file on disk and updates the tree.
+    /// Returns true if successful.
+    /// </summary>
+    public bool RenameFile(SolutionTreeNode node, string newName)
+    {
+        if (newName == node.Name)
+            return true;
+
+        var directory = Path.GetDirectoryName(node.FilePath);
+        var newPath = Path.Combine(directory!, newName);
+
+        if (_fileSystemService.FileExists(newPath))
+            return false;
+
+        _fileSystemService.MoveFile(node.FilePath, newPath);
+        RenameNode(node, newName, newPath);
+        return true;
+    }
+
+    /// <summary>
+    /// Deletes a single item from disk and removes it from the tree.
+    /// </summary>
+    public void DeleteItem(SolutionTreeNode node)
+    {
+        if (node.IsFile)
+            _fileSystemService.DeleteFile(node.FilePath);
+        else if (node.IsDirectory)
+            _fileSystemService.DeleteDirectory(node.FilePath, recursive: true);
+
+        RemoveNode(node);
+    }
+
+    /// <summary>
+    /// Deletes multiple items from disk and removes them from the tree.
+    /// Items are sorted by depth (deepest first) to avoid deleting parent before child.
+    /// </summary>
+    public void DeleteItems(IReadOnlyList<SolutionTreeNode> nodes)
+    {
+        var sortedNodes = nodes.OrderByDescending(GetNodeDepth).ToList();
+
+        foreach (var node in sortedNodes)
+        {
+            if (node.IsFile)
+                _fileSystemService.DeleteFile(node.FilePath);
+            else if (node.IsDirectory)
+                _fileSystemService.DeleteDirectory(node.FilePath, recursive: true);
+
+            RemoveNode(node);
+        }
+    }
+
+    private static int GetNodeDepth(SolutionTreeNode node)
+    {
+        var depth = 0;
+        var current = node.Parent;
+        while (current is not null)
+        {
+            depth++;
+            current = current.Parent;
+        }
+        return depth;
+    }
+
+    /// <summary>
+    /// Checks for conflicts when pasting items to a target directory.
+    /// Returns a list of source nodes that would conflict with existing items.
+    /// </summary>
+    public IReadOnlyList<SolutionTreeNode> GetPasteConflicts(
+        SolutionTreeNode targetNode,
+        IReadOnlyList<SolutionTreeNode> sourceNodes)
+    {
+        var targetPath = targetNode.IsProject
+            ? Path.GetDirectoryName(targetNode.FilePath)!
+            : targetNode.FilePath;
+
+        return sourceNodes
+            .Where(n => IsValidPasteSource(n, targetPath))
+            .Where(n =>
+            {
+                var destPath = Path.Combine(targetPath, n.Name);
+                return _fileSystemService.FileExists(destPath) || _fileSystemService.DirectoryExists(destPath);
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// Filters source nodes to only those valid for pasting (exist on disk and not pasting directory into itself).
+    /// </summary>
+    public IReadOnlyList<SolutionTreeNode> GetValidPasteSources(
+        SolutionTreeNode targetNode,
+        IReadOnlyList<SolutionTreeNode> sourceNodes)
+    {
+        var targetPath = targetNode.IsProject
+            ? Path.GetDirectoryName(targetNode.FilePath)!
+            : targetNode.FilePath;
+
+        return sourceNodes
+            .Where(n => IsValidPasteSource(n, targetPath))
+            .ToList();
+    }
+
+    private bool IsValidPasteSource(SolutionTreeNode node, string targetPath)
+    {
+        // Check if source exists on disk
+        var sourceExists = node.IsFile
+            ? _fileSystemService.FileExists(node.FilePath)
+            : _fileSystemService.DirectoryExists(node.FilePath);
+
+        if (!sourceExists)
+            return false;
+
+        // Prevent pasting directory into itself or its descendants
+        if (node.IsDirectory && targetPath.StartsWith(node.FilePath, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Performs the paste operation for valid source nodes.
+    /// Called after conflict resolution (if any).
+    /// </summary>
+    public void PasteItems(
+        SolutionTreeNode targetNode,
+        IReadOnlyList<SolutionTreeNode> sourceNodes,
+        ClipboardOperation operation)
+    {
+        var targetPath = targetNode.IsProject
+            ? Path.GetDirectoryName(targetNode.FilePath)!
+            : targetNode.FilePath;
+
+        foreach (var sourceNode in sourceNodes)
+        {
+            var destName = sourceNode.Name;
+            var destPath = Path.Combine(targetPath, destName);
+
+            try
+            {
+                // Remove existing node from tree if overwriting
+                var existingNode = targetNode.Children.FirstOrDefault(c =>
+                    c.Name.Equals(destName, StringComparison.OrdinalIgnoreCase));
+                if (existingNode is not null)
+                    RemoveNode(existingNode);
+
+                if (sourceNode.IsFile)
+                {
+                    if (_fileSystemService.FileExists(destPath))
+                        _fileSystemService.DeleteFile(destPath);
+
+                    if (operation == ClipboardOperation.Cut)
+                    {
+                        _fileSystemService.MoveFile(sourceNode.FilePath, destPath);
+                        RemoveNode(sourceNode);
+                    }
+                    else
+                    {
+                        _fileSystemService.CopyFile(sourceNode.FilePath, destPath, overwrite: false);
+                    }
+                }
+                else if (sourceNode.IsDirectory)
+                {
+                    if (_fileSystemService.DirectoryExists(destPath))
+                        _fileSystemService.DeleteDirectory(destPath, recursive: true);
+
+                    if (operation == ClipboardOperation.Cut)
+                    {
+                        _fileSystemService.MoveDirectory(sourceNode.FilePath, destPath);
+                        RemoveNode(sourceNode);
+                    }
+                    else
+                    {
+                        _fileSystemService.CopyDirectory(sourceNode.FilePath, destPath);
+                    }
+                }
+
+                var kind = sourceNode.IsDirectory
+                    ? SolutionNodeKind.Folder
+                    : GetNodeKindFromExtension(destPath);
+                AddChildNode(targetNode, destName, destPath, kind);
+                RepositionNodeAlphabetically(targetNode.Children[^1]);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Paste error: {ex.Message}");
+            }
+        }
+
+        if (operation == ClipboardOperation.Cut)
+            ClearClipboard();
+    }
+
+    /// <summary>
+    /// Checks if a file or directory already exists at the given path.
+    /// </summary>
+    public bool ItemExists(string path) =>
+        _fileSystemService.FileExists(path) || _fileSystemService.DirectoryExists(path);
 }
 
 public partial class SolutionTreeNode : ObservableObject

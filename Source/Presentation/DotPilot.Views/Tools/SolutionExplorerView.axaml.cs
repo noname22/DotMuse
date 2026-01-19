@@ -203,6 +203,17 @@ public partial class SolutionExplorerView : UserControl
                 vm.RenameNode(node, newName, newPath);
                 vm.RepositionNodeAlphabetically(node);
                 vm.SelectedNode = node;
+
+                // Select and focus the TreeViewItem so keyboard commands work
+                Dispatcher.UIThread.Post(() =>
+                {
+                    var treeViewItem = FindTreeViewItemForNode(SolutionTreeView, node);
+                    if (treeViewItem is not null)
+                    {
+                        treeViewItem.IsSelected = true;
+                        treeViewItem.Focus();
+                    }
+                });
             }
         }
         else if (node.IsFile)

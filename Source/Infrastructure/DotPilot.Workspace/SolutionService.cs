@@ -121,6 +121,73 @@ public sealed class SolutionService : ISolutionService
         ProjectChanged?.Invoke(this, new ProjectChangedEventArgs(project, ProjectChangeKind.Removed));
     }
 
+    public async Task AddProjectToSolutionAsync(string projectPath, CancellationToken cancellationToken = default)
+    {
+        if (_currentSolution is null)
+            throw new InvalidOperationException("No solution is currently open.");
+
+        if (!File.Exists(projectPath))
+            throw new FileNotFoundException($"Project file not found: {projectPath}");
+
+        _logger.LogInformation("Adding project {ProjectPath} to solution", projectPath);
+
+        var solutionFilePath = _currentSolution.FilePath;
+        var solutionModel = await ParseSolutionFileAsync(solutionFilePath, cancellationToken);
+        if (solutionModel is null)
+            throw new InvalidOperationException("Failed to parse solution file.");
+
+        var solutionDir = Path.GetDirectoryName(solutionFilePath)!;
+        var relativePath = Path.GetRelativePath(solutionDir, projectPath);
+
+        solutionModel.AddProject(relativePath);
+
+        var serializer = GetSerializerForFile(solutionFilePath);
+        if (serializer is not null)
+        {
+            await serializer.SaveAsync(solutionFilePath, solutionModel, cancellationToken);
+        }
+
+        await OpenSolutionAsync(solutionFilePath, cancellationToken);
+
+        var addedProject = FindProjectByPath(_currentSolution, projectPath);
+        if (addedProject is not null)
+        {
+            ProjectChanged?.Invoke(this, new ProjectChangedEventArgs(addedProject, ProjectChangeKind.Added));
+        }
+    }
+
+    private static ProjectInfo? FindProjectByPath(SolutionInfo? solution, string projectPath)
+    {
+        if (solution is null) return null;
+
+        var project = solution.Projects.FirstOrDefault(p =>
+            string.Equals(p.FilePath, projectPath, StringComparison.OrdinalIgnoreCase));
+        if (project is not null) return project;
+
+        foreach (var folder in solution.Folders)
+        {
+            project = FindProjectByPathInFolder(folder, projectPath);
+            if (project is not null) return project;
+        }
+
+        return null;
+    }
+
+    private static ProjectInfo? FindProjectByPathInFolder(SolutionFolder folder, string projectPath)
+    {
+        var project = folder.Projects.FirstOrDefault(p =>
+            string.Equals(p.FilePath, projectPath, StringComparison.OrdinalIgnoreCase));
+        if (project is not null) return project;
+
+        foreach (var subFolder in folder.SubFolders)
+        {
+            project = FindProjectByPathInFolder(subFolder, projectPath);
+            if (project is not null) return project;
+        }
+
+        return null;
+    }
+
     private static ISolutionSerializer? GetSerializerForFile(string filePath)
     {
         return Path.GetExtension(filePath).ToLowerInvariant() switch

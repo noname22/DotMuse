@@ -23,6 +23,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     };
 
     private readonly ISolutionService _solutionService;
+    private readonly IFileDialogService _fileDialogService;
     private readonly IMessenger _messenger;
 
     [ObservableProperty]
@@ -34,9 +35,10 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     [ObservableProperty]
     private string _filterText = string.Empty;
 
-    public SolutionExplorerToolViewModel(ISolutionService solutionService, IMessenger messenger)
+    public SolutionExplorerToolViewModel(ISolutionService solutionService, IFileDialogService fileDialogService, IMessenger messenger)
     {
         _solutionService = solutionService;
+        _fileDialogService = fileDialogService;
         _messenger = messenger;
 
         _solutionService.SolutionOpened += OnSolutionOpened;
@@ -239,6 +241,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     public event Func<SolutionTreeNode, Task>? CreateDirectoryRequested;
     public event Func<SolutionTreeNode, Task>? DeleteRequested;
     public event Func<SolutionTreeNode, Task>? RemoveFromSolutionRequested;
+    public event Func<SolutionTreeNode, Task>? AddExistingProjectRequested;
 
     [RelayCommand]
     private void RevealInFileManager(SolutionTreeNode? node)
@@ -339,6 +342,14 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             await RemoveFromSolutionRequested(node);
     }
 
+    [RelayCommand]
+    private async Task AddExistingProject(SolutionTreeNode? node)
+    {
+        if (node is null || !node.IsSolution) return;
+        if (AddExistingProjectRequested is not null)
+            await AddExistingProjectRequested(node);
+    }
+
     public void RenameNode(SolutionTreeNode node, string newName, string newFilePath)
     {
         node.Name = newName;
@@ -389,6 +400,15 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
         await _solutionService.RemoveProjectFromSolutionAsync(node.ProjectId.Value);
         RemoveNode(node);
     }
+
+    public async Task AddProjectToSolutionAsync()
+    {
+        var projectPath = await _fileDialogService.OpenProjectFileAsync();
+        if (string.IsNullOrEmpty(projectPath))
+            return;
+
+        await _solutionService.AddProjectToSolutionAsync(projectPath);
+    }
 }
 
 public partial class SolutionTreeNode : ObservableObject
@@ -430,6 +450,8 @@ public partial class SolutionTreeNode : ObservableObject
     public bool IsDirectory => Kind == SolutionNodeKind.Folder;
 
     public bool IsProject => Kind == SolutionNodeKind.Project;
+
+    public bool IsSolution => Kind == SolutionNodeKind.Solution;
 
     public bool CanAddItems => IsDirectory || IsProject;
 

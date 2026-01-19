@@ -35,6 +35,7 @@ public partial class SolutionExplorerView : UserControl
             vm.CreateDirectoryRequested += OnCreateDirectoryRequested;
             vm.DeleteRequested += OnDeleteRequested;
             vm.RemoveFromSolutionRequested += OnRemoveFromSolutionRequested;
+            vm.AddExistingProjectRequested += OnAddExistingProjectRequested;
         }
     }
 
@@ -117,6 +118,15 @@ public partial class SolutionExplorerView : UserControl
             var deleteItem = new MenuItem { Header = "Delete" };
             deleteItem.Click += (_, _) => vm.DeleteCommand.Execute(node);
             menu.Items.Add(deleteItem);
+        }
+
+        if (node.IsSolution)
+        {
+            menu.Items.Add(new Separator());
+
+            var addProjectItem = new MenuItem { Header = "Add Existing Project..." };
+            addProjectItem.Click += (_, _) => vm.AddExistingProjectCommand.Execute(node);
+            menu.Items.Add(addProjectItem);
         }
 
         return menu;
@@ -432,6 +442,12 @@ public partial class SolutionExplorerView : UserControl
             if (DataContext is SolutionExplorerToolViewModel vm)
                 await vm.RemoveProjectFromSolutionAsync(node);
         }
+    }
+
+    private async Task OnAddExistingProjectRequested(SolutionTreeNode node)
+    {
+        if (DataContext is SolutionExplorerToolViewModel vm)
+            await vm.AddProjectToSolutionAsync();
     }
 
     private async void OnTreeViewKeyDown(object? sender, KeyEventArgs e)

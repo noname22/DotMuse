@@ -33,6 +33,31 @@ public class FileDialogService : IFileDialogService
         return files[0].Path.LocalPath;
     }
 
+    public async Task<string?> OpenProjectFileAsync()
+    {
+        var topLevel = GetTopLevel();
+        if (topLevel is null)
+            return null;
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Add Existing Project",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("C# Project Files")
+                {
+                    Patterns = ["*.csproj"]
+                }
+            ]
+        });
+
+        if (files.Count == 0)
+            return null;
+
+        return files[0].Path.LocalPath;
+    }
+
     private static TopLevel? GetTopLevel()
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

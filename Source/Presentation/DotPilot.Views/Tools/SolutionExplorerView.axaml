@@ -12,21 +12,46 @@
     <UserControl.Styles>
         <Style Selector="TreeViewItem">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="IsVisible" Value="{Binding IsVisible}" />
         </Style>
     </UserControl.Styles>
 
-    <TreeView ItemsSource="{Binding RootNodes}"
-              SelectedItem="{Binding SelectedNode}"
-              Background="Transparent">
-        <TreeView.ItemTemplate>
-            <TreeDataTemplate ItemsSource="{Binding Children}">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <mi:MaterialIcon Kind="{Binding Kind, Converter={x:Static vm:SolutionNodeKindToIconConverter.Instance}}"
-                                     Width="16" Height="16" />
-                    <TextBlock Text="{Binding Name}"
-                               Foreground="#CCCCCC" />
-                </StackPanel>
-            </TreeDataTemplate>
-        </TreeView.ItemTemplate>
-    </TreeView>
+    <DockPanel>
+        <!-- Filter TextBox -->
+        <Border DockPanel.Dock="Top" Background="#2D2D2D" Padding="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding FilterText}"
+                         Watermark="Filter..."
+                         Background="#3C3C3C"
+                         Foreground="#CCCCCC"
+                         BorderThickness="1"
+                         BorderBrush="#555555"
+                         Padding="4,2" />
+                <Button Grid.Column="1"
+                        Command="{Binding ClearFilterCommand}"
+                        IsVisible="{Binding FilterText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Background="Transparent"
+                        Padding="4,0"
+                        ToolTip.Tip="Clear filter">
+                    <mi:MaterialIcon Kind="Close" Width="12" Height="12" Foreground="#888888" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- TreeView -->
+        <TreeView ItemsSource="{Binding RootNodes}"
+                  SelectedItem="{Binding SelectedNode}"
+                  Background="Transparent">
+            <TreeView.ItemTemplate>
+                <TreeDataTemplate ItemsSource="{Binding Children}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <mi:MaterialIcon Kind="{Binding Kind, Converter={x:Static vm:SolutionNodeKindToIconConverter.Instance}}"
+                                         Width="16" Height="16" />
+                        <TextBlock Text="{Binding Name}"
+                                   Foreground="#CCCCCC" />
+                    </StackPanel>
+                </TreeDataTemplate>
+            </TreeView.ItemTemplate>
+        </TreeView>
+    </DockPanel>
 </UserControl>

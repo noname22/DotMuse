@@ -30,6 +30,9 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     [ObservableProperty]
     private SolutionTreeNode? _selectedNode;
 
+    [ObservableProperty]
+    private string _filterText = string.Empty;
+
     public SolutionExplorerToolViewModel(ISolutionService solutionService, IMessenger messenger)
     {
         _solutionService = solutionService;
@@ -51,6 +54,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 
     private void OnSolutionClosed(object? sender, EventArgs e)
     {
+        FilterText = string.Empty;
         RootNodes.Clear();
     }
 
@@ -174,6 +178,56 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             _messenger.Send(new DocumentOpenedMessage(node.FilePath));
         }
     }
+
+    partial void OnFilterTextChanged(string value)
+    {
+        ApplyFilter(value);
+    }
+
+    private void ApplyFilter(string filterText)
+    {
+        var hasFilter = !string.IsNullOrWhiteSpace(filterText);
+        var filter = filterText.Trim();
+
+        foreach (var root in RootNodes)
+        {
+            ApplyFilterToNode(root, filter, hasFilter);
+        }
+    }
+
+    private bool ApplyFilterToNode(SolutionTreeNode node, string filter, bool hasFilter)
+    {
+        if (!hasFilter)
+        {
+            node.IsVisible = true;
+            foreach (var child in node.Children)
+                ApplyFilterToNode(child, filter, hasFilter);
+            return true;
+        }
+
+        var isMatch = node.Name.Contains(filter, StringComparison.OrdinalIgnoreCase);
+
+        var hasVisibleChild = false;
+        foreach (var child in node.Children)
+        {
+            if (ApplyFilterToNode(child, filter, hasFilter))
+                hasVisibleChild = true;
+        }
+
+        node.IsVisible = isMatch || hasVisibleChild;
+
+        // Auto-expand to show matching descendants
+        if (hasVisibleChild)
+            node.IsExpanded = true;
+
+        return node.IsVisible;
+    }
+
+    [RelayCommand]
+    private void ClearFilter()
+    {
+        FilterText = string.Empty;
+    }
 }
 
 public partial class SolutionTreeNode : ObservableObject
@@ -183,6 +237,9 @@ public partial class SolutionTreeNode : ObservableObject
 
     [ObservableProperty]
     private bool _isExpanded;
+
+    [ObservableProperty]
+    private bool _isVisible = true;
 
     public string FilePath { get; }
     public SolutionNodeKind Kind { get; }

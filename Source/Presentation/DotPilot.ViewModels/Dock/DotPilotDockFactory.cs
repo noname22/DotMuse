@@ -31,9 +31,13 @@ public class DotPilotDockFactory : Factory
         errorList.Id = "ErrorList";
         errorList.Title = "Error List";
 
-        var output = _services.GetRequiredService<OutputToolViewModel>();
-        output.Id = "Output";
-        output.Title = "Output";
+        var buildOutput = _services.GetRequiredService<BuildOutputToolViewModel>();
+        buildOutput.Id = "BuildOutput";
+        buildOutput.Title = "Build Output";
+
+        var debugOutput = _services.GetRequiredService<DebugOutputToolViewModel>();
+        debugOutput.Id = "DebugOutput";
+        debugOutput.Title = "Debug Output";
 
         var callStack = _services.GetRequiredService<CallStackToolViewModel>();
         callStack.Id = "CallStack";
@@ -74,7 +78,7 @@ public class DotPilotDockFactory : Factory
             Id = "BottomToolDock",
             Title = "Bottom",
             Proportion = 0.25,
-            VisibleDockables = CreateList<IDockable>(errorList, output, callStack, locals),
+            VisibleDockables = CreateList<IDockable>(errorList, buildOutput, debugOutput, callStack, locals),
             ActiveDockable = errorList,
             Alignment = Alignment.Bottom,
             GripMode = GripMode.Visible
@@ -120,7 +124,8 @@ public class DotPilotDockFactory : Factory
         {
             ["SolutionExplorer"] = () => _services.GetService<SolutionExplorerToolViewModel>(),
             ["ErrorList"] = () => _services.GetService<ErrorListToolViewModel>(),
-            ["Output"] = () => _services.GetService<OutputToolViewModel>(),
+            ["BuildOutput"] = () => _services.GetService<BuildOutputToolViewModel>(),
+            ["DebugOutput"] = () => _services.GetService<DebugOutputToolViewModel>(),
             ["CallStack"] = () => _services.GetService<CallStackToolViewModel>(),
             ["Locals"] = () => _services.GetService<LocalsToolViewModel>()
         };

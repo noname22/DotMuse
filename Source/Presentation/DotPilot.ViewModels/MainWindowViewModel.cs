@@ -402,9 +402,15 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void ShowOutput()
+    private void ShowBuildOutput()
     {
-        _dockFactory.ActivateDockable("Output");
+        _dockFactory.ActivateDockable("BuildOutput");
+    }
+
+    [RelayCommand]
+    private void ShowDebugOutput()
+    {
+        _dockFactory.ActivateDockable("DebugOutput");
     }
 
     [RelayCommand]

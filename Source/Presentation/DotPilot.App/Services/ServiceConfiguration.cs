@@ -60,7 +60,8 @@ public static class ServiceConfiguration
 
         services.AddTransient<SolutionExplorerToolViewModel>();
         services.AddTransient<ErrorListToolViewModel>();
-        services.AddTransient<OutputToolViewModel>();
+        services.AddTransient<BuildOutputToolViewModel>();
+        services.AddTransient<DebugOutputToolViewModel>();
         services.AddTransient<DebugToolViewModel>();
         services.AddTransient<CallStackToolViewModel>();
         services.AddTransient<LocalsToolViewModel>();

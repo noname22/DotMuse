@@ -57,7 +57,8 @@
                 <MenuItem Header="_View">
                     <MenuItem Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}" />
                     <MenuItem Header="_Error List" Command="{Binding ShowErrorListCommand}" />
-                    <MenuItem Header="_Output" Command="{Binding ShowOutputCommand}" />
+                    <MenuItem Header="_Build Output" Command="{Binding ShowBuildOutputCommand}" />
+                    <MenuItem Header="_Debug Output" Command="{Binding ShowDebugOutputCommand}" />
                     <Separator />
                     <MenuItem Header="Toggle _Dark Theme" Command="{Binding ToggleThemeCommand}" />
                 </MenuItem>

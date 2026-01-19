@@ -18,7 +18,8 @@ public class ViewLocator : IDataTemplate
         {
             SolutionExplorerToolViewModel => new SolutionExplorerView(),
             ErrorListToolViewModel => new ErrorListView(),
-            OutputToolViewModel => new OutputView(),
+            BuildOutputToolViewModel => new BuildOutputView(),
+            DebugOutputToolViewModel => new DebugOutputView(),
             CallStackToolViewModel => new CallStackView(),
             LocalsToolViewModel => new LocalsView(),
             CodeEditorDocumentViewModel => new CodeEditorDocumentView(),

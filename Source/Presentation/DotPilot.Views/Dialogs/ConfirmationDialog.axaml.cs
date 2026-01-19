@@ -12,12 +12,12 @@ public partial class ConfirmationDialog : Window
     public ConfirmationDialog()
     {
         InitializeComponent();
-        DataContext = this;
     }
 
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        DataContext = this;
         YesButton.Focus();
     }
 

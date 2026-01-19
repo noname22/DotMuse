@@ -689,32 +689,79 @@ public partial class SolutionExplorerView : UserControl
             return;
         }
 
+        // Detect conflicts BEFORE any file operations
+        var conflicts = validNodes
+            .Select(n => new { Node = n, DestPath = Path.Combine(targetPath, n.Name) })
+            .Where(x => File.Exists(x.DestPath) || Directory.Exists(x.DestPath))
+            .ToList();
+
+        if (conflicts.Count > 0)
+        {
+            const int maxDisplayed = 10;
+            var displayedConflicts = conflicts.Take(maxDisplayed).Select(c => $"• {c.Node.Name}");
+            var fileList = string.Join("\n", displayedConflicts);
+
+            if (conflicts.Count > maxDisplayed)
+                fileList += $"\n\n+{conflicts.Count - maxDisplayed} more item(s)";
+
+            var dialog = new ConfirmationDialog
+            {
+                Title = "Confirm Overwrite",
+                Message = $"The following items already exist in the destination:\n\n{fileList}\n\nDo you want to overwrite them?"
+            };
+
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel is not Window window)
+                return; // Cannot show dialog, abort paste
+
+            await dialog.ShowDialog(window);
+
+            if (!dialog.Confirmed)
+                return; // User cancelled - no changes made, clipboard unchanged
+        }
+
         foreach (var sourceNode in validNodes)
         {
-            var destName = GetUniqueDestinationName(targetPath, sourceNode.Name, operation);
+            var destName = sourceNode.Name;
             var destPath = Path.Combine(targetPath, destName);
 
             try
             {
+                // Remove existing node from tree if overwriting
+                var existingNode = targetNode.Children.FirstOrDefault(c =>
+                    c.Name.Equals(destName, StringComparison.OrdinalIgnoreCase));
+                if (existingNode is not null)
+                    vm.RemoveNode(existingNode);
+
                 if (sourceNode.IsFile)
                 {
+                    if (File.Exists(destPath))
+                        File.Delete(destPath);
+
                     if (operation == ClipboardOperation.Cut)
                     {
                         File.Move(sourceNode.FilePath, destPath);
                         vm.RemoveNode(sourceNode);
                     }
                     else
+                    {
                         File.Copy(sourceNode.FilePath, destPath);
+                    }
                 }
                 else if (sourceNode.IsDirectory)
                 {
+                    if (Directory.Exists(destPath))
+                        Directory.Delete(destPath, recursive: true);
+
                     if (operation == ClipboardOperation.Cut)
                     {
                         Directory.Move(sourceNode.FilePath, destPath);
                         vm.RemoveNode(sourceNode);
                     }
                     else
+                    {
                         CopyDirectory(sourceNode.FilePath, destPath);
+                    }
                 }
 
                 var kind = sourceNode.IsDirectory ? SolutionNodeKind.Folder : SolutionExplorerToolViewModel.GetNodeKindFromExtension(destPath);
@@ -729,29 +776,6 @@ public partial class SolutionExplorerView : UserControl
 
         if (operation == ClipboardOperation.Cut)
             vm.ClearClipboard();
-    }
-
-    private static string GetUniqueDestinationName(string targetPath, string name, ClipboardOperation op)
-    {
-        var destPath = Path.Combine(targetPath, name);
-        if (!File.Exists(destPath) && !Directory.Exists(destPath))
-            return name;
-
-        if (op == ClipboardOperation.Cut)
-            return name; // Will overwrite
-
-        var baseName = Path.GetFileNameWithoutExtension(name);
-        var ext = Path.GetExtension(name);
-        var counter = 1;
-        string newName;
-        do
-        {
-            newName = counter == 1 ? $"{baseName}_Copy{ext}" : $"{baseName}_Copy_{counter}{ext}";
-            destPath = Path.Combine(targetPath, newName);
-            counter++;
-        } while (File.Exists(destPath) || Directory.Exists(destPath));
-
-        return newName;
     }
 
     private static void CopyDirectory(string source, string dest)

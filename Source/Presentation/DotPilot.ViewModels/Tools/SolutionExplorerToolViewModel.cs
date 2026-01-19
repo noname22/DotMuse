@@ -71,13 +71,13 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             SolutionNodeKind.Solution,
             null);
 
-        foreach (var folder in solution.Folders)
+        foreach (var folder in solution.Folders.OrderBy(f => f.Name))
         {
             var folderNode = BuildFolderNode(folder, solutionNode);
             solutionNode.Children.Add(folderNode);
         }
 
-        foreach (var project in solution.Projects)
+        foreach (var project in solution.Projects.OrderBy(p => p.Name))
         {
             var projectNode = BuildProjectNode(project, solutionNode);
             solutionNode.Children.Add(projectNode);
@@ -95,13 +95,13 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             SolutionNodeKind.Folder,
             parent);
 
-        foreach (var subFolder in folder.SubFolders)
+        foreach (var subFolder in folder.SubFolders.OrderBy(f => f.Name))
         {
             var subFolderNode = BuildFolderNode(subFolder, folderNode);
             folderNode.Children.Add(subFolderNode);
         }
 
-        foreach (var project in folder.Projects)
+        foreach (var project in folder.Projects.OrderBy(p => p.Name))
         {
             var projectNode = BuildProjectNode(project, folderNode);
             folderNode.Children.Add(projectNode);

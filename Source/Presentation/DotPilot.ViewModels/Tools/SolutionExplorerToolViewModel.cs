@@ -357,6 +357,22 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     {
         node.Name = newName;
         node.FilePath = newFilePath;
+        if (node.IsFile)
+            node.Kind = GetNodeKindFromExtension(newFilePath);
+    }
+
+    private static SolutionNodeKind GetNodeKindFromExtension(string filePath)
+    {
+        var extension = Path.GetExtension(filePath).ToLowerInvariant();
+        return extension switch
+        {
+            ".cs" => SolutionNodeKind.CSharpFile,
+            ".razor" or ".cshtml" => SolutionNodeKind.RazorFile,
+            ".xaml" or ".axaml" => SolutionNodeKind.XamlFile,
+            ".json" => SolutionNodeKind.JsonFile,
+            ".xml" or ".csproj" or ".props" or ".targets" => SolutionNodeKind.XmlFile,
+            _ => SolutionNodeKind.File
+        };
     }
 
     public void RepositionNodeAlphabetically(SolutionTreeNode node)
@@ -440,8 +456,10 @@ public partial class SolutionTreeNode : ObservableObject
     [ObservableProperty]
     private string _validationMessage = string.Empty;
 
+    [ObservableProperty]
+    private SolutionNodeKind _kind;
+
     public string FilePath { get; set; }
-    public SolutionNodeKind Kind { get; }
     public SolutionTreeNode? Parent { get; }
     public Guid? ProjectId { get; }
     public ObservableCollection<SolutionTreeNode> Children { get; } = [];
@@ -464,7 +482,7 @@ public partial class SolutionTreeNode : ObservableObject
     {
         _name = name;
         FilePath = filePath;
-        Kind = kind;
+        _kind = kind;
         Parent = parent;
         ProjectId = projectId;
     }

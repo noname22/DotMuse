@@ -81,6 +81,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             solutionNode.Children.Add(projectNode);
         }
 
+        solutionNode.IsExpanded = true;
         RootNodes.Add(solutionNode);
     }
 

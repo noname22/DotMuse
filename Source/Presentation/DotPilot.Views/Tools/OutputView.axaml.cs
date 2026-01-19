@@ -6,9 +6,9 @@ using DotPilot.ViewModels.Tools;
 
 namespace DotPilot.Views.Tools;
 
-public partial class DebugOutputView : UserControl
+public partial class OutputView : UserControl
 {
-    public DebugOutputView()
+    public OutputView()
     {
         InitializeComponent();
     }
@@ -26,7 +26,7 @@ public partial class DebugOutputView : UserControl
 
     private async void CopyEverything_Click(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is DebugOutputToolViewModel vm)
+        if (DataContext is OutputToolViewModelBase vm)
         {
             var text = string.Join(Environment.NewLine, vm.Lines);
             var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;

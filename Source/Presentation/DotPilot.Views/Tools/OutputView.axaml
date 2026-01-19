@@ -4,8 +4,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:DotPilot.ViewModels.Tools"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="200"
-             x:Class="DotPilot.Views.Tools.DebugOutputView"
-             x:DataType="vm:DebugOutputToolViewModel"
+             x:Class="DotPilot.Views.Tools.OutputView"
+             x:DataType="vm:OutputToolViewModelBase"
              Background="#1E1E1E">
 
     <!-- Output lines -->

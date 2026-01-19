@@ -121,6 +121,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             SolutionNodeKind.Project,
             parent);
 
+        var projectDir = Path.GetDirectoryName(project.FilePath)!;
         var documentsByFolder = project.Documents
             .Where(d => !IsExcludedFolder(d.Folders))
             .GroupBy(d => d.Folders.Count > 0 ? d.Folders[0] : string.Empty)
@@ -132,9 +133,10 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 
             if (!string.IsNullOrEmpty(group.Key))
             {
+                var folderPath = Path.Combine(projectDir, group.Key);
                 var folderNode = new SolutionTreeNode(
                     group.Key,
-                    string.Empty,
+                    folderPath,
                     SolutionNodeKind.Folder,
                     projectNode);
                 projectNode.Children.Add(folderNode);
@@ -241,9 +243,10 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     {
         if (node is null) return;
 
-        var path = node.IsFile
-            ? Path.GetDirectoryName(node.FilePath)
-            : node.FilePath;
+        // For directories, use the path directly; for everything else, get the parent directory
+        var path = node.IsDirectory
+            ? node.FilePath
+            : Path.GetDirectoryName(node.FilePath);
 
         if (string.IsNullOrEmpty(path)) return;
 

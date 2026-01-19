@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
@@ -12,6 +13,12 @@ public partial class ConfirmationDialog : Window
     {
         InitializeComponent();
         DataContext = this;
+    }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        YesButton.Focus();
     }
 
     private void Yes_Click(object? sender, RoutedEventArgs e)

@@ -11,7 +11,7 @@
                    TextWrapping="Wrap" VerticalAlignment="Center" />
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button Content="No" Click="No_Click" Width="80" />
-            <Button Content="Yes" Click="Yes_Click" Width="80" IsDefault="True" />
+            <Button x:Name="YesButton" Content="Yes" Click="Yes_Click" Width="80" IsDefault="True" />
         </StackPanel>
     </Grid>
 </Window>

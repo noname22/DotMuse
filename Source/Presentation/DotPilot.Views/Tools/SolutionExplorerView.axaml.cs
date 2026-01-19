@@ -11,6 +11,7 @@ namespace DotPilot.Views.Tools;
 public partial class SolutionExplorerView : UserControl
 {
     private ContextMenu? _activeContextMenu;
+    private bool _editFocusAcquired;
 
     public SolutionExplorerView()
     {
@@ -49,14 +50,12 @@ public partial class SolutionExplorerView : UserControl
         if (!e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
             return;
 
-        // Close any existing context menu
         _activeContextMenu?.Close();
         _activeContextMenu = null;
 
         if (DataContext is not SolutionExplorerToolViewModel vm)
             return;
 
-        // Find the TreeViewItem that was clicked
         var source = e.Source as Control;
         var treeViewItem = source?.FindAncestorOfType<TreeViewItem>();
 
@@ -72,12 +71,10 @@ public partial class SolutionExplorerView : UserControl
     {
         var menu = new ContextMenu();
 
-        // Open in File Explorer - always available
         var openExplorerItem = new MenuItem { Header = "Open in File Explorer" };
         openExplorerItem.Click += (_, _) => vm.OpenInFileExplorerCommand.Execute(node);
         menu.Items.Add(openExplorerItem);
 
-        // Rename - only for files
         if (node.IsFile)
         {
             var renameItem = new MenuItem { Header = "Rename" };
@@ -85,7 +82,6 @@ public partial class SolutionExplorerView : UserControl
             menu.Items.Add(renameItem);
         }
 
-        // New File / New Directory - for directories and projects
         if (node.CanAddItems)
         {
             menu.Items.Add(new Separator());
@@ -99,7 +95,6 @@ public partial class SolutionExplorerView : UserControl
             menu.Items.Add(createDirItem);
         }
 
-        // Edit Project File - only for projects
         if (node.IsProject)
         {
             menu.Items.Add(new Separator());
@@ -109,7 +104,6 @@ public partial class SolutionExplorerView : UserControl
             menu.Items.Add(editProjectItem);
         }
 
-        // Delete - for files and directories
         if (node.CanDelete)
         {
             menu.Items.Add(new Separator());
@@ -125,23 +119,7 @@ public partial class SolutionExplorerView : UserControl
     private Task OnRenameRequested(SolutionTreeNode node)
     {
         node.EditingName = node.Name;
-
-        // Find the TreeViewItem for the node and trigger edit mode
-        var treeViewItem = FindTreeViewItemForNode(SolutionTreeView, node);
-        if (treeViewItem is not null)
-        {
-            var editTextBox = treeViewItem.FindDescendantOfType<TextBox>();
-            var displayPanel = treeViewItem.FindDescendantOfType<StackPanel>();
-
-            if (editTextBox is not null && displayPanel is not null)
-            {
-                displayPanel.IsVisible = false;
-                editTextBox.IsVisible = true;
-                editTextBox.Focus();
-                SelectFileNameWithoutExtension(editTextBox, node.Name);
-            }
-        }
-
+        StartInlineEdit(node, selectAll: false);
         return Task.CompletedTask;
     }
 
@@ -168,26 +146,82 @@ public partial class SolutionExplorerView : UserControl
 
     private void OnTreeViewKeyDownForEdit(object? sender, KeyEventArgs e)
     {
-        // Prevent Enter/Escape from affecting TreeView when editing
-        if (e.Source is not TextBox textBox || (e.Key != Key.Enter && e.Key != Key.Escape))
+        if (e.Source is not TextBox || (e.Key != Key.Enter && e.Key != Key.Escape))
             return;
 
-        // Only intercept if TextBox is visible (in edit mode)
-        if (!textBox.IsVisible)
+        if (e.Source is not TextBox { DataContext: SolutionTreeNode node })
             return;
 
-        // Find the display panel sibling
-        var parent = textBox.Parent as Control;
-        var displayPanel = parent?.FindDescendantOfType<StackPanel>();
-
-        if (displayPanel is null)
+        if (!node.IsEditing)
             return;
 
-        // End edit mode manually
-        textBox.IsVisible = false;
-        displayPanel.IsVisible = true;
+        if (e.Key == Key.Enter)
+            CommitEdit(node);
+        else if (e.Key == Key.Escape)
+            CancelEdit(node);
 
         e.Handled = true;
+    }
+
+    private void CommitEdit(SolutionTreeNode node)
+    {
+        _editFocusAcquired = false;
+        node.IsEditing = false;
+
+        if (string.IsNullOrWhiteSpace(node.EditingName))
+        {
+            if (node.IsNew)
+                RemoveNode(node);
+            return;
+        }
+
+        var newName = node.EditingName.Trim();
+
+        if (node.IsNew)
+        {
+            var parentPath = Path.GetDirectoryName(node.FilePath)!;
+            var newPath = Path.Combine(parentPath, newName);
+
+            if (File.Exists(newPath) || Directory.Exists(newPath))
+            {
+                RemoveNode(node);
+                return;
+            }
+
+            if (node.Kind == SolutionNodeKind.Folder)
+                Directory.CreateDirectory(newPath);
+            else
+                File.WriteAllText(newPath, string.Empty);
+
+            node.IsNew = false;
+            if (DataContext is SolutionExplorerToolViewModel vm)
+                vm.RenameNode(node, newName, newPath);
+        }
+        else if (node.IsFile)
+        {
+            if (newName == node.Name)
+                return;
+
+            var directory = Path.GetDirectoryName(node.FilePath);
+            var newPath = Path.Combine(directory!, newName);
+
+            if (File.Exists(newPath))
+                return;
+
+            File.Move(node.FilePath, newPath);
+
+            if (DataContext is SolutionExplorerToolViewModel vm)
+                vm.RenameNode(node, newName, newPath);
+        }
+    }
+
+    private void CancelEdit(SolutionTreeNode node)
+    {
+        _editFocusAcquired = false;
+        node.IsEditing = false;
+
+        if (node.IsNew)
+            RemoveNode(node);
     }
 
     private void OnTreeViewTextBoxGotFocus(object? sender, RoutedEventArgs e)
@@ -198,93 +232,102 @@ public partial class SolutionExplorerView : UserControl
         if (textBox.DataContext is not SolutionTreeNode node)
             return;
 
-        // Initialize EditingName when edit mode starts
-        if (string.IsNullOrEmpty(node.EditingName) || node.EditingName != node.Name)
+        if (node.IsEditing)
         {
-            node.EditingName = node.Name;
-            SelectFileNameWithoutExtension(textBox, node.Name);
+            _editFocusAcquired = true;
+            SelectFileNameWithoutExtension(textBox, node.EditingName);
         }
     }
 
     private void OnTreeViewTextBoxLostFocus(object? sender, RoutedEventArgs e)
     {
-        if (e.Source is not TextBox textBox)
+        if (!_editFocusAcquired)
             return;
 
-        if (textBox.DataContext is not SolutionTreeNode node)
+        if (e.Source is not TextBox { DataContext: SolutionTreeNode node })
             return;
 
-        if (!node.IsFile || string.IsNullOrWhiteSpace(node.EditingName))
+        if (!node.IsEditing)
             return;
 
-        var newName = node.EditingName.Trim();
-        if (newName == node.Name)
-            return;
+        CommitEdit(node);
+    }
 
-        var directory = Path.GetDirectoryName(node.FilePath);
-        var newPath = Path.Combine(directory!, newName);
+    private void RemoveNode(SolutionTreeNode node)
+    {
+        if (DataContext is SolutionExplorerToolViewModel vm)
+            vm.RemoveNode(node);
+    }
 
-        if (File.Exists(newPath))
-            return;
+    private Task OnAddFileRequested(SolutionTreeNode node)
+    {
+        if (DataContext is not SolutionExplorerToolViewModel vm)
+            return Task.CompletedTask;
 
-        File.Move(node.FilePath, newPath);
+        var newNode = vm.CreatePlaceholderNode(node, "NewFile.cs", SolutionNodeKind.CSharpFile);
+        StartInlineEdit(newNode, selectAll: true);
+        return Task.CompletedTask;
+    }
+
+    private Task OnCreateDirectoryRequested(SolutionTreeNode node)
+    {
+        if (DataContext is not SolutionExplorerToolViewModel vm)
+            return Task.CompletedTask;
+
+        var newNode = vm.CreatePlaceholderNode(node, "NewFolder", SolutionNodeKind.Folder);
+        StartInlineEdit(newNode, selectAll: true);
+        return Task.CompletedTask;
+    }
+
+    private void StartInlineEdit(SolutionTreeNode node, bool selectAll)
+    {
+        node.EditingName = node.Name;
 
         if (DataContext is SolutionExplorerToolViewModel vm)
-            vm.RenameNode(node, newName, newPath);
-    }
+            vm.SelectedNode = node;
 
-    private async Task OnAddFileRequested(SolutionTreeNode node)
-    {
-        var dialog = new InputDialog
+        node.IsEditing = true;
+
+        Dispatcher.UIThread.Post(async () =>
         {
-            Title = "New File",
-            Prompt = "Enter file name:",
-            InputText = "NewFile.cs"
-        };
+            ExpandAncestors(node);
+            await Task.Delay(50);
 
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is Window window)
-            await dialog.ShowDialog(window);
+            var treeViewItem = FindTreeViewItemForNode(SolutionTreeView, node);
+            if (treeViewItem is null)
+                return;
 
-        if (dialog.Confirmed && !string.IsNullOrWhiteSpace(dialog.InputText))
-        {
-            var directoryPath = node.IsProject
-                ? Path.GetDirectoryName(node.FilePath)!
-                : node.FilePath;
-            var filePath = Path.Combine(directoryPath, dialog.InputText);
-            await File.WriteAllTextAsync(filePath, string.Empty);
+            var editTextBox = treeViewItem.FindDescendantOfType<TextBox>();
+            if (editTextBox is null)
+                return;
 
-            if (DataContext is SolutionExplorerToolViewModel vm)
+            await Task.Delay(100);
+
+            editTextBox.Focus();
+
+            if (!editTextBox.IsFocused)
             {
-                var kind = GetKindFromExtension(dialog.InputText);
-                vm.AddChildNode(node, dialog.InputText, filePath, kind);
+                await Task.Delay(100);
+                editTextBox.Focus();
             }
-        }
+
+            if (editTextBox.IsFocused)
+            {
+                if (selectAll)
+                    editTextBox.SelectAll();
+                else
+                    SelectFileNameWithoutExtension(editTextBox, node.Name);
+            }
+        }, DispatcherPriority.Background);
     }
 
-    private async Task OnCreateDirectoryRequested(SolutionTreeNode node)
+    private static void ExpandAncestors(SolutionTreeNode node)
     {
-        var dialog = new InputDialog
+        var parent = node.Parent;
+        while (parent is not null)
         {
-            Title = "New Directory",
-            Prompt = "Enter directory name:",
-            InputText = "NewFolder"
-        };
-
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is Window window)
-            await dialog.ShowDialog(window);
-
-        if (dialog.Confirmed && !string.IsNullOrWhiteSpace(dialog.InputText))
-        {
-            var parentPath = node.IsProject
-                ? Path.GetDirectoryName(node.FilePath)!
-                : node.FilePath;
-            var directoryPath = Path.Combine(parentPath, dialog.InputText);
-            Directory.CreateDirectory(directoryPath);
-
-            if (DataContext is SolutionExplorerToolViewModel vm)
-                vm.AddChildNode(node, dialog.InputText, directoryPath, SolutionNodeKind.Folder);
+            parent.IsExpanded = true;
+            parent = parent.Parent;
         }
     }
 
@@ -304,13 +347,9 @@ public partial class SolutionExplorerView : UserControl
         if (dialog.Confirmed)
         {
             if (node.IsFile)
-            {
                 File.Delete(node.FilePath);
-            }
             else if (node.IsDirectory)
-            {
                 Directory.Delete(node.FilePath, recursive: true);
-            }
 
             if (DataContext is SolutionExplorerToolViewModel vm)
                 vm.RemoveNode(node);
@@ -330,13 +369,9 @@ public partial class SolutionExplorerView : UserControl
             return;
 
         if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-        {
             await DeleteNodeWithoutConfirmation(node);
-        }
         else
-        {
             await OnDeleteRequested(node);
-        }
 
         e.Handled = true;
     }
@@ -344,30 +379,12 @@ public partial class SolutionExplorerView : UserControl
     private async Task DeleteNodeWithoutConfirmation(SolutionTreeNode node)
     {
         if (node.IsFile)
-        {
             File.Delete(node.FilePath);
-        }
         else if (node.IsDirectory)
-        {
             Directory.Delete(node.FilePath, recursive: true);
-        }
 
         if (DataContext is SolutionExplorerToolViewModel vm)
             vm.RemoveNode(node);
-    }
-
-    private static SolutionNodeKind GetKindFromExtension(string fileName)
-    {
-        var ext = Path.GetExtension(fileName).ToLowerInvariant();
-        return ext switch
-        {
-            ".cs" => SolutionNodeKind.CSharpFile,
-            ".razor" => SolutionNodeKind.RazorFile,
-            ".axaml" or ".xaml" => SolutionNodeKind.XamlFile,
-            ".json" => SolutionNodeKind.JsonFile,
-            ".xml" or ".csproj" or ".props" or ".targets" => SolutionNodeKind.XmlFile,
-            _ => SolutionNodeKind.File
-        };
     }
 
     private static void SelectFileNameWithoutExtension(TextBox textBox, string fileName)

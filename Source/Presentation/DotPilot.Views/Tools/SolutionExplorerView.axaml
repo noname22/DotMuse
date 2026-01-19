@@ -48,13 +48,20 @@
             <TreeView.ItemTemplate>
                 <TreeDataTemplate ItemsSource="{Binding Children}">
                     <Panel Background="Transparent">
-                        <i:Interaction.Behaviors>
-                            <ic:InlineEditBehavior EditControl="EditTextBox"
-                                                   DisplayControl="DisplayPanel" />
-                        </i:Interaction.Behaviors>
+                        <StackPanel x:Name="DisplayPanel"
+                                    Orientation="Horizontal"
+                                    Spacing="4"
+                                    Background="Transparent"
+                                    Focusable="True"
+                                    IsVisible="{Binding !IsEditing}">
+                            <mi:MaterialIcon Kind="{Binding Kind, Converter={x:Static vm:SolutionNodeKindToIconConverter.Instance}}"
+                                             Width="16" Height="16" />
+                            <TextBlock Text="{Binding Name}"
+                                       Foreground="#CCCCCC" />
+                        </StackPanel>
 
                         <TextBox x:Name="EditTextBox"
-                                 IsVisible="False"
+                                 IsVisible="{Binding IsEditing}"
                                  Text="{Binding EditingName, Mode=TwoWay}"
                                  Background="#1E1E1E"
                                  Foreground="#CCCCCC"
@@ -62,17 +69,6 @@
                                  BorderThickness="1"
                                  Padding="2,0"
                                  MinWidth="100" />
-
-                        <StackPanel x:Name="DisplayPanel"
-                                    Orientation="Horizontal"
-                                    Spacing="4"
-                                    Background="Transparent"
-                                    Focusable="True">
-                            <mi:MaterialIcon Kind="{Binding Kind, Converter={x:Static vm:SolutionNodeKindToIconConverter.Instance}}"
-                                             Width="16" Height="16" />
-                            <TextBlock Text="{Binding Name}"
-                                       Foreground="#CCCCCC" />
-                        </StackPanel>
                     </Panel>
                 </TreeDataTemplate>
             </TreeView.ItemTemplate>

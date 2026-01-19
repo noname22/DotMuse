@@ -305,6 +305,19 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
         parent.IsExpanded = true;
     }
 
+    public SolutionTreeNode CreatePlaceholderNode(SolutionTreeNode parent, string defaultName, SolutionNodeKind kind)
+    {
+        var parentPath = parent.IsProject
+            ? Path.GetDirectoryName(parent.FilePath)!
+            : parent.FilePath;
+        var filePath = Path.Combine(parentPath, defaultName);
+
+        var newNode = new SolutionTreeNode(defaultName, filePath, kind, parent) { IsNew = true };
+        parent.Children.Add(newNode);
+        parent.IsExpanded = true;
+        return newNode;
+    }
+
     public void RemoveNode(SolutionTreeNode node)
     {
         node.Parent?.Children.Remove(node);
@@ -324,6 +337,12 @@ public partial class SolutionTreeNode : ObservableObject
 
     [ObservableProperty]
     private bool _isVisible = true;
+
+    [ObservableProperty]
+    private bool _isNew;
+
+    [ObservableProperty]
+    private bool _isEditing;
 
     public string FilePath { get; set; }
     public SolutionNodeKind Kind { get; }

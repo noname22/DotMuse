@@ -39,7 +39,8 @@
         </Border>
 
         <!-- TreeView -->
-        <TreeView ItemsSource="{Binding RootNodes}"
+        <TreeView x:Name="SolutionTreeView"
+                  ItemsSource="{Binding RootNodes}"
                   SelectedItem="{Binding SelectedNode}"
                   Background="Transparent">
             <TreeView.ItemTemplate>

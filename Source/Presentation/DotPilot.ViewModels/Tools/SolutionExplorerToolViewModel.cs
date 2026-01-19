@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DotPilot.Core.Abstractions.Models;
@@ -228,6 +229,85 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     {
         FilterText = string.Empty;
     }
+
+    public event Func<SolutionTreeNode, Task>? RenameRequested;
+    public event Func<SolutionTreeNode, Task>? AddFileRequested;
+    public event Func<SolutionTreeNode, Task>? CreateDirectoryRequested;
+    public event Func<SolutionTreeNode, Task>? DeleteRequested;
+
+    [RelayCommand]
+    private void OpenInFileExplorer(SolutionTreeNode? node)
+    {
+        if (node is null) return;
+
+        var path = node.IsFile
+            ? Path.GetDirectoryName(node.FilePath)
+            : node.FilePath;
+
+        if (string.IsNullOrEmpty(path)) return;
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = path,
+            UseShellExecute = true
+        });
+    }
+
+    [RelayCommand]
+    private void EditProjectFile(SolutionTreeNode? node)
+    {
+        if (node?.Kind != SolutionNodeKind.Project || string.IsNullOrEmpty(node.FilePath)) return;
+        _messenger.Send(new DocumentOpenedMessage(node.FilePath));
+    }
+
+    [RelayCommand]
+    private async Task RenameFile(SolutionTreeNode? node)
+    {
+        if (node is null || !node.IsFile) return;
+        if (RenameRequested is not null)
+            await RenameRequested(node);
+    }
+
+    [RelayCommand]
+    private async Task AddFile(SolutionTreeNode? node)
+    {
+        if (node is null || !node.CanAddItems) return;
+        if (AddFileRequested is not null)
+            await AddFileRequested(node);
+    }
+
+    [RelayCommand]
+    private async Task CreateDirectory(SolutionTreeNode? node)
+    {
+        if (node is null || !node.CanAddItems) return;
+        if (CreateDirectoryRequested is not null)
+            await CreateDirectoryRequested(node);
+    }
+
+    [RelayCommand]
+    private async Task Delete(SolutionTreeNode? node)
+    {
+        if (node is null || !node.CanDelete) return;
+        if (DeleteRequested is not null)
+            await DeleteRequested(node);
+    }
+
+    public void RenameNode(SolutionTreeNode node, string newName)
+    {
+        node.Name = newName;
+    }
+
+    public void AddChildNode(SolutionTreeNode parent, string name, string filePath, SolutionNodeKind kind)
+    {
+        var newNode = new SolutionTreeNode(name, filePath, kind, parent);
+        parent.Children.Add(newNode);
+        parent.IsExpanded = true;
+    }
+
+    public void RemoveNode(SolutionTreeNode node)
+    {
+        node.Parent?.Children.Remove(node);
+    }
 }
 
 public partial class SolutionTreeNode : ObservableObject
@@ -245,6 +325,18 @@ public partial class SolutionTreeNode : ObservableObject
     public SolutionNodeKind Kind { get; }
     public SolutionTreeNode? Parent { get; }
     public ObservableCollection<SolutionTreeNode> Children { get; } = [];
+
+    public bool IsFile => Kind is SolutionNodeKind.CSharpFile or SolutionNodeKind.RazorFile
+        or SolutionNodeKind.XamlFile or SolutionNodeKind.JsonFile
+        or SolutionNodeKind.XmlFile or SolutionNodeKind.File;
+
+    public bool IsDirectory => Kind == SolutionNodeKind.Folder;
+
+    public bool IsProject => Kind == SolutionNodeKind.Project;
+
+    public bool CanAddItems => IsDirectory || IsProject;
+
+    public bool CanDelete => IsFile || IsDirectory;
 
     public SolutionTreeNode(string name, string filePath, SolutionNodeKind kind, SolutionTreeNode? parent)
     {

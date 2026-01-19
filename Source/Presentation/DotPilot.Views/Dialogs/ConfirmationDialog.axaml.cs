@@ -1,0 +1,28 @@
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+
+namespace DotPilot.Views.Dialogs;
+
+public partial class ConfirmationDialog : Window
+{
+    public string Message { get; set; } = "Are you sure?";
+    public bool Confirmed { get; private set; }
+
+    public ConfirmationDialog()
+    {
+        InitializeComponent();
+        DataContext = this;
+    }
+
+    private void Yes_Click(object? sender, RoutedEventArgs e)
+    {
+        Confirmed = true;
+        Close();
+    }
+
+    private void No_Click(object? sender, RoutedEventArgs e)
+    {
+        Confirmed = false;
+        Close();
+    }
+}

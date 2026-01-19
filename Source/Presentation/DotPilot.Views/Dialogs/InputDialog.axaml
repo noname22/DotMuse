@@ -1,0 +1,18 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DotPilot.Views.Dialogs.InputDialog"
+        Title="Input"
+        Width="400" Height="150"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="#252526">
+    <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Grid.Row="0" Text="{Binding Prompt}" Foreground="#CCCCCC" Margin="0,0,0,8" />
+        <TextBox Grid.Row="1" x:Name="InputTextBox" Text="{Binding InputText}"
+                 Background="#3C3C3C" Foreground="#CCCCCC" BorderBrush="#555555" />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Cancel" Click="Cancel_Click" Width="80" />
+            <Button Content="OK" Click="OK_Click" Width="80" IsDefault="True" />
+        </StackPanel>
+    </Grid>
+</Window>

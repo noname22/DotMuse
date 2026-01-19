@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using DotPilot.ViewModels.Tools;
 using DotPilot.Views.Dialogs;
@@ -16,6 +17,9 @@ public partial class SolutionExplorerView : UserControl
         DoubleTapped += OnDoubleTapped;
         DataContextChanged += OnDataContextChanged;
         SolutionTreeView.AddHandler(PointerPressedEvent, OnTreeViewPointerPressed, handledEventsToo: true);
+        SolutionTreeView.AddHandler(TextBox.GotFocusEvent, OnTreeViewTextBoxGotFocus, RoutingStrategies.Bubble);
+        SolutionTreeView.AddHandler(TextBox.LostFocusEvent, OnTreeViewTextBoxLostFocus, RoutingStrategies.Bubble);
+        SolutionTreeView.AddHandler(KeyDownEvent, OnTreeViewKeyDownForEdit, RoutingStrategies.Tunnel);
         SolutionTreeView.KeyDown += OnTreeViewKeyDown;
     }
 
@@ -117,28 +121,115 @@ public partial class SolutionExplorerView : UserControl
         return menu;
     }
 
-    private async Task OnRenameRequested(SolutionTreeNode node)
+    private Task OnRenameRequested(SolutionTreeNode node)
     {
-        var dialog = new InputDialog
+        node.EditingName = node.Name;
+
+        // Find the TreeViewItem for the node and trigger edit mode
+        var treeViewItem = FindTreeViewItemForNode(SolutionTreeView, node);
+        if (treeViewItem is not null)
         {
-            Title = "Rename",
-            Prompt = "Enter new name:",
-            InputText = node.Name
-        };
+            var editTextBox = treeViewItem.FindDescendantOfType<TextBox>();
+            var displayPanel = treeViewItem.FindDescendantOfType<StackPanel>();
 
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is Window window)
-            await dialog.ShowDialog(window);
-
-        if (dialog.Confirmed && !string.IsNullOrWhiteSpace(dialog.InputText))
-        {
-            var directory = Path.GetDirectoryName(node.FilePath);
-            var newPath = Path.Combine(directory!, dialog.InputText);
-            File.Move(node.FilePath, newPath);
-
-            if (DataContext is SolutionExplorerToolViewModel vm)
-                vm.RenameNode(node, dialog.InputText);
+            if (editTextBox is not null && displayPanel is not null)
+            {
+                displayPanel.IsVisible = false;
+                editTextBox.IsVisible = true;
+                editTextBox.Focus();
+                editTextBox.SelectAll();
+            }
         }
+
+        return Task.CompletedTask;
+    }
+
+    private static TreeViewItem? FindTreeViewItemForNode(ItemsControl itemsControl, SolutionTreeNode node)
+    {
+        foreach (var item in itemsControl.Items)
+        {
+            if (item is null)
+                continue;
+
+            if (itemsControl.ContainerFromItem(item) is not TreeViewItem container)
+                continue;
+
+            if (container.DataContext == node)
+                return container;
+
+            var result = FindTreeViewItemForNode(container, node);
+            if (result is not null)
+                return result;
+        }
+
+        return null;
+    }
+
+    private void OnTreeViewKeyDownForEdit(object? sender, KeyEventArgs e)
+    {
+        // Prevent Enter/Escape from affecting TreeView when editing
+        if (e.Source is not TextBox textBox || (e.Key != Key.Enter && e.Key != Key.Escape))
+            return;
+
+        // Only intercept if TextBox is visible (in edit mode)
+        if (!textBox.IsVisible)
+            return;
+
+        // Find the display panel sibling
+        var parent = textBox.Parent as Control;
+        var displayPanel = parent?.FindDescendantOfType<StackPanel>();
+
+        if (displayPanel is null)
+            return;
+
+        // End edit mode manually
+        textBox.IsVisible = false;
+        displayPanel.IsVisible = true;
+
+        e.Handled = true;
+    }
+
+    private void OnTreeViewTextBoxGotFocus(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source is not TextBox textBox)
+            return;
+
+        if (textBox.DataContext is not SolutionTreeNode node)
+            return;
+
+        // Initialize EditingName when edit mode starts
+        if (string.IsNullOrEmpty(node.EditingName) || node.EditingName != node.Name)
+        {
+            node.EditingName = node.Name;
+            textBox.SelectAll();
+        }
+    }
+
+    private void OnTreeViewTextBoxLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source is not TextBox textBox)
+            return;
+
+        if (textBox.DataContext is not SolutionTreeNode node)
+            return;
+
+        if (!node.IsFile || string.IsNullOrWhiteSpace(node.EditingName))
+            return;
+
+        var newName = node.EditingName.Trim();
+        if (newName == node.Name)
+            return;
+
+        var directory = Path.GetDirectoryName(node.FilePath);
+        var newPath = Path.Combine(directory!, newName);
+
+        if (File.Exists(newPath))
+            return;
+
+        File.Move(node.FilePath, newPath);
+
+        if (DataContext is SolutionExplorerToolViewModel vm)
+            vm.RenameNode(node, newName, newPath);
     }
 
     private async Task OnAddFileRequested(SolutionTreeNode node)

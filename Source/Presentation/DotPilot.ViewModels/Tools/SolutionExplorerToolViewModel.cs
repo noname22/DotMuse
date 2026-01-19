@@ -292,9 +292,10 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
             await DeleteRequested(node);
     }
 
-    public void RenameNode(SolutionTreeNode node, string newName)
+    public void RenameNode(SolutionTreeNode node, string newName, string newFilePath)
     {
         node.Name = newName;
+        node.FilePath = newFilePath;
     }
 
     public void AddChildNode(SolutionTreeNode parent, string name, string filePath, SolutionNodeKind kind)
@@ -316,12 +317,15 @@ public partial class SolutionTreeNode : ObservableObject
     private string _name;
 
     [ObservableProperty]
+    private string _editingName = string.Empty;
+
+    [ObservableProperty]
     private bool _isExpanded;
 
     [ObservableProperty]
     private bool _isVisible = true;
 
-    public string FilePath { get; }
+    public string FilePath { get; set; }
     public SolutionNodeKind Kind { get; }
     public SolutionTreeNode? Parent { get; }
     public ObservableCollection<SolutionTreeNode> Children { get; } = [];

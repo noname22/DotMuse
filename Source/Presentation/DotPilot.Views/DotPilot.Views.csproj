@@ -9,6 +9,7 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Controls.DataGrid" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Xaml.Behaviors.Interactions.Custom" />
     <PackageReference Include="Dock.Avalonia" />
     <PackageReference Include="Material.Icons.Avalonia" />
   </ItemGroup>

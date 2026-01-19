@@ -274,13 +274,17 @@ public sealed class SolutionService : ISolutionService
 
     private static ProjectInfo BuildProjectInfo(Microsoft.CodeAnalysis.Project roslynProject)
     {
-        var documents = roslynProject.Documents
+        var roslynDocuments = roslynProject.Documents
+            .Concat(roslynProject.AdditionalDocuments)
             .Select(d => new DocumentInfo(
                 d.FilePath ?? string.Empty,
                 d.Name,
                 GetDocumentKind(d.FilePath ?? string.Empty),
                 d.Folders.ToList()))
             .ToList();
+
+        // Scan file system for files not tracked by Roslyn
+        var documents = AddUntrackedFiles(roslynDocuments, roslynProject.FilePath);
 
         var projectRefs = roslynProject.ProjectReferences
             .Select(r => new ProjectReference(r.ProjectId.Id, roslynProject.Solution.GetProject(r.ProjectId)?.Name ?? "Unknown"))
@@ -329,6 +333,57 @@ public sealed class SolutionService : ISolutionService
             ".md" or ".markdown" => DocumentKind.Markdown,
             _ => DocumentKind.Text
         };
+    }
+
+    private static List<DocumentInfo> AddUntrackedFiles(List<DocumentInfo> roslynDocuments, string? projectFilePath)
+    {
+        if (string.IsNullOrEmpty(projectFilePath))
+            return roslynDocuments;
+
+        var projectDir = Path.GetDirectoryName(projectFilePath);
+        if (string.IsNullOrEmpty(projectDir) || !Directory.Exists(projectDir))
+            return roslynDocuments;
+
+        var trackedPaths = new HashSet<string>(
+            roslynDocuments.Select(d => d.FilePath),
+            StringComparer.OrdinalIgnoreCase);
+
+        var excludedDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "bin", "obj", ".git", ".vs", ".idea", "node_modules"
+        };
+
+        var result = new List<DocumentInfo>(roslynDocuments);
+
+        foreach (var filePath in Directory.EnumerateFiles(projectDir, "*", SearchOption.AllDirectories))
+        {
+            // Skip if already tracked by Roslyn
+            if (trackedPaths.Contains(filePath))
+                continue;
+
+            // Skip files in excluded directories
+            var relativePath = Path.GetRelativePath(projectDir, filePath);
+            var pathParts = relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (pathParts.Any(part => excludedDirs.Contains(part)))
+                continue;
+
+            // Skip the project file itself
+            if (string.Equals(filePath, projectFilePath, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            // Compute folders (relative path segments excluding the file name)
+            var folders = pathParts.Length > 1
+                ? pathParts.Take(pathParts.Length - 1).ToList()
+                : new List<string>();
+
+            result.Add(new DocumentInfo(
+                filePath,
+                Path.GetFileName(filePath),
+                GetDocumentKind(filePath),
+                folders));
+        }
+
+        return result;
     }
 
     private static ProjectInfo? FindProjectInSolution(SolutionInfo? solution, Guid projectId)

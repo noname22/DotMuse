@@ -230,7 +230,20 @@ public partial class SolutionExplorerView : UserControl
             File.Move(node.FilePath, newPath);
 
             if (DataContext is SolutionExplorerToolViewModel vm)
+            {
                 vm.RenameNode(node, newName, newPath);
+
+                // Select and focus the TreeViewItem so keyboard commands work
+                Dispatcher.UIThread.Post(() =>
+                {
+                    var treeViewItem = FindTreeViewItemForNode(SolutionTreeView, node);
+                    if (treeViewItem is not null)
+                    {
+                        treeViewItem.IsSelected = true;
+                        treeViewItem.Focus();
+                    }
+                });
+            }
         }
     }
 

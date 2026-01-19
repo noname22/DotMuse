@@ -11,13 +11,14 @@
     <!-- Output lines -->
     <ListBox x:Name="OutputList"
              ItemsSource="{Binding Lines}"
+             KeyDown="OutputList_KeyDown"
              Background="Transparent"
              BorderThickness="0"
              Padding="8,4"
              SelectionMode="Multiple">
         <ListBox.ContextMenu>
             <ContextMenu>
-                <MenuItem Header="Copy Line" Click="CopyLine_Click" />
+                <MenuItem Header="Copy Line(s)" Click="CopyLine_Click" />
                 <MenuItem Header="Copy Everything" Click="CopyEverything_Click" />
                 <Separator />
                 <MenuItem Header="Clear" Command="{Binding ClearCommand}" />

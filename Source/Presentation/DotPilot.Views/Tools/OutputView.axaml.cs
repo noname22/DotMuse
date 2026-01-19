@@ -2,6 +2,7 @@ using System;
 using System.Collections.Specialized;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using DotPilot.ViewModels.Tools;
 
@@ -31,7 +32,21 @@ public partial class OutputView : UserControl
         }
     }
 
-    private async void CopyLine_Click(object? sender, RoutedEventArgs e)
+    private void OutputList_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.C && e.KeyModifiers == KeyModifiers.Control)
+        {
+            CopySelectedLines();
+            e.Handled = true;
+        }
+    }
+
+    private void CopyLine_Click(object? sender, RoutedEventArgs e)
+    {
+        CopySelectedLines();
+    }
+
+    private async void CopySelectedLines()
     {
         if (OutputList.SelectedItems?.Count > 0)
         {

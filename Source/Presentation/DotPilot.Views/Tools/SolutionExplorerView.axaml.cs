@@ -5,6 +5,8 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DotPilot.ViewModels.Tools;
 using DotPilot.Views.Dialogs;
+using Material.Icons;
+using Material.Icons.Avalonia;
 
 namespace DotPilot.Views.Tools;
 
@@ -12,6 +14,13 @@ public partial class SolutionExplorerView : UserControl
 {
     private ContextMenu? _activeContextMenu;
     private bool _editFocusAcquired;
+
+    private static MenuItem CreateMenuItem(string header, MaterialIconKind iconKind, KeyGesture? gesture = null)
+    {
+        var item = new MenuItem { Header = header, InputGesture = gesture };
+        item.Icon = new MaterialIcon { Kind = iconKind, Width = 16, Height = 16 };
+        return item;
+    }
 
     public SolutionExplorerView()
     {
@@ -96,11 +105,11 @@ public partial class SolutionExplorerView : UserControl
         // Copy/Cut for files and directories
         if (node.IsFile || node.IsDirectory)
         {
-            var copyItem = new MenuItem { Header = "Copy", InputGesture = new KeyGesture(Key.C, KeyModifiers.Control) };
+            var copyItem = CreateMenuItem("Copy", MaterialIconKind.ContentCopy, new KeyGesture(Key.C, KeyModifiers.Control));
             copyItem.Click += (_, _) => vm.CopyCommand.Execute(null);
             menu.Items.Add(copyItem);
 
-            var cutItem = new MenuItem { Header = "Cut", InputGesture = new KeyGesture(Key.X, KeyModifiers.Control) };
+            var cutItem = CreateMenuItem("Cut", MaterialIconKind.ContentCut, new KeyGesture(Key.X, KeyModifiers.Control));
             cutItem.Click += (_, _) => vm.CutCommand.Execute(null);
             menu.Items.Add(cutItem);
         }
@@ -108,7 +117,8 @@ public partial class SolutionExplorerView : UserControl
         // Paste for directories and projects
         if (node.CanAddItems)
         {
-            var pasteItem = new MenuItem { Header = "Paste", InputGesture = new KeyGesture(Key.V, KeyModifiers.Control), IsEnabled = vm.CanPaste };
+            var pasteItem = CreateMenuItem("Paste", MaterialIconKind.ContentPaste, new KeyGesture(Key.V, KeyModifiers.Control));
+            pasteItem.IsEnabled = vm.CanPaste;
             pasteItem.Click += (_, _) => vm.PasteCommand.Execute(node);
             menu.Items.Add(pasteItem);
         }
@@ -116,13 +126,13 @@ public partial class SolutionExplorerView : UserControl
         if (menu.Items.Count > 0)
             menu.Items.Add(new Separator());
 
-        var revealItem = new MenuItem { Header = "Reveal in File Manager" };
+        var revealItem = CreateMenuItem("Reveal in File Manager", MaterialIconKind.FolderOpen);
         revealItem.Click += (_, _) => vm.RevealInFileManagerCommand.Execute(node);
         menu.Items.Add(revealItem);
 
         if (node.IsFile)
         {
-            var renameItem = new MenuItem { Header = "Rename" };
+            var renameItem = CreateMenuItem("Rename", MaterialIconKind.RenameBox);
             renameItem.Click += (_, _) => vm.RenameFileCommand.Execute(node);
             menu.Items.Add(renameItem);
         }
@@ -131,11 +141,11 @@ public partial class SolutionExplorerView : UserControl
         {
             menu.Items.Add(new Separator());
 
-            var addFileItem = new MenuItem { Header = "New File" };
+            var addFileItem = CreateMenuItem("New File", MaterialIconKind.FilePlus);
             addFileItem.Click += (_, _) => vm.AddFileCommand.Execute(node);
             menu.Items.Add(addFileItem);
 
-            var createDirItem = new MenuItem { Header = "New Directory" };
+            var createDirItem = CreateMenuItem("New Directory", MaterialIconKind.FolderPlus);
             createDirItem.Click += (_, _) => vm.CreateDirectoryCommand.Execute(node);
             menu.Items.Add(createDirItem);
         }
@@ -144,19 +154,19 @@ public partial class SolutionExplorerView : UserControl
         {
             menu.Items.Add(new Separator());
 
-            var renameProjectItem = new MenuItem { Header = "Rename" };
+            var renameProjectItem = CreateMenuItem("Rename", MaterialIconKind.RenameBox);
             renameProjectItem.Click += (_, _) => vm.RenameProjectCommand.Execute(node);
             menu.Items.Add(renameProjectItem);
 
-            var editProjectItem = new MenuItem { Header = "Edit Project File" };
+            var editProjectItem = CreateMenuItem("Edit Project File", MaterialIconKind.FileEdit);
             editProjectItem.Click += (_, _) => vm.EditProjectFileCommand.Execute(node);
             menu.Items.Add(editProjectItem);
 
-            var removeFromSolutionItem = new MenuItem { Header = "Remove from Solution" };
+            var removeFromSolutionItem = CreateMenuItem("Remove from Solution", MaterialIconKind.PackageVariantRemove);
             removeFromSolutionItem.Click += (_, _) => vm.RemoveFromSolutionCommand.Execute(node);
             menu.Items.Add(removeFromSolutionItem);
 
-            var deleteProjectItem = new MenuItem { Header = "Delete" };
+            var deleteProjectItem = CreateMenuItem("Delete", MaterialIconKind.Delete);
             deleteProjectItem.Click += (_, _) => vm.DeleteProjectCommand.Execute(node);
             menu.Items.Add(deleteProjectItem);
         }
@@ -165,7 +175,7 @@ public partial class SolutionExplorerView : UserControl
         {
             menu.Items.Add(new Separator());
 
-            var deleteItem = new MenuItem { Header = "Delete" };
+            var deleteItem = CreateMenuItem("Delete", MaterialIconKind.Delete);
             deleteItem.Click += (_, _) => vm.DeleteCommand.Execute(node);
             menu.Items.Add(deleteItem);
         }
@@ -174,11 +184,11 @@ public partial class SolutionExplorerView : UserControl
         {
             menu.Items.Add(new Separator());
 
-            var editSolutionItem = new MenuItem { Header = "Edit Solution File" };
+            var editSolutionItem = CreateMenuItem("Edit Solution File", MaterialIconKind.FileEdit);
             editSolutionItem.Click += (_, _) => vm.EditSolutionFileCommand.Execute(node);
             menu.Items.Add(editSolutionItem);
 
-            var addProjectItem = new MenuItem { Header = "Add Existing Project..." };
+            var addProjectItem = CreateMenuItem("Add Existing Project...", MaterialIconKind.PackageVariantPlus);
             addProjectItem.Click += (_, _) => vm.AddExistingProjectCommand.Execute(node);
             menu.Items.Add(addProjectItem);
         }
@@ -193,11 +203,11 @@ public partial class SolutionExplorerView : UserControl
         var copyableNodes = nodes.Where(n => n.IsFile || n.IsDirectory).ToList();
         if (copyableNodes.Count > 0)
         {
-            var copyItem = new MenuItem { Header = $"Copy ({copyableNodes.Count} items)" };
+            var copyItem = CreateMenuItem($"Copy ({copyableNodes.Count} items)", MaterialIconKind.ContentCopy);
             copyItem.Click += (_, _) => vm.CopyCommand.Execute(null);
             menu.Items.Add(copyItem);
 
-            var cutItem = new MenuItem { Header = $"Cut ({copyableNodes.Count} items)" };
+            var cutItem = CreateMenuItem($"Cut ({copyableNodes.Count} items)", MaterialIconKind.ContentCut);
             cutItem.Click += (_, _) => vm.CutCommand.Execute(null);
             menu.Items.Add(cutItem);
 
@@ -208,7 +218,7 @@ public partial class SolutionExplorerView : UserControl
         var deletableNodes = nodes.Where(n => n.CanDelete).ToList();
         if (deletableNodes.Count > 0)
         {
-            var deleteItem = new MenuItem { Header = $"Delete ({deletableNodes.Count} items)" };
+            var deleteItem = CreateMenuItem($"Delete ({deletableNodes.Count} items)", MaterialIconKind.Delete);
             deleteItem.Click += async (_, _) => await OnDeleteMultipleRequested(deletableNodes);
             menu.Items.Add(deleteItem);
         }
@@ -217,7 +227,7 @@ public partial class SolutionExplorerView : UserControl
         var projectNodes = nodes.Where(n => n.IsProject).ToList();
         if (projectNodes.Count > 0)
         {
-            var deleteProjectItem = new MenuItem { Header = $"Delete ({projectNodes.Count} projects)" };
+            var deleteProjectItem = CreateMenuItem($"Delete ({projectNodes.Count} projects)", MaterialIconKind.Delete);
             deleteProjectItem.Click += (_, _) => vm.DeleteProjectsCommand.Execute(projectNodes);
             menu.Items.Add(deleteProjectItem);
         }

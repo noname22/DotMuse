@@ -76,6 +76,11 @@ public partial class CodeEditor : UserControl
         _editor = this.FindControl<TextEditor>("Editor");
         if (_editor is null) return;
 
+        _editor.Options.ConvertTabsToSpaces = true;
+        _editor.Options.ShowColumnRulers = true;
+        _editor.Options.ColumnRulerPositions = [150];
+        _editor.Options.HighlightCurrentLine = true;
+
         _textMateInstallation = _editor.InstallTextMate(_registryOptions);
 
         _editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;

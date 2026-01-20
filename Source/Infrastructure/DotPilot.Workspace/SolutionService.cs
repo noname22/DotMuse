@@ -16,6 +16,7 @@ public sealed class SolutionService : ISolutionService
 
     public SolutionInfo? CurrentSolution => _currentSolution;
 
+    public event EventHandler? SolutionLoading;
     public event EventHandler<SolutionOpenedEventArgs>? SolutionOpened;
     public event EventHandler<EventArgs>? SolutionClosed;
     public event EventHandler<ProjectChangedEventArgs>? ProjectChanged;
@@ -29,6 +30,8 @@ public sealed class SolutionService : ISolutionService
 
     public async Task<SolutionInfo> OpenSolutionAsync(string filePath, CancellationToken cancellationToken = default)
     {
+        SolutionLoading?.Invoke(this, EventArgs.Empty);
+
         _logger.LogInformation("Opening solution: {FilePath}", filePath);
 
         var roslynSolution = await _workspaceManager.OpenSolutionAsync(filePath, cancellationToken);

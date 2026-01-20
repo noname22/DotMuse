@@ -13,6 +13,7 @@ public interface ISolutionService
     Task RemoveProjectFromSolutionAsync(Guid projectId, CancellationToken cancellationToken = default);
     Task AddProjectToSolutionAsync(string projectPath, CancellationToken cancellationToken = default);
 
+    event EventHandler? SolutionLoading;
     event EventHandler<SolutionOpenedEventArgs>? SolutionOpened;
     event EventHandler<EventArgs>? SolutionClosed;
     event EventHandler<ProjectChangedEventArgs>? ProjectChanged;

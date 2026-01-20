@@ -45,6 +45,9 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     [ObservableProperty]
     private IReadOnlyList<SolutionTreeNode> _clipboardNodes = [];
 
+    [ObservableProperty]
+    private bool _isLoading;
+
     public bool CanPaste => ClipboardOperation != ClipboardOperation.None && ClipboardNodes.Count > 0;
 
     public SolutionExplorerToolViewModel(
@@ -58,6 +61,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
         _fileSystemService = fileSystemService;
         _messenger = messenger;
 
+        _solutionService.SolutionLoading += OnSolutionLoading;
         _solutionService.SolutionOpened += OnSolutionOpened;
         _solutionService.SolutionClosed += OnSolutionClosed;
 
@@ -67,13 +71,20 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
         }
     }
 
+    private void OnSolutionLoading(object? sender, EventArgs e)
+    {
+        IsLoading = true;
+    }
+
     private void OnSolutionOpened(object? sender, SolutionOpenedEventArgs e)
     {
+        IsLoading = false;
         BuildTree(e.Solution);
     }
 
     private void OnSolutionClosed(object? sender, EventArgs e)
     {
+        IsLoading = false;
         FilterText = string.Empty;
         RootNodes.Clear();
     }

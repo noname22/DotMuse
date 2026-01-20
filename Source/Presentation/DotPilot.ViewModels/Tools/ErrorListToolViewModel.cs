@@ -112,6 +112,7 @@ public partial class DiagnosticItemViewModel : ObservableObject
     public int EndLine { get; }
     public int EndColumn { get; }
     public string? ProjectName { get; }
+    public string OriginalLine { get; }
 
     public string SeverityColor => Severity switch
     {
@@ -135,5 +136,6 @@ public partial class DiagnosticItemViewModel : ObservableObject
         EndLine = diagnostic.EndLine;
         EndColumn = diagnostic.EndColumn;
         ProjectName = diagnostic.ProjectName;
+        OriginalLine = diagnostic.OriginalLine ?? $"{FilePath}({StartLine},{StartColumn}): {Severity.ToString().ToLowerInvariant()} {Id}: {Message}";
     }
 }

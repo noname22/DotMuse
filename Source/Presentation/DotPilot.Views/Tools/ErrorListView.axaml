@@ -37,13 +37,21 @@
 
         <!-- Diagnostics list -->
         <DataGrid ItemsSource="{Binding Diagnostics}"
+                  x:Name="DiagnosticsGrid"
                   AutoGenerateColumns="False"
                   IsReadOnly="True"
                   CanUserResizeColumns="True"
                   GridLinesVisibility="None"
                   HeadersVisibility="Column"
                   Background="Transparent"
-                  RowBackground="#1E1E1E">
+                  RowBackground="#1E1E1E"
+                  SelectionMode="Extended">
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Copy Line(s)" Click="CopyLine_Click" />
+                    <MenuItem Header="Copy Everything" Click="CopyEverything_Click" />
+                </ContextMenu>
+            </DataGrid.ContextMenu>
             <DataGrid.Resources>
                 <x:Double x:Key="DataGridSortIconMinWidth">0</x:Double>
             </DataGrid.Resources>

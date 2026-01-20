@@ -181,7 +181,8 @@ public partial class BuildService : IBuildService
             column,
             lineNumber,
             column,
-            projectName);
+            projectName,
+            line);
     }
 
     [GeneratedRegex(@"(?<file>[^(]+)\((?<line>\d+),(?<column>\d+)\):\s*(?<severity>error|warning)\s+(?<code>\w+):\s*(?<message>.+?)\s*(?:\[(?<project>[^\]]+)\])?$")]

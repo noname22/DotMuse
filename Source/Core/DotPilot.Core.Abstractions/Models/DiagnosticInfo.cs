@@ -9,7 +9,8 @@ public sealed record DiagnosticInfo(
     int StartColumn,
     int EndLine,
     int EndColumn,
-    string? ProjectName = null);
+    string? ProjectName = null,
+    string? OriginalLine = null);
 
 public enum DiagnosticSeverity
 {

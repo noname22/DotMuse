@@ -147,16 +147,21 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         var startColumn = lineSpan.StartLinePosition.Character + 1;
         var endLine = lineSpan.EndLinePosition.Line + 1;
         var endColumn = lineSpan.EndLinePosition.Character + 1;
+        var filePath = location.SourceTree?.FilePath ?? string.Empty;
+        var severity = MapSeverity(diagnostic.Severity);
+        var originalLine = $"{filePath}({startLine},{startColumn}): {severity.ToString().ToLowerInvariant()} {diagnostic.Id}: {diagnostic.GetMessage()}";
 
         return new DiagnosticInfo(
             diagnostic.Id,
             diagnostic.GetMessage(),
-            MapSeverity(diagnostic.Severity),
-            location.SourceTree?.FilePath ?? string.Empty,
+            severity,
+            filePath,
             startLine,
             startColumn,
             endLine,
-            endColumn);
+            endColumn,
+            null,
+            originalLine);
     }
 
     private static ModelDiagnosticSeverity MapSeverity(RoslynDiagnosticSeverity severity)

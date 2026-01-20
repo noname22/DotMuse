@@ -113,6 +113,13 @@ public partial class DiagnosticItemViewModel : ObservableObject
     public int EndColumn { get; }
     public string? ProjectName { get; }
 
+    public string SeverityColor => Severity switch
+    {
+        DiagnosticSeverity.Error => "#F14C4C",
+        DiagnosticSeverity.Warning => "#CCA700",
+        _ => "#3794FF"
+    };
+
     [ObservableProperty]
     private bool _isVisible = true;
 

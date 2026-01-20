@@ -258,9 +258,6 @@ public partial class SolutionExplorerView : UserControl
 
     private void OnTreeViewKeyDownForEdit(object? sender, KeyEventArgs e)
     {
-        if (e.Source is not TextBox || (e.Key != Key.Enter && e.Key != Key.Escape))
-            return;
-
         if (e.Source is not TextBox { DataContext: SolutionTreeNode node })
             return;
 
@@ -268,11 +265,15 @@ public partial class SolutionExplorerView : UserControl
             return;
 
         if (e.Key == Key.Enter)
+        {
             CommitEdit(node);
+            e.Handled = true;
+        }
         else if (e.Key == Key.Escape)
+        {
             CancelEdit(node);
-
-        e.Handled = true;
+            e.Handled = true;
+        }
     }
 
     private void CommitEdit(SolutionTreeNode node)
@@ -400,6 +401,15 @@ public partial class SolutionExplorerView : UserControl
         node.ValidateEditingName(parentPath, textBox.Text);
     }
 
+    private void OnEditTextBoxKeyDown(object? sender, KeyEventArgs e)
+    {
+        // Mark navigation keys as handled to prevent TreeViewItem from processing them
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End)
+        {
+            e.Handled = true;
+        }
+    }
+
     private void RemoveNode(SolutionTreeNode node)
     {
         if (DataContext is SolutionExplorerToolViewModel vm)
@@ -447,6 +457,9 @@ public partial class SolutionExplorerView : UserControl
             var editTextBox = treeViewItem.FindDescendantOfType<TextBox>();
             if (editTextBox is null)
                 return;
+
+            // Prevent TreeView from handling navigation keys while editing
+            editTextBox.KeyDown += OnEditTextBoxKeyDown;
 
             await Task.Delay(100);
 

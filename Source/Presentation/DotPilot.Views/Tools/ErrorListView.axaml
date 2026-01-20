@@ -73,10 +73,10 @@
                 <x:Double x:Key="DataGridSortIconMinWidth">0</x:Double>
             </DataGrid.Resources>
             <DataGrid.Columns>
-                <DataGridTemplateColumn Header="Severity" Width="70">
+                <DataGridTemplateColumn Header="" Width="32">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="vm:DiagnosticItemViewModel">
-                            <TextBlock Text="{Binding Severity}" Foreground="{Binding SeverityColor}" VerticalAlignment="Center" Margin="12,0,12,0" />
+                            <mi:MaterialIcon Kind="{Binding SeverityIcon}" Width="16" Height="16" Foreground="{Binding SeverityColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

@@ -121,6 +121,13 @@ public partial class DiagnosticItemViewModel : ObservableObject
         _ => "#3794FF"
     };
 
+    public Material.Icons.MaterialIconKind SeverityIcon => Severity switch
+    {
+        DiagnosticSeverity.Error => Material.Icons.MaterialIconKind.AlertCircle,
+        DiagnosticSeverity.Warning => Material.Icons.MaterialIconKind.Alert,
+        _ => Material.Icons.MaterialIconKind.Information
+    };
+
     [ObservableProperty]
     private bool _isVisible = true;
 

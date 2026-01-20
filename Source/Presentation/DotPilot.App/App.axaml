@@ -15,6 +15,8 @@
         <dock:DockFluentTheme />
         <!-- AvaloniaEdit styles (required for TextEditor to render) -->
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+        <!-- DataGrid styles (required for DataGrid to render) -->
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
         <!-- Material Icons -->
         <mi:MaterialIconStyles />
         <!-- Global font -->

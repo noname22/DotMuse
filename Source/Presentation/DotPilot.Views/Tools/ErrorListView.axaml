@@ -39,12 +39,13 @@
         <DataGrid ItemsSource="{Binding Diagnostics}"
                   AutoGenerateColumns="False"
                   IsReadOnly="True"
+                  CanUserResizeColumns="True"
                   GridLinesVisibility="None"
                   HeadersVisibility="Column"
                   Background="Transparent"
                   RowBackground="#1E1E1E">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="" Binding="{Binding Severity}" Width="30" />
+                <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="70" />
                 <DataGridTextColumn Header="Code" Binding="{Binding Id}" Width="80" />
                 <DataGridTextColumn Header="Description" Binding="{Binding Message}" Width="*" />
                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="150" />

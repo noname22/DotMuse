@@ -77,7 +77,7 @@ public partial class BuildService : IBuildService
 
         var stopwatch = Stopwatch.StartNew();
         var outputBuilder = new StringBuilder();
-        var diagnostics = new List<DiagnosticInfo>();
+        var diagnostics = new HashSet<DiagnosticInfo>();
 
         var startInfo = new ProcessStartInfo
         {
@@ -139,8 +139,9 @@ public partial class BuildService : IBuildService
 
         stopwatch.Stop();
 
-        var success = !diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
-        var result = new BuildResult(success, diagnostics, stopwatch.Elapsed, outputBuilder.ToString());
+        var diagnosticList = diagnostics.ToList();
+        var success = !diagnosticList.Any(d => d.Severity == DiagnosticSeverity.Error);
+        var result = new BuildResult(success, diagnosticList, stopwatch.Elapsed, outputBuilder.ToString());
 
         BuildCompleted?.Invoke(this, new BuildCompletedEventArgs(result));
 
@@ -158,6 +159,7 @@ public partial class BuildService : IBuildService
         var severityStr = match.Groups["severity"].Value.ToLowerInvariant();
         var code = match.Groups["code"].Value;
         var message = match.Groups["message"].Value;
+        var projectPath = match.Groups["project"].Value;
 
         var severity = severityStr switch
         {
@@ -165,6 +167,10 @@ public partial class BuildService : IBuildService
             "warning" => DiagnosticSeverity.Warning,
             _ => DiagnosticSeverity.Info
         };
+
+        var projectName = string.IsNullOrEmpty(projectPath)
+            ? null
+            : Path.GetFileNameWithoutExtension(projectPath);
 
         return new DiagnosticInfo(
             code,
@@ -174,9 +180,10 @@ public partial class BuildService : IBuildService
             lineNumber,
             column,
             lineNumber,
-            column);
+            column,
+            projectName);
     }
 
-    [GeneratedRegex(@"(?<file>[^(]+)\((?<line>\d+),(?<column>\d+)\):\s*(?<severity>error|warning)\s+(?<code>\w+):\s*(?<message>.+)")]
+    [GeneratedRegex(@"(?<file>[^(]+)\((?<line>\d+),(?<column>\d+)\):\s*(?<severity>error|warning)\s+(?<code>\w+):\s*(?<message>.+?)\s*(?:\[(?<project>[^\]]+)\])?$")]
     private static partial Regex DiagnosticPattern();
 }

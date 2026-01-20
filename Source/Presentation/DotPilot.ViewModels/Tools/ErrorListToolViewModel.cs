@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DotPilot.Core.Abstractions.Models;
@@ -10,7 +11,6 @@ namespace DotPilot.ViewModels.Tools;
 
 public partial class ErrorListToolViewModel : ToolViewModelBase
 {
-    private readonly IDiagnosticsService _diagnosticsService;
     private readonly IMessenger _messenger;
 
     [ObservableProperty]
@@ -34,27 +34,31 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
     [ObservableProperty]
     private int _messageCount;
 
-    public ErrorListToolViewModel(IDiagnosticsService diagnosticsService, IMessenger messenger)
+    public ErrorListToolViewModel(
+        IDiagnosticsService diagnosticsService,
+        IBuildService buildService,
+        IMessenger messenger)
     {
-        _diagnosticsService = diagnosticsService;
         _messenger = messenger;
 
-        _diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
+        diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
+        buildService.BuildCompleted += OnBuildCompleted;
     }
 
     private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
     {
-        UpdateDiagnostics(e.Diagnostics);
+        Dispatcher.UIThread.Post(() => UpdateDiagnostics(e.Diagnostics));
+    }
+
+    private void OnBuildCompleted(object? sender, BuildCompletedEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() => UpdateDiagnostics(e.Result.Diagnostics));
     }
 
     private void UpdateDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
     {
-        Diagnostics.Clear();
-
-        foreach (var diag in diagnostics)
-        {
-            Diagnostics.Add(new DiagnosticItemViewModel(diag));
-        }
+        Diagnostics = new ObservableCollection<DiagnosticItemViewModel>(
+            diagnostics.Select(d => new DiagnosticItemViewModel(d)));
 
         ErrorCount = diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error);
         WarningCount = diagnostics.Count(d => d.Severity == DiagnosticSeverity.Warning);

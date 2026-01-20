@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:DotPilot.ViewModels.Tools"
+             xmlns:mi="using:Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="200"
              x:Class="DotPilot.Views.Tools.ErrorListView"
              x:DataType="vm:ErrorListToolViewModel"
@@ -48,8 +49,16 @@
                   SelectionMode="Extended">
             <DataGrid.ContextMenu>
                 <ContextMenu>
-                    <MenuItem Header="Copy Line(s)" Click="CopyLine_Click" />
-                    <MenuItem Header="Copy Everything" Click="CopyEverything_Click" />
+                    <MenuItem Header="Copy Line(s)" Click="CopyLine_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentCopy" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Copy Everything" Click="CopyEverything_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="SelectAll" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Resources>

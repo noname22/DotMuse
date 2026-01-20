@@ -141,13 +141,22 @@ public partial class CodeEditor : UserControl
     {
         if (_textMateInstallation is null || string.IsNullOrEmpty(FilePath)) return;
 
-        var extension = Path.GetExtension(FilePath);
+        var extension = NormalizeExtension(Path.GetExtension(FilePath));
         var language = _registryOptions.GetLanguageByExtension(extension);
 
         if (language is not null)
         {
             _textMateInstallation.SetGrammar(_registryOptions.GetScopeByLanguageId(language.Id));
         }
+    }
+
+    private static string NormalizeExtension(string extension)
+    {
+        return extension.ToLowerInvariant() switch
+        {
+            ".slnx" => ".xml",
+            _ => extension
+        };
     }
 
     private void OnCaretPositionChanged(object? sender, EventArgs e)

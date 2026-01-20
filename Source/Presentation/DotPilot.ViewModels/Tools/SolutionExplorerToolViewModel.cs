@@ -377,6 +377,13 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     }
 
     [RelayCommand]
+    private void EditSolutionFile(SolutionTreeNode? node)
+    {
+        if (node is null) return;
+        _messenger.Send(new DocumentOpenedMessage(node.FilePath));
+    }
+
+    [RelayCommand]
     private async Task RenameFile(SolutionTreeNode? node)
     {
         if (node is null || !node.IsFile) return;

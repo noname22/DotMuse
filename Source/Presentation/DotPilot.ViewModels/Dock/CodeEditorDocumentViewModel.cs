@@ -40,7 +40,7 @@ public partial class CodeEditorDocumentViewModel : DocumentViewModelBase
             ".razor" or ".cshtml" => DocumentKind.Razor,
             ".xaml" or ".axaml" => DocumentKind.Xaml,
             ".json" => DocumentKind.Json,
-            ".xml" or ".csproj" or ".props" or ".targets" => DocumentKind.Xml,
+            ".xml" or ".csproj" or ".props" or ".targets" or ".slnx" => DocumentKind.Xml,
             ".md" or ".markdown" => DocumentKind.Markdown,
             _ => DocumentKind.Text
         };

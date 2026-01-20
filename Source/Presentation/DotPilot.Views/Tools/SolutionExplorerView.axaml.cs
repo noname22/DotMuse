@@ -174,6 +174,10 @@ public partial class SolutionExplorerView : UserControl
         {
             menu.Items.Add(new Separator());
 
+            var editSolutionItem = new MenuItem { Header = "Edit Solution File" };
+            editSolutionItem.Click += (_, _) => vm.EditSolutionFileCommand.Execute(node);
+            menu.Items.Add(editSolutionItem);
+
             var addProjectItem = new MenuItem { Header = "Add Existing Project..." };
             addProjectItem.Click += (_, _) => vm.AddExistingProjectCommand.Execute(node);
             menu.Items.Add(addProjectItem);

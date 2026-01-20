@@ -265,6 +265,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     }
 
     public event Func<SolutionTreeNode, Task>? RenameRequested;
+    public event Func<SolutionTreeNode, Task>? RenameProjectRequested;
     public event Func<SolutionTreeNode, Task>? AddFileRequested;
     public event Func<SolutionTreeNode, Task>? CreateDirectoryRequested;
     public event Func<SolutionTreeNode, Task>? DeleteRequested;
@@ -381,6 +382,14 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
         if (node is null || !node.IsFile) return;
         if (RenameRequested is not null)
             await RenameRequested(node);
+    }
+
+    [RelayCommand]
+    private async Task RenameProject(SolutionTreeNode? node)
+    {
+        if (node is null || !node.IsProject) return;
+        if (RenameProjectRequested is not null)
+            await RenameProjectRequested(node);
     }
 
     [RelayCommand]
@@ -595,6 +604,22 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 
         _fileSystemService.MoveFile(node.FilePath, newPath);
         RenameNode(node, newName, newPath);
+        return true;
+    }
+
+    /// <summary>
+    /// Renames a project using the solution service.
+    /// The tree will be rebuilt when the solution reloads.
+    /// </summary>
+    public async Task<bool> RenameProjectAsync(SolutionTreeNode node, string newName)
+    {
+        if (!node.IsProject || node.ProjectId is null)
+            return false;
+
+        if (newName == node.Name)
+            return true;
+
+        await _solutionService.RenameProjectAsync(node.ProjectId.Value, newName);
         return true;
     }
 
@@ -861,14 +886,28 @@ public partial class SolutionTreeNode : ObservableObject
             return;
         }
 
-        var newPath = Path.Combine(parentPath, name);
-
         if (IsNew || name != Name)
         {
-            if (File.Exists(newPath) || Directory.Exists(newPath))
+            if (IsProject)
             {
-                HasValidationError = true;
-                ValidationMessage = IsDirectory ? "A folder with this name already exists" : "A file with this name already exists";
+                // For projects, check if a directory with that name already exists
+                var projectDir = Path.GetDirectoryName(FilePath)!;
+                var projectParentDir = Path.GetDirectoryName(projectDir)!;
+                var newProjectDir = Path.Combine(projectParentDir, name);
+                if (Directory.Exists(newProjectDir))
+                {
+                    HasValidationError = true;
+                    ValidationMessage = "A project with this name already exists";
+                }
+            }
+            else
+            {
+                var newPath = Path.Combine(parentPath, name);
+                if (File.Exists(newPath) || Directory.Exists(newPath))
+                {
+                    HasValidationError = true;
+                    ValidationMessage = IsDirectory ? "A folder with this name already exists" : "A file with this name already exists";
+                }
             }
         }
     }

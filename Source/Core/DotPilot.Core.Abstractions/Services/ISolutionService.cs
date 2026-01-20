@@ -12,6 +12,7 @@ public interface ISolutionService
     Task<DocumentInfo?> GetDocumentAsync(string filePath, CancellationToken cancellationToken = default);
     Task RemoveProjectFromSolutionAsync(Guid projectId, CancellationToken cancellationToken = default);
     Task AddProjectToSolutionAsync(string projectPath, CancellationToken cancellationToken = default);
+    Task RenameProjectAsync(Guid projectId, string newName, CancellationToken cancellationToken = default);
 
     event EventHandler? SolutionLoading;
     event EventHandler<SolutionOpenedEventArgs>? SolutionOpened;

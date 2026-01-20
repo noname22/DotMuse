@@ -31,6 +31,7 @@ public partial class SolutionExplorerView : UserControl
         if (DataContext is SolutionExplorerToolViewModel vm)
         {
             vm.RenameRequested += OnRenameRequested;
+            vm.RenameProjectRequested += OnRenameProjectRequested;
             vm.AddFileRequested += OnAddFileRequested;
             vm.CreateDirectoryRequested += OnCreateDirectoryRequested;
             vm.DeleteRequested += OnDeleteRequested;
@@ -143,6 +144,10 @@ public partial class SolutionExplorerView : UserControl
         {
             menu.Items.Add(new Separator());
 
+            var renameProjectItem = new MenuItem { Header = "Rename" };
+            renameProjectItem.Click += (_, _) => vm.RenameProjectCommand.Execute(node);
+            menu.Items.Add(renameProjectItem);
+
             var editProjectItem = new MenuItem { Header = "Edit Project File" };
             editProjectItem.Click += (_, _) => vm.EditProjectFileCommand.Execute(node);
             menu.Items.Add(editProjectItem);
@@ -220,6 +225,13 @@ public partial class SolutionExplorerView : UserControl
     {
         node.EditingName = node.Name;
         StartInlineEdit(node, selectAll: false);
+        return Task.CompletedTask;
+    }
+
+    private Task OnRenameProjectRequested(SolutionTreeNode node)
+    {
+        node.EditingName = node.Name;
+        StartInlineEdit(node, selectAll: true);
         return Task.CompletedTask;
     }
 
@@ -324,6 +336,10 @@ public partial class SolutionExplorerView : UserControl
                 }
             });
         }
+        else if (node.IsProject)
+        {
+            _ = vm.RenameProjectAsync(node, newName);
+        }
     }
 
     private void CancelEdit(SolutionTreeNode node)
@@ -346,7 +362,10 @@ public partial class SolutionExplorerView : UserControl
         if (node.IsEditing)
         {
             _editFocusAcquired = true;
-            SelectFileNameWithoutExtension(textBox, node.EditingName);
+            if (node.IsFile)
+                SelectFileNameWithoutExtension(textBox, node.EditingName);
+            else
+                textBox.SelectAll();
         }
     }
 
@@ -590,13 +609,22 @@ public partial class SolutionExplorerView : UserControl
             return;
         }
 
-        // F2 (Rename) only works when exactly 1 file is selected
+        // F2 (Rename) works for files and projects
         if (e.Key == Key.F2)
         {
-            if (vm.SelectedNodes.Count == 1 && vm.SelectedNodes[0].IsFile)
+            if (vm.SelectedNodes.Count == 1)
             {
-                await OnRenameRequested(vm.SelectedNodes[0]);
-                e.Handled = true;
+                var node = vm.SelectedNodes[0];
+                if (node.IsFile)
+                {
+                    await OnRenameRequested(node);
+                    e.Handled = true;
+                }
+                else if (node.IsProject)
+                {
+                    await OnRenameProjectRequested(node);
+                    e.Handled = true;
+                }
             }
             return;
         }

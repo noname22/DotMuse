@@ -11,6 +11,7 @@ namespace DotPilot.Workspace;
 public sealed class SolutionService : ISolutionService
 {
     private readonly WorkspaceManager _workspaceManager;
+    private readonly IFileSystemService _fileSystemService;
     private readonly ILogger<SolutionService> _logger;
     private SolutionInfo? _currentSolution;
 
@@ -22,9 +23,13 @@ public sealed class SolutionService : ISolutionService
     public event EventHandler<ProjectChangedEventArgs>? ProjectChanged;
 #pragma warning restore CS0067
 
-    public SolutionService(WorkspaceManager workspaceManager, ILogger<SolutionService> logger)
+    public SolutionService(
+        WorkspaceManager workspaceManager,
+        IFileSystemService fileSystemService,
+        ILogger<SolutionService> logger)
     {
         _workspaceManager = workspaceManager;
+        _fileSystemService = fileSystemService;
         _logger = logger;
     }
 
@@ -156,6 +161,163 @@ public sealed class SolutionService : ISolutionService
         if (addedProject is not null)
         {
             ProjectChanged?.Invoke(this, new ProjectChangedEventArgs(addedProject, ProjectChangeKind.Added));
+        }
+    }
+
+    public async Task RenameProjectAsync(Guid projectId, string newName, CancellationToken cancellationToken = default)
+    {
+        if (_currentSolution is null)
+            throw new InvalidOperationException("No solution is currently open.");
+
+        var project = FindProjectInSolution(_currentSolution, projectId);
+        if (project is null)
+            throw new InvalidOperationException($"Project with ID {projectId} not found in solution.");
+
+        if (string.IsNullOrWhiteSpace(newName))
+            throw new ArgumentException("New project name cannot be empty.", nameof(newName));
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        if (newName.IndexOfAny(invalidChars) >= 0)
+            throw new ArgumentException("New project name contains invalid characters.", nameof(newName));
+
+        if (project.Name == newName)
+            return;
+
+        _logger.LogInformation("Renaming project {OldName} to {NewName}", project.Name, newName);
+
+        var oldProjectDir = Path.GetDirectoryName(project.FilePath)!;
+        var oldProjectDirName = Path.GetFileName(oldProjectDir);
+        var parentDir = Path.GetDirectoryName(oldProjectDir)!;
+        var oldCsprojName = Path.GetFileName(project.FilePath);
+        var oldProjectName = Path.GetFileNameWithoutExtension(oldCsprojName);
+
+        // Determine new paths
+        var newCsprojName = newName + Path.GetExtension(project.FilePath);
+        var shouldRenameDir = string.Equals(oldProjectDirName, oldProjectName, StringComparison.OrdinalIgnoreCase);
+        var newProjectDir = shouldRenameDir ? Path.Combine(parentDir, newName) : oldProjectDir;
+        var newProjectPath = Path.Combine(newProjectDir, newCsprojName);
+
+        // Check if target directory/file already exists
+        if (shouldRenameDir && _fileSystemService.DirectoryExists(newProjectDir))
+            throw new InvalidOperationException($"A directory named '{newName}' already exists.");
+
+        if (!shouldRenameDir && _fileSystemService.FileExists(newProjectPath))
+            throw new InvalidOperationException($"A project file named '{newCsprojName}' already exists.");
+
+        // Step 1: Update project references in other projects
+        await UpdateProjectReferencesAsync(project.FilePath, newProjectPath, cancellationToken);
+
+        // Step 2: Rename directory if it matches the project name
+        if (shouldRenameDir)
+        {
+            _fileSystemService.MoveDirectory(oldProjectDir, newProjectDir);
+        }
+
+        // Step 3: Rename the .csproj file
+        var tempCsprojPath = Path.Combine(newProjectDir, oldCsprojName);
+        if (_fileSystemService.FileExists(tempCsprojPath))
+        {
+            _fileSystemService.MoveFile(tempCsprojPath, newProjectPath);
+        }
+
+        // Step 4: Update the solution file
+        await UpdateSolutionFileProjectPathAsync(project.FilePath, newProjectPath, cancellationToken);
+
+        // Step 5: Reload the solution
+        var solutionFilePath = _currentSolution.FilePath;
+        await OpenSolutionAsync(solutionFilePath, cancellationToken);
+    }
+
+    private async Task UpdateProjectReferencesAsync(
+        string oldProjectPath,
+        string newProjectPath,
+        CancellationToken cancellationToken)
+    {
+        if (_currentSolution is null)
+            return;
+
+        var allProjects = GetAllProjects(_currentSolution);
+        var oldProjectFileName = Path.GetFileName(oldProjectPath);
+
+        foreach (var proj in allProjects)
+        {
+            if (string.Equals(proj.FilePath, oldProjectPath, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (!_fileSystemService.FileExists(proj.FilePath))
+                continue;
+
+            var projContent = await File.ReadAllTextAsync(proj.FilePath, cancellationToken);
+            if (!projContent.Contains(oldProjectFileName, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            // Calculate the relative path from this project to the old and new project
+            var projDir = Path.GetDirectoryName(proj.FilePath)!;
+            var oldRelativePath = Path.GetRelativePath(projDir, oldProjectPath);
+            var newRelativePath = Path.GetRelativePath(projDir, newProjectPath);
+
+            // Replace references (handle both forward and backward slashes)
+            var updatedContent = projContent
+                .Replace(oldRelativePath, newRelativePath, StringComparison.OrdinalIgnoreCase)
+                .Replace(oldRelativePath.Replace('\\', '/'), newRelativePath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase);
+
+            if (updatedContent != projContent)
+            {
+                await File.WriteAllTextAsync(proj.FilePath, updatedContent, cancellationToken);
+                _logger.LogDebug("Updated project reference in {ProjectPath}", proj.FilePath);
+            }
+        }
+    }
+
+    private async Task UpdateSolutionFileProjectPathAsync(
+        string oldProjectPath,
+        string newProjectPath,
+        CancellationToken cancellationToken)
+    {
+        if (_currentSolution is null)
+            return;
+
+        var solutionFilePath = _currentSolution.FilePath;
+        var solutionDir = Path.GetDirectoryName(solutionFilePath)!;
+
+        var oldRelativePath = Path.GetRelativePath(solutionDir, oldProjectPath);
+        var newRelativePath = Path.GetRelativePath(solutionDir, newProjectPath);
+
+        var solutionContent = await File.ReadAllTextAsync(solutionFilePath, cancellationToken);
+
+        // Replace the project path in the solution file
+        var updatedContent = solutionContent
+            .Replace(oldRelativePath, newRelativePath, StringComparison.OrdinalIgnoreCase)
+            .Replace(oldRelativePath.Replace('\\', '/'), newRelativePath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase);
+
+        if (updatedContent != solutionContent)
+        {
+            await File.WriteAllTextAsync(solutionFilePath, updatedContent, cancellationToken);
+            _logger.LogDebug("Updated solution file with new project path");
+        }
+    }
+
+    private static IEnumerable<ProjectInfo> GetAllProjects(SolutionInfo solution)
+    {
+        foreach (var project in solution.Projects)
+            yield return project;
+
+        foreach (var folder in solution.Folders)
+        {
+            foreach (var project in GetAllProjectsInFolder(folder))
+                yield return project;
+        }
+    }
+
+    private static IEnumerable<ProjectInfo> GetAllProjectsInFolder(SolutionFolder folder)
+    {
+        foreach (var project in folder.Projects)
+            yield return project;
+
+        foreach (var subFolder in folder.SubFolders)
+        {
+            foreach (var project in GetAllProjectsInFolder(subFolder))
+                yield return project;
         }
     }
 

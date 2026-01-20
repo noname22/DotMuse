@@ -828,7 +828,7 @@ public partial class SolutionTreeNode : ObservableObject
     private bool _hasValidationError;
 
     [ObservableProperty]
-    private string _validationMessage = string.Empty;
+    private string? _validationMessage;
 
     [ObservableProperty]
     private SolutionNodeKind _kind;
@@ -867,7 +867,7 @@ public partial class SolutionTreeNode : ObservableObject
     public void ValidateEditingName(string parentPath, string? currentText = null)
     {
         HasValidationError = false;
-        ValidationMessage = string.Empty;
+        ValidationMessage = null;
 
         var name = (currentText ?? EditingName)?.Trim();
 

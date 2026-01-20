@@ -12,27 +12,30 @@
     <DockPanel>
         <!-- Filter toolbar -->
         <Border DockPanel.Dock="Top" Background="#2D2D2D" Padding="8,4">
-            <StackPanel Orientation="Horizontal" Spacing="16">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <CheckBox IsChecked="{Binding ShowErrors}" />
-                    <TextBlock Text="🔴" />
-                    <TextBlock Text="{Binding ErrorCount}" Foreground="#F14C4C" />
-                    <TextBlock Text="Errors" Foreground="#CCCCCC" />
-                </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ToggleButton IsChecked="{Binding ShowErrors}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <mi:MaterialIcon Kind="AlertCircle" Width="16" Height="16" Foreground="#F14C4C" />
+                        <TextBlock Text="{Binding ErrorCount}" Foreground="#F14C4C" />
+                        <TextBlock Text="Errors" Foreground="#CCCCCC" />
+                    </StackPanel>
+                </ToggleButton>
 
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <CheckBox IsChecked="{Binding ShowWarnings}" />
-                    <TextBlock Text="🟡" />
-                    <TextBlock Text="{Binding WarningCount}" Foreground="#CCA700" />
-                    <TextBlock Text="Warnings" Foreground="#CCCCCC" />
-                </StackPanel>
+                <ToggleButton IsChecked="{Binding ShowWarnings}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <mi:MaterialIcon Kind="Alert" Width="16" Height="16" Foreground="#CCA700" />
+                        <TextBlock Text="{Binding WarningCount}" Foreground="#CCA700" />
+                        <TextBlock Text="Warnings" Foreground="#CCCCCC" />
+                    </StackPanel>
+                </ToggleButton>
 
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <CheckBox IsChecked="{Binding ShowMessages}" />
-                    <TextBlock Text="🔵" />
-                    <TextBlock Text="{Binding MessageCount}" Foreground="#3794FF" />
-                    <TextBlock Text="Messages" Foreground="#CCCCCC" />
-                </StackPanel>
+                <ToggleButton IsChecked="{Binding ShowMessages}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <mi:MaterialIcon Kind="Information" Width="16" Height="16" Foreground="#3794FF" />
+                        <TextBlock Text="{Binding MessageCount}" Foreground="#3794FF" />
+                        <TextBlock Text="Messages" Foreground="#CCCCCC" />
+                    </StackPanel>
+                </ToggleButton>
             </StackPanel>
         </Border>
 

@@ -50,6 +50,11 @@
                   Background="Transparent"
                   RowBackground="#1E1E1E"
                   SelectionMode="Extended">
+            <DataGrid.Styles>
+                <Style Selector="DataGridRow">
+                    <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+                </Style>
+            </DataGrid.Styles>
             <DataGrid.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="Copy Line(s)" Click="CopyLine_Click">

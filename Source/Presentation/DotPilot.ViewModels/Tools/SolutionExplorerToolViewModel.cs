@@ -271,6 +271,8 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     public event Func<SolutionTreeNode, Task>? RemoveFromSolutionRequested;
     public event Func<SolutionTreeNode, Task>? AddExistingProjectRequested;
     public event Func<SolutionTreeNode, IReadOnlyList<SolutionTreeNode>, ClipboardOperation, Task>? PasteRequested;
+    public event Func<SolutionTreeNode, Task>? DeleteProjectRequested;
+    public event Func<IReadOnlyList<SolutionTreeNode>, Task>? DeleteProjectsRequested;
 
     [RelayCommand]
     private void Copy()
@@ -414,6 +416,24 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     }
 
     [RelayCommand]
+    private async Task DeleteProject(SolutionTreeNode? node)
+    {
+        if (node is null || !node.IsProject) return;
+        if (DeleteProjectRequested is not null)
+            await DeleteProjectRequested(node);
+    }
+
+    [RelayCommand]
+    private async Task DeleteProjects(IReadOnlyList<SolutionTreeNode>? nodes)
+    {
+        if (nodes is null || nodes.Count == 0) return;
+        var projectNodes = nodes.Where(n => n.IsProject).ToList();
+        if (projectNodes.Count == 0) return;
+        if (DeleteProjectsRequested is not null)
+            await DeleteProjectsRequested(projectNodes);
+    }
+
+    [RelayCommand]
     private async Task AddExistingProject(SolutionTreeNode? node)
     {
         if (node is null || !node.IsSolution) return;
@@ -488,6 +508,27 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
         RemoveNode(node);
     }
 
+    public async Task DeleteProjectAsync(SolutionTreeNode node)
+    {
+        if (!node.IsProject || node.ProjectId is null) return;
+
+        // Remove from solution file
+        await _solutionService.RemoveProjectFromSolutionAsync(node.ProjectId.Value);
+
+        // Delete project directory from disk
+        var projectDir = Path.GetDirectoryName(node.FilePath);
+        if (!string.IsNullOrEmpty(projectDir) && _fileSystemService.DirectoryExists(projectDir))
+            _fileSystemService.DeleteDirectory(projectDir, recursive: true);
+
+        RemoveNode(node);
+    }
+
+    public async Task DeleteProjectsAsync(IReadOnlyList<SolutionTreeNode> nodes)
+    {
+        foreach (var node in nodes.Where(n => n.IsProject && n.ProjectId.HasValue))
+            await DeleteProjectAsync(node);
+    }
+
     public async Task AddProjectToSolutionAsync()
     {
         var projectPath = await _fileDialogService.OpenProjectFileAsync();
@@ -559,12 +600,13 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 
     /// <summary>
     /// Deletes a single item from disk and removes it from the tree.
+    /// Skips files/directories that no longer exist (e.g., already deleted with parent project).
     /// </summary>
     public void DeleteItem(SolutionTreeNode node)
     {
-        if (node.IsFile)
+        if (node.IsFile && _fileSystemService.FileExists(node.FilePath))
             _fileSystemService.DeleteFile(node.FilePath);
-        else if (node.IsDirectory)
+        else if (node.IsDirectory && _fileSystemService.DirectoryExists(node.FilePath))
             _fileSystemService.DeleteDirectory(node.FilePath, recursive: true);
 
         RemoveNode(node);
@@ -573,6 +615,7 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
     /// <summary>
     /// Deletes multiple items from disk and removes them from the tree.
     /// Items are sorted by depth (deepest first) to avoid deleting parent before child.
+    /// Skips files/directories that no longer exist (e.g., already deleted with parent project).
     /// </summary>
     public void DeleteItems(IReadOnlyList<SolutionTreeNode> nodes)
     {
@@ -580,9 +623,9 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 
         foreach (var node in sortedNodes)
         {
-            if (node.IsFile)
+            if (node.IsFile && _fileSystemService.FileExists(node.FilePath))
                 _fileSystemService.DeleteFile(node.FilePath);
-            else if (node.IsDirectory)
+            else if (node.IsDirectory && _fileSystemService.DirectoryExists(node.FilePath))
                 _fileSystemService.DeleteDirectory(node.FilePath, recursive: true);
 
             RemoveNode(node);

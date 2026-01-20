@@ -37,6 +37,8 @@ public partial class SolutionExplorerView : UserControl
             vm.RemoveFromSolutionRequested += OnRemoveFromSolutionRequested;
             vm.AddExistingProjectRequested += OnAddExistingProjectRequested;
             vm.PasteRequested += OnPasteRequested;
+            vm.DeleteProjectRequested += OnDeleteProjectRequested;
+            vm.DeleteProjectsRequested += OnDeleteProjectsRequested;
 
             SolutionTreeView.SelectionChanged += (_, _) =>
             {
@@ -148,6 +150,10 @@ public partial class SolutionExplorerView : UserControl
             var removeFromSolutionItem = new MenuItem { Header = "Remove from Solution" };
             removeFromSolutionItem.Click += (_, _) => vm.RemoveFromSolutionCommand.Execute(node);
             menu.Items.Add(removeFromSolutionItem);
+
+            var deleteProjectItem = new MenuItem { Header = "Delete" };
+            deleteProjectItem.Click += (_, _) => vm.DeleteProjectCommand.Execute(node);
+            menu.Items.Add(deleteProjectItem);
         }
 
         if (node.CanDelete)
@@ -189,13 +195,22 @@ public partial class SolutionExplorerView : UserControl
             menu.Items.Add(new Separator());
         }
 
-        // Only show Delete if all selected nodes can be deleted
+        // Show Delete for files/directories
         var deletableNodes = nodes.Where(n => n.CanDelete).ToList();
         if (deletableNodes.Count > 0)
         {
             var deleteItem = new MenuItem { Header = $"Delete ({deletableNodes.Count} items)" };
             deleteItem.Click += async (_, _) => await OnDeleteMultipleRequested(deletableNodes);
             menu.Items.Add(deleteItem);
+        }
+
+        // Show Delete for projects
+        var projectNodes = nodes.Where(n => n.IsProject).ToList();
+        if (projectNodes.Count > 0)
+        {
+            var deleteProjectItem = new MenuItem { Header = $"Delete ({projectNodes.Count} projects)" };
+            deleteProjectItem.Click += (_, _) => vm.DeleteProjectsCommand.Execute(projectNodes);
+            menu.Items.Add(deleteProjectItem);
         }
 
         return menu;
@@ -507,6 +522,42 @@ public partial class SolutionExplorerView : UserControl
             await vm.AddProjectToSolutionAsync();
     }
 
+    private async Task OnDeleteProjectRequested(SolutionTreeNode node)
+    {
+        var dialog = new ConfirmationDialog
+        {
+            Title = "Delete Project",
+            Message = $"Are you sure you want to delete the project '{node.Name}'?\n\n" +
+                      "This will remove the project from the solution and permanently delete all project files from disk.\n\n" +
+                      "This action cannot be undone."
+        };
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is Window window)
+            await dialog.ShowDialog(window);
+
+        if (dialog.Confirmed && DataContext is SolutionExplorerToolViewModel vm)
+            await vm.DeleteProjectAsync(node);
+    }
+
+    private async Task OnDeleteProjectsRequested(IReadOnlyList<SolutionTreeNode> nodes)
+    {
+        var dialog = new ConfirmationDialog
+        {
+            Title = "Delete Projects",
+            Message = $"Are you sure you want to delete {nodes.Count} projects?\n\n" +
+                      "This will remove the projects from the solution and permanently delete all project files from disk.\n\n" +
+                      "This action cannot be undone."
+        };
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is Window window)
+            await dialog.ShowDialog(window);
+
+        if (dialog.Confirmed && DataContext is SolutionExplorerToolViewModel vm)
+            await vm.DeleteProjectsAsync(nodes);
+    }
+
     private async void OnTreeViewKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is not SolutionExplorerToolViewModel vm)
@@ -553,23 +604,38 @@ public partial class SolutionExplorerView : UserControl
         // Delete works with multiple selections
         if (e.Key == Key.Delete)
         {
+            var projectNodes = vm.SelectedNodes.Where(n => n.IsProject).ToList();
             var deletableNodes = vm.SelectedNodes.Where(n => n.CanDelete).ToList();
-            if (deletableNodes.Count == 0)
+
+            if (projectNodes.Count == 0 && deletableNodes.Count == 0)
                 return;
 
-            if (deletableNodes.Count == 1)
+            // Handle project deletions (always require confirmation due to severity)
+            if (projectNodes.Count > 0)
             {
-                if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-                    DeleteNodeWithoutConfirmation(deletableNodes[0]);
+                if (projectNodes.Count == 1)
+                    await OnDeleteProjectRequested(projectNodes[0]);
                 else
-                    await OnDeleteRequested(deletableNodes[0]);
+                    await OnDeleteProjectsRequested(projectNodes);
             }
-            else
+
+            // Handle file/directory deletions
+            if (deletableNodes.Count > 0)
             {
-                if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-                    DeleteNodesWithoutConfirmation(deletableNodes);
+                if (deletableNodes.Count == 1)
+                {
+                    if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                        DeleteNodeWithoutConfirmation(deletableNodes[0]);
+                    else
+                        await OnDeleteRequested(deletableNodes[0]);
+                }
                 else
-                    await OnDeleteMultipleRequested(deletableNodes);
+                {
+                    if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                        DeleteNodesWithoutConfirmation(deletableNodes);
+                    else
+                        await OnDeleteMultipleRequested(deletableNodes);
+                }
             }
 
             e.Handled = true;

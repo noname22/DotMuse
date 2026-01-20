@@ -199,14 +199,14 @@ public partial class MainWindowViewModel : ViewModelBase
         if (viewModel is null) return;
 
         await _documentService.SaveDocumentAsync(filePath, viewModel.Document.Text);
+        viewModel.IsDirty = false;
         StatusText = $"Saved {_documentService.ActiveDocument.Name}";
     }
 
     [RelayCommand]
     private async Task SaveAllAsync()
     {
-        await _documentService.SaveAllDocumentsAsync(filePath =>
-            _dockFactory.GetDocumentViewModel(filePath)?.Document.Text);
+        await SaveAllDirtyDocumentsAsync();
         StatusText = "All files saved";
     }
 
@@ -219,6 +219,7 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
+        await SaveAllDirtyDocumentsAsync();
         await _buildService.BuildSolutionAsync();
     }
 
@@ -231,7 +232,22 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
+        await SaveAllDirtyDocumentsAsync();
         await _buildService.RebuildSolutionAsync();
+    }
+
+    private async Task SaveAllDirtyDocumentsAsync()
+    {
+        var dirtyDocuments = _dockFactory.GetAllDocumentViewModels().Where(d => d.IsDirty).ToList();
+
+        await _documentService.SaveAllDocumentsAsync(
+            filePath => _dockFactory.GetDocumentViewModel(filePath)?.Document.Text,
+            filePath => _dockFactory.GetDocumentViewModel(filePath)?.IsDirty ?? false);
+
+        foreach (var doc in dirtyDocuments)
+        {
+            doc.IsDirty = false;
+        }
     }
 
     [RelayCommand]

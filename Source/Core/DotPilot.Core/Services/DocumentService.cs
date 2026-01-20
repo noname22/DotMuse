@@ -58,16 +58,13 @@ public class DocumentService : IDocumentService
         if (document is null) return;
 
         await File.WriteAllTextAsync(filePath, content, cancellationToken);
-        document.IsDirty = false;
 
         DocumentSaved?.Invoke(this, new DocumentSavedEventArgs(filePath));
     }
 
-    public async Task SaveAllDocumentsAsync(Func<string, string?> contentProvider, CancellationToken cancellationToken = default)
+    public async Task SaveAllDocumentsAsync(Func<string, string?> contentProvider, Func<string, bool> isDirtyProvider, CancellationToken cancellationToken = default)
     {
-        var dirtyDocuments = _openDocuments.Where(d => d.IsDirty).ToList();
-
-        foreach (var document in dirtyDocuments)
+        foreach (var document in _openDocuments.Where(d => isDirtyProvider(d.FilePath)))
         {
             var content = contentProvider(document.FilePath);
             if (content is not null)

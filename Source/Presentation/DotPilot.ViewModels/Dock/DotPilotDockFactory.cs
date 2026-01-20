@@ -175,6 +175,12 @@ public class DotPilotDockFactory : Factory
             .FirstOrDefault(d => d.FilePath == filePath);
     }
 
+    public IEnumerable<CodeEditorDocumentViewModel> GetAllDocumentViewModels()
+    {
+        return _documentDock?.VisibleDockables?
+            .OfType<CodeEditorDocumentViewModel>() ?? [];
+    }
+
     public void CloseDocument(string filePath)
     {
         if (_documentDock is null) return;

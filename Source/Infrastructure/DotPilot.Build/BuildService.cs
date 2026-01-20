@@ -19,6 +19,7 @@ public partial class BuildService : IBuildService
     public event EventHandler<BuildStartedEventArgs>? BuildStarted;
     public event EventHandler<BuildCompletedEventArgs>? BuildCompleted;
     public event EventHandler<BuildOutputEventArgs>? BuildOutput;
+    public event EventHandler<DiagnosticReceivedEventArgs>? DiagnosticReceived;
 
     public BuildService(ISolutionService solutionService, ILogger<BuildService> logger)
     {
@@ -99,9 +100,9 @@ public partial class BuildService : IBuildService
             BuildOutput?.Invoke(this, new BuildOutputEventArgs(e.Data));
 
             var diagnostic = ParseDiagnostic(e.Data);
-            if (diagnostic is not null)
+            if (diagnostic is not null && diagnostics.Add(diagnostic))
             {
-                diagnostics.Add(diagnostic);
+                DiagnosticReceived?.Invoke(this, new DiagnosticReceivedEventArgs(diagnostic));
             }
         };
 
@@ -112,9 +113,9 @@ public partial class BuildService : IBuildService
             BuildOutput?.Invoke(this, new BuildOutputEventArgs(e.Data, isError: true));
 
             var diagnostic = ParseDiagnostic(e.Data);
-            if (diagnostic is not null)
+            if (diagnostic is not null && diagnostics.Add(diagnostic))
             {
-                diagnostics.Add(diagnostic);
+                DiagnosticReceived?.Invoke(this, new DiagnosticReceivedEventArgs(diagnostic));
             }
         };
 

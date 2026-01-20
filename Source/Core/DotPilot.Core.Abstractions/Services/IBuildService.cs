@@ -15,6 +15,7 @@ public interface IBuildService
     event EventHandler<BuildStartedEventArgs>? BuildStarted;
     event EventHandler<BuildCompletedEventArgs>? BuildCompleted;
     event EventHandler<BuildOutputEventArgs>? BuildOutput;
+    event EventHandler<DiagnosticReceivedEventArgs>? DiagnosticReceived;
 }
 
 public sealed class BuildStartedEventArgs(string targetPath) : EventArgs
@@ -31,4 +32,9 @@ public sealed class BuildOutputEventArgs(string message, bool isError = false) :
 {
     public string Message { get; } = message;
     public bool IsError { get; } = isError;
+}
+
+public sealed class DiagnosticReceivedEventArgs(DiagnosticInfo diagnostic) : EventArgs
+{
+    public DiagnosticInfo Diagnostic { get; } = diagnostic;
 }

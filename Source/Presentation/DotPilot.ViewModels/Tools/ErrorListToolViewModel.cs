@@ -42,7 +42,8 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
         _messenger = messenger;
 
         diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
-        buildService.BuildCompleted += OnBuildCompleted;
+        buildService.BuildStarted += OnBuildStarted;
+        buildService.DiagnosticReceived += OnDiagnosticReceived;
     }
 
     private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
@@ -50,9 +51,45 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
         Dispatcher.UIThread.Post(() => UpdateDiagnostics(e.Diagnostics));
     }
 
-    private void OnBuildCompleted(object? sender, BuildCompletedEventArgs e)
+    private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() => UpdateDiagnostics(e.Result.Diagnostics));
+        Dispatcher.UIThread.Post(() =>
+        {
+            Diagnostics.Clear();
+            ErrorCount = 0;
+            WarningCount = 0;
+            MessageCount = 0;
+        });
+    }
+
+    private void OnDiagnosticReceived(object? sender, DiagnosticReceivedEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() => AddDiagnostic(e.Diagnostic));
+    }
+
+    private void AddDiagnostic(DiagnosticInfo diagnostic)
+    {
+        var vm = new DiagnosticItemViewModel(diagnostic);
+        vm.IsVisible = diagnostic.Severity switch
+        {
+            DiagnosticSeverity.Error => ShowErrors,
+            DiagnosticSeverity.Warning => ShowWarnings,
+            _ => ShowMessages
+        };
+        Diagnostics.Add(vm);
+
+        switch (diagnostic.Severity)
+        {
+            case DiagnosticSeverity.Error:
+                ErrorCount++;
+                break;
+            case DiagnosticSeverity.Warning:
+                WarningCount++;
+                break;
+            default:
+                MessageCount++;
+                break;
+        }
     }
 
     private void UpdateDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)

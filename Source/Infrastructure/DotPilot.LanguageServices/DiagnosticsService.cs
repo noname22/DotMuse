@@ -19,6 +19,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
     private readonly object _lock = new();
     private readonly TimeSpan _debounceDelay = TimeSpan.FromMilliseconds(500);
     private bool _isBuildActive;
+    private long _nextSequenceNumber;
 
     public bool IsBuildActive
     {
@@ -83,10 +84,14 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 
     private void OnDiagnosticReceived(object? sender, DiagnosticReceivedEventArgs e)
     {
-        var buildDiagnostic = e.Diagnostic with { Source = DiagnosticSource.Build };
-
+        DiagnosticInfo buildDiagnostic;
         lock (_lock)
         {
+            buildDiagnostic = e.Diagnostic with
+            {
+                Source = DiagnosticSource.Build,
+                SequenceNumber = _nextSequenceNumber++
+            };
             _diagnostics.Add(buildDiagnostic);
         }
 
@@ -98,8 +103,6 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         lock (_lock)
         {
             _isBuildActive = false;
-            _diagnostics.Clear();
-            _diagnostics.AddRange(e.Result.Diagnostics.Select(d => d with { Source = DiagnosticSource.Build }));
         }
 
         DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics));
@@ -166,8 +169,11 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
                     d.Source == DiagnosticSource.LiveAnalysis &&
                     string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
 
-                // Add new live diagnostics
-                _diagnostics.AddRange(diagnostics);
+                // Add new live diagnostics with sequence numbers
+                foreach (var diagnostic in diagnostics)
+                {
+                    _diagnostics.Add(diagnostic with { SequenceNumber = _nextSequenceNumber++ });
+                }
             }
 
             DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics, filePath));
@@ -225,9 +231,13 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 
         lock (_lock)
         {
-            // Remove existing live diagnostics, add new ones
+            // Remove existing live diagnostics, add new ones with sequence numbers
             _diagnostics.RemoveAll(d => d.Source == DiagnosticSource.LiveAnalysis);
-            _diagnostics.AddRange(allDiagnostics);
+            for (var i = 0; i < allDiagnostics.Count; i++)
+            {
+                allDiagnostics[i] = allDiagnostics[i] with { SequenceNumber = _nextSequenceNumber++ };
+                _diagnostics.Add(allDiagnostics[i]);
+            }
         }
 
         DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(allDiagnostics));

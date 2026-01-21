@@ -12,7 +12,8 @@ public sealed record DiagnosticInfo(
     string? ProjectName = null,
     string? OriginalLine = null,
     DiagnosticSource Source = DiagnosticSource.LiveAnalysis,
-    bool Visible = true);
+    bool Visible = true,
+    long SequenceNumber = 0);
 
 public enum DiagnosticSource
 {

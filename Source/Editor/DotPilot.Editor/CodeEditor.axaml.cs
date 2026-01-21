@@ -1,7 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Material.Icons;
+using Material.Icons.Avalonia;
 using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
@@ -104,6 +108,8 @@ public partial class CodeEditor : UserControl
 
         _squiggleRenderer = new DiagnosticSquiggleRenderer(_editor.TextArea.TextView);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_squiggleRenderer);
+
+        _editor.TextArea.TextView.PointerMoved += OnTextViewPointerMoved;
 
         // Apply the bound document if it was set before the editor was loaded
         if (Document is not null)
@@ -325,6 +331,49 @@ public partial class CodeEditor : UserControl
     public void SetDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
     {
         _squiggleRenderer?.SetDiagnostics(diagnostics);
+    }
+
+    private void OnTextViewPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_editor is null || _squiggleRenderer is null) return;
+
+        var textView = _editor.TextArea.TextView;
+        var pos = textView.GetPosition(e.GetPosition(textView) + textView.ScrollOffset);
+        if (pos is null)
+        {
+            ToolTip.SetTip(textView, null);
+            return;
+        }
+
+        var diagnostic = _squiggleRenderer.GetDiagnosticAtPosition(pos.Value.Line, pos.Value.Column);
+        if (diagnostic is null)
+        {
+            ToolTip.SetTip(textView, null);
+            return;
+        }
+
+        var (icon, color) = diagnostic.Severity switch
+        {
+            DiagnosticSeverity.Error => (MaterialIconKind.AlertCircle, Color.Parse("#F14C4C")),
+            DiagnosticSeverity.Warning => (MaterialIconKind.Alert, Color.Parse("#CCA700")),
+            _ => (MaterialIconKind.Information, Color.Parse("#3794FF"))
+        };
+
+        ToolTip.SetTip(textView, new ToolTip
+        {
+            MaxWidth = double.MaxValue,
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 6,
+                Children =
+                {
+                    new MaterialIcon { Kind = icon, Width = 16, Height = 16, Foreground = new SolidColorBrush(color) },
+                    new TextBlock { Text = diagnostic.Id, Foreground = new SolidColorBrush(Color.Parse("#3794FF")) },
+                    new TextBlock { Text = diagnostic.Message }
+                }
+            }
+        });
     }
 }
 

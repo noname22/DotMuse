@@ -27,6 +27,22 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
         _textView.InvalidateLayer(Layer);
     }
 
+    public DiagnosticInfo? GetDiagnosticAtPosition(int line, int column)
+    {
+        foreach (var diagnostic in _diagnostics)
+        {
+            if (diagnostic.Severity == DiagnosticSeverity.Hidden) continue;
+
+            if (line < diagnostic.StartLine || line > diagnostic.EndLine) continue;
+
+            if (line == diagnostic.StartLine && column < diagnostic.StartColumn) continue;
+            if (line == diagnostic.EndLine && column > diagnostic.EndColumn) continue;
+
+            return diagnostic;
+        }
+        return null;
+    }
+
     public void Draw(TextView textView, DrawingContext drawingContext)
     {
         if (_diagnostics.Count == 0) return;

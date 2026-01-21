@@ -133,8 +133,8 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
 
     private static void DrawWavyLine(DrawingContext context, Rect rect, Color color)
     {
-        const double waveHeight = 2.0;
-        const double waveLength = 4.0;
+        const double waveHeight = 1.5;
+        const double waveLength = 6.0;
 
         var y = rect.Bottom - 1;
         var startX = rect.Left;

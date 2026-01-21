@@ -15,8 +15,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
     private readonly IBuildService _buildService;
     private readonly ILogger<DiagnosticsService> _logger;
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _pendingAnalysis = new();
-    private readonly List<DiagnosticInfo> _liveDiagnostics = [];
-    private readonly List<DiagnosticInfo> _buildDiagnostics = [];
+    private readonly List<DiagnosticInfo> _diagnostics = [];
     private readonly object _lock = new();
     private readonly TimeSpan _debounceDelay = TimeSpan.FromMilliseconds(500);
     private bool _isBuildActive;
@@ -38,9 +37,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         {
             lock (_lock)
             {
-                return _isBuildActive || _buildDiagnostics.Count > 0
-                    ? [.. _buildDiagnostics]
-                    : [.. _liveDiagnostics];
+                return _diagnostics.Where(d => d.Visible).ToList();
             }
         }
     }
@@ -78,8 +75,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         lock (_lock)
         {
             _isBuildActive = true;
-            _buildDiagnostics.Clear();
-            _liveDiagnostics.Clear();
+            _diagnostics.Clear();
         }
 
         DiagnosticsCleared?.Invoke(this, new DiagnosticsClearedEventArgs());
@@ -91,7 +87,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 
         lock (_lock)
         {
-            _buildDiagnostics.Add(buildDiagnostic);
+            _diagnostics.Add(buildDiagnostic);
         }
 
         DiagnosticAdded?.Invoke(this, new DiagnosticAddedEventArgs(buildDiagnostic));
@@ -102,8 +98,8 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         lock (_lock)
         {
             _isBuildActive = false;
-            _buildDiagnostics.Clear();
-            _buildDiagnostics.AddRange(e.Result.Diagnostics.Select(d => d with { Source = DiagnosticSource.Build }));
+            _diagnostics.Clear();
+            _diagnostics.AddRange(e.Result.Diagnostics.Select(d => d with { Source = DiagnosticSource.Build }));
         }
 
         DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics));
@@ -143,9 +139,6 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
                 {
                     return;
                 }
-
-                _buildDiagnostics.RemoveAll(d =>
-                    string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
             }
 
             var diagnostics = await GetDiagnosticsAsync(filePath, cancellationToken);
@@ -157,9 +150,24 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
                     return;
                 }
 
-                _liveDiagnostics.RemoveAll(d =>
+                // Hide build diagnostics for this file (Roslyn now has fresher data)
+                for (var i = 0; i < _diagnostics.Count; i++)
+                {
+                    var d = _diagnostics[i];
+                    if (d.Source == DiagnosticSource.Build &&
+                        string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _diagnostics[i] = d with { Visible = false };
+                    }
+                }
+
+                // Remove old live diagnostics for this file
+                _diagnostics.RemoveAll(d =>
+                    d.Source == DiagnosticSource.LiveAnalysis &&
                     string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
-                _liveDiagnostics.AddRange(diagnostics);
+
+                // Add new live diagnostics
+                _diagnostics.AddRange(diagnostics);
             }
 
             DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics, filePath));
@@ -217,8 +225,9 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 
         lock (_lock)
         {
-            _liveDiagnostics.Clear();
-            _liveDiagnostics.AddRange(allDiagnostics);
+            // Remove existing live diagnostics, add new ones
+            _diagnostics.RemoveAll(d => d.Source == DiagnosticSource.LiveAnalysis);
+            _diagnostics.AddRange(allDiagnostics);
         }
 
         DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(allDiagnostics));
@@ -230,12 +239,8 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
     {
         lock (_lock)
         {
-            var source = _isBuildActive || _buildDiagnostics.Count > 0
-                ? _buildDiagnostics
-                : _liveDiagnostics;
-
-            return source
-                .Where(d => string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
+            return _diagnostics
+                .Where(d => d.Visible && string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
     }

@@ -68,6 +68,8 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
 
     private void AddDiagnostic(DiagnosticInfo diagnostic)
     {
+        if (!diagnostic.Visible) return;
+
         var vm = new DiagnosticItemViewModel(diagnostic);
         vm.IsVisible = diagnostic.Severity switch
         {
@@ -93,12 +95,14 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
 
     private void UpdateDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
     {
-        Diagnostics = new ObservableCollection<DiagnosticItemViewModel>(
-            diagnostics.Select(d => new DiagnosticItemViewModel(d)));
+        var visibleDiagnostics = diagnostics.Where(d => d.Visible).ToList();
 
-        ErrorCount = diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error);
-        WarningCount = diagnostics.Count(d => d.Severity == DiagnosticSeverity.Warning);
-        MessageCount = diagnostics.Count(d => d.Severity is DiagnosticSeverity.Info or DiagnosticSeverity.Hidden);
+        Diagnostics = new ObservableCollection<DiagnosticItemViewModel>(
+            visibleDiagnostics.Select(d => new DiagnosticItemViewModel(d)));
+
+        ErrorCount = visibleDiagnostics.Count(d => d.Severity == DiagnosticSeverity.Error);
+        WarningCount = visibleDiagnostics.Count(d => d.Severity == DiagnosticSeverity.Warning);
+        MessageCount = visibleDiagnostics.Count(d => d.Severity is DiagnosticSeverity.Info or DiagnosticSeverity.Hidden);
 
         ApplyFilter();
     }

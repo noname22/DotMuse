@@ -11,7 +11,8 @@ public sealed record DiagnosticInfo(
     int EndColumn,
     string? ProjectName = null,
     string? OriginalLine = null,
-    DiagnosticSource Source = DiagnosticSource.LiveAnalysis);
+    DiagnosticSource Source = DiagnosticSource.LiveAnalysis,
+    bool Visible = true);
 
 public enum DiagnosticSource
 {

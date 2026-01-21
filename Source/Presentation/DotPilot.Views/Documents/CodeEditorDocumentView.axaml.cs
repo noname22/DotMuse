@@ -58,6 +58,12 @@ public partial class CodeEditorDocumentView : UserControl
             _diagnosticsService.DiagnosticAdded += OnDiagnosticAdded;
             _diagnosticsService.DiagnosticsCleared += OnDiagnosticsCleared;
             UpdateDiagnostics();
+
+            // Trigger fresh Roslyn analysis for this document
+            if (_editorFilePath is not null)
+            {
+                _diagnosticsService.InvalidateDocument(_editorFilePath);
+            }
         }
     }
 

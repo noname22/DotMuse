@@ -69,14 +69,12 @@ public sealed class SolutionService : ISolutionService
         return _currentSolution;
     }
 
-    public Task CloseSolutionAsync(CancellationToken cancellationToken = default)
+    public async Task CloseSolutionAsync(CancellationToken cancellationToken = default)
     {
-        _workspaceManager.CloseSolution();
+        await _workspaceManager.CloseSolutionAsync(cancellationToken).ConfigureAwait(false);
         _currentSolution = null;
 
         SolutionClosed?.Invoke(this, EventArgs.Empty);
-
-        return Task.CompletedTask;
     }
 
     public Task<ProjectInfo?> GetProjectAsync(Guid projectId, CancellationToken cancellationToken = default)

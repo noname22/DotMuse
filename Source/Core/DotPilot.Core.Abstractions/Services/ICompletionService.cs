@@ -12,10 +12,11 @@ public interface ICompletionService
         char? triggerCharacter = null,
         CancellationToken cancellationToken = default);
 
-    Task<string?> GetSignatureHelpAsync(
+    Task<SignatureHelpInfo?> GetSignatureHelpAsync(
         string filePath,
         int line,
         int column,
+        string documentText,
         CancellationToken cancellationToken = default);
 
     Task<string?> GetHoverInfoAsync(

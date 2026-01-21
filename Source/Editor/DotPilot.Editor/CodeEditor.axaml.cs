@@ -1,18 +1,28 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using AvaloniaEdit;
+using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
+using AvaloniaEdit.Editing;
 using AvaloniaEdit.TextMate;
+using DotPilot.Core.Abstractions.Models;
 using TextMateSharp.Grammars;
 
 namespace DotPilot.Editor;
+
+public delegate Task<SignatureHelpInfo?> SignatureHelpProviderDelegate(
+    string filePath, int line, int column, string documentText, CancellationToken cancellationToken);
 
 public partial class CodeEditor : UserControl
 {
     private TextEditor? _editor;
     private TextMate.Installation? _textMateInstallation;
     private CurrentLineHighlighter? _currentLineHighlighter;
+    private DiagnosticSquiggleRenderer? _squiggleRenderer;
+    private OverloadInsightWindow? _signatureHelpWindow;
+    private CancellationTokenSource? _signatureHelpCts;
     private readonly RegistryOptions _registryOptions;
 
     public static readonly StyledProperty<TextDocument?> DocumentProperty =
@@ -60,6 +70,8 @@ public partial class CodeEditor : UserControl
         set => SetValue(IsModifiedProperty, value);
     }
 
+    public SignatureHelpProviderDelegate? SignatureHelpProvider { get; set; }
+
     public event EventHandler<CaretPositionChangedEventArgs>? CaretPositionChanged;
     public event EventHandler<BreakpointToggledEventArgs>? BreakpointToggled;
 
@@ -84,10 +96,14 @@ public partial class CodeEditor : UserControl
         _textMateInstallation = _editor.InstallTextMate(_registryOptions);
 
         _editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
+        _editor.TextArea.TextEntered += OnTextEntered;
         _editor.TextArea.LeftMargins.Insert(0, new BreakpointMargin(this));
 
         _currentLineHighlighter = new CurrentLineHighlighter(_editor.TextArea.TextView);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_currentLineHighlighter);
+
+        _squiggleRenderer = new DiagnosticSquiggleRenderer(_editor.TextArea.TextView);
+        _editor.TextArea.TextView.BackgroundRenderers.Add(_squiggleRenderer);
 
         // Apply the bound document if it was set before the editor was loaded
         if (Document is not null)
@@ -175,6 +191,87 @@ public partial class CodeEditor : UserControl
         CaretPositionChanged?.Invoke(this, new CaretPositionChangedEventArgs(location.Line, location.Column));
     }
 
+    private void OnTextEntered(object? sender, TextInputEventArgs e)
+    {
+        if (_editor is null || SignatureHelpProvider is null) return;
+
+        var text = e.Text;
+        if (string.IsNullOrEmpty(text)) return;
+
+        switch (text[0])
+        {
+            case '(':
+            case ',':
+                // Capture UI values on UI thread before offloading
+                var filePath = FilePath;
+                var location = _editor.Document.GetLocation(_editor.CaretOffset);
+                var documentText = _editor.Document.Text;
+                var provider = SignatureHelpProvider;
+                _ = Task.Run(() => ShowSignatureHelpAsync(filePath, location.Line, location.Column, documentText, provider));
+                break;
+            case ')':
+                CloseSignatureHelp();
+                break;
+        }
+    }
+
+    private async Task ShowSignatureHelpAsync(
+        string filePath,
+        int line,
+        int column,
+        string documentText,
+        SignatureHelpProviderDelegate provider)
+    {
+        _signatureHelpCts?.Cancel();
+        _signatureHelpCts = new CancellationTokenSource();
+        var token = _signatureHelpCts.Token;
+
+        try
+        {
+            var signatureHelp = await provider(
+                filePath,
+                line,
+                column,
+                documentText,
+                token).ConfigureAwait(false);
+
+            if (signatureHelp is null || signatureHelp.Signatures.Count == 0)
+            {
+                await Dispatcher.UIThread.InvokeAsync(CloseSignatureHelp);
+                return;
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (_editor is null) return;
+
+                if (_signatureHelpWindow is not null)
+                {
+                    _signatureHelpWindow.Provider = new SignatureHelpOverloadProvider(signatureHelp);
+                }
+                else
+                {
+                    _signatureHelpWindow = new OverloadInsightWindow(_editor.TextArea)
+                    {
+                        Provider = new SignatureHelpOverloadProvider(signatureHelp)
+                    };
+                    _signatureHelpWindow.Closed += (_, _) => _signatureHelpWindow = null;
+                    _signatureHelpWindow.Show();
+                }
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void CloseSignatureHelp()
+    {
+        _signatureHelpCts?.Cancel();
+        _signatureHelpWindow?.Close();
+        _signatureHelpWindow = null;
+    }
+
     public void GoToLine(int line, int column = 1)
     {
         if (_editor is null) return;
@@ -223,6 +320,11 @@ public partial class CodeEditor : UserControl
     public void SetCurrentExecutionLine(int? line)
     {
         _currentLineHighlighter?.SetCurrentLine(line);
+    }
+
+    public void SetDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
+    {
+        _squiggleRenderer?.SetDiagnostics(diagnostics);
     }
 }
 

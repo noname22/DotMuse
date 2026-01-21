@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Editor;
 using DotPilot.ViewModels;
@@ -11,7 +12,12 @@ namespace DotPilot.Views.Documents;
 public partial class CodeEditorDocumentView : UserControl
 {
     private IDebugService? _debugService;
+    private IDiagnosticsService? _diagnosticsService;
+    private IBuildService? _buildService;
     private CodeEditor? _editor;
+    private string? _editorFilePath;
+    private readonly List<DiagnosticInfo> _buildDiagnostics = [];
+    private bool _isBuildActive;
 
     public CodeEditorDocumentView()
     {
@@ -25,8 +31,15 @@ public partial class CodeEditorDocumentView : UserControl
         _editor = this.FindControl<CodeEditor>("Editor");
         if (_editor is { } editor)
         {
+            _editorFilePath = editor.FilePath;
             editor.BreakpointToggled += OnBreakpointToggled;
             SyncBreakpointsToMargin(editor);
+
+            var completionService = ServiceLocator.Services?.GetService<ICompletionService>();
+            if (completionService is not null)
+            {
+                editor.SignatureHelpProvider = completionService.GetSignatureHelpAsync;
+            }
         }
 
         _debugService = ServiceLocator.Services?.GetService<IDebugService>();
@@ -39,6 +52,21 @@ public partial class CodeEditorDocumentView : UserControl
             {
                 _ = UpdateExecutionLineAsync();
             }
+        }
+
+        _diagnosticsService = ServiceLocator.Services?.GetService<IDiagnosticsService>();
+        if (_diagnosticsService is not null)
+        {
+            _diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
+            UpdateDiagnostics();
+        }
+
+        _buildService = ServiceLocator.Services?.GetService<IBuildService>();
+        if (_buildService is not null)
+        {
+            _buildService.BuildStarted += OnBuildStarted;
+            _buildService.DiagnosticReceived += OnBuildDiagnosticReceived;
+            _buildService.BuildCompleted += OnBuildCompleted;
         }
     }
 
@@ -53,6 +81,18 @@ public partial class CodeEditorDocumentView : UserControl
         {
             _debugService.Stopped -= OnDebugStopped;
             _debugService.StateChanged -= OnDebugStateChanged;
+        }
+
+        if (_diagnosticsService is not null)
+        {
+            _diagnosticsService.DiagnosticsChanged -= OnDiagnosticsChanged;
+        }
+
+        if (_buildService is not null)
+        {
+            _buildService.BuildStarted -= OnBuildStarted;
+            _buildService.DiagnosticReceived -= OnBuildDiagnosticReceived;
+            _buildService.BuildCompleted -= OnBuildCompleted;
         }
     }
 
@@ -118,5 +158,55 @@ public partial class CodeEditorDocumentView : UserControl
         {
             Dispatcher.UIThread.Post(() => _editor?.SetCurrentExecutionLine(null));
         }
+    }
+
+    private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
+    {
+        _isBuildActive = true;
+        _buildDiagnostics.Clear();
+        Dispatcher.UIThread.Post(() => _editor?.SetDiagnostics([]));
+    }
+
+    private void OnBuildDiagnosticReceived(object? sender, DiagnosticReceivedEventArgs e)
+    {
+        var cachedPath = _editorFilePath;
+        if (cachedPath is null) return;
+
+        if (string.Equals(e.Diagnostic.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            _buildDiagnostics.Add(e.Diagnostic);
+            Dispatcher.UIThread.Post(() => _editor?.SetDiagnostics(_buildDiagnostics.ToList()));
+        }
+    }
+
+    private void OnBuildCompleted(object? sender, BuildCompletedEventArgs e)
+    {
+        _isBuildActive = false;
+    }
+
+    private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
+    {
+        var cachedPath = _editorFilePath;
+        if (cachedPath is null) return;
+
+        if (_isBuildActive) return;
+
+        if (e.FilePath is null || string.Equals(e.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            Dispatcher.UIThread.Post(UpdateDiagnostics);
+        }
+    }
+
+    private void UpdateDiagnostics()
+    {
+        if (_editor is null || _diagnosticsService is null || _editorFilePath is null) return;
+
+        _buildDiagnostics.Clear();
+
+        var diagnostics = _diagnosticsService.CurrentDiagnostics
+            .Where(d => string.Equals(d.FilePath, _editorFilePath, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        _editor.SetDiagnostics(diagnostics);
     }
 }

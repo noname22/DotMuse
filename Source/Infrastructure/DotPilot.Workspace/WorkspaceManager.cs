@@ -9,7 +9,7 @@ public sealed class WorkspaceManager : IDisposable
     private readonly ILogger<WorkspaceManager> _logger;
     private MSBuildWorkspace? _workspace;
     private Solution? _solution;
-    private readonly object _lock = new();
+    private readonly SemaphoreSlim _workspaceLock = new(1, 1);
 
     public MSBuildWorkspace? Workspace => _workspace;
     public Solution? CurrentSolution => _solution;
@@ -24,16 +24,21 @@ public sealed class WorkspaceManager : IDisposable
 
     public async Task<Solution> OpenSolutionAsync(string solutionPath, CancellationToken cancellationToken = default)
     {
-        lock (_lock)
+        await _workspaceLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
             _workspace?.Dispose();
             _workspace = MSBuildWorkspace.Create();
             _workspace.WorkspaceFailed += OnWorkspaceFailed;
         }
+        finally
+        {
+            _workspaceLock.Release();
+        }
 
         _logger.LogInformation("Opening solution: {SolutionPath}", solutionPath);
 
-        _solution = await _workspace.OpenSolutionAsync(solutionPath, cancellationToken: cancellationToken);
+        _solution = await _workspace.OpenSolutionAsync(solutionPath, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         _logger.LogInformation("Solution opened with {ProjectCount} projects", _solution.ProjectIds.Count);
 
@@ -42,31 +47,48 @@ public sealed class WorkspaceManager : IDisposable
         return _solution;
     }
 
-    public void CloseSolution()
+    public async Task CloseSolutionAsync(CancellationToken cancellationToken = default)
     {
-        lock (_lock)
+        await _workspaceLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
             _solution = null;
             _workspace?.Dispose();
             _workspace = null;
         }
+        finally
+        {
+            _workspaceLock.Release();
+        }
 
         WorkspaceChanged?.Invoke(this, new WorkspaceChangedEventArgs(WorkspaceChangeKind.SolutionClosed));
     }
 
-    public void UpdateDocument(DocumentId documentId, string text)
+    public async Task UpdateDocumentAsync(DocumentId documentId, string text, CancellationToken cancellationToken = default)
     {
         if (_workspace is null || _solution is null) return;
 
-        var document = _solution.GetDocument(documentId);
-        if (document is null) return;
-
-        var newText = Microsoft.CodeAnalysis.Text.SourceText.From(text);
-        _solution = _solution.WithDocumentText(documentId, newText);
-
-        if (!_workspace.TryApplyChanges(_solution))
+        await _workspaceLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            _logger.LogWarning("Failed to apply document changes for {DocumentId}", documentId);
+            var document = _solution.GetDocument(documentId);
+            if (document is null) return;
+
+            var newText = Microsoft.CodeAnalysis.Text.SourceText.From(text);
+            _solution = _solution.WithDocumentText(documentId, newText);
+
+            var workspace = _workspace;
+            var solution = _solution;
+            var success = await Task.Run(() => workspace.TryApplyChanges(solution), cancellationToken).ConfigureAwait(false);
+
+            if (!success)
+            {
+                _logger.LogWarning("Failed to apply document changes for {DocumentId}", documentId);
+            }
+        }
+        finally
+        {
+            _workspaceLock.Release();
         }
 
         DocumentChanged?.Invoke(this, new DocumentChangedEventArgs(documentId));
@@ -109,6 +131,7 @@ public sealed class WorkspaceManager : IDisposable
     public void Dispose()
     {
         _workspace?.Dispose();
+        _workspaceLock.Dispose();
     }
 }
 

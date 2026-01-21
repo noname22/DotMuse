@@ -59,3 +59,7 @@ Source/
 
 - **Desktop:** `Source/Presentation/DotPilot.App.Desktop/Program.cs`
 - **DI Setup:** `DotPilot.App.Services.ServiceConfiguration`
+
+## Examples and Reference Code
+The ref/ directory contains code examples and reference code from other projects.
+If there is a need to eg. clone a repository to study its code, it can be cloned there.

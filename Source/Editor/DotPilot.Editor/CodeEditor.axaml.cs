@@ -25,6 +25,7 @@ public partial class CodeEditor : UserControl
     private TextMate.Installation? _textMateInstallation;
     private CurrentLineHighlighter? _currentLineHighlighter;
     private DiagnosticSquiggleRenderer? _squiggleRenderer;
+    private UnusedCodeDimmer? _unusedCodeDimmer;
     private OverloadInsightWindow? _signatureHelpWindow;
     private CancellationTokenSource? _signatureHelpCts;
     private readonly RegistryOptions _registryOptions;
@@ -108,6 +109,9 @@ public partial class CodeEditor : UserControl
 
         _squiggleRenderer = new DiagnosticSquiggleRenderer(_editor.TextArea.TextView);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_squiggleRenderer);
+
+        _unusedCodeDimmer = new UnusedCodeDimmer();
+        _editor.TextArea.TextView.LineTransformers.Add(_unusedCodeDimmer);
 
         _editor.TextArea.TextView.PointerMoved += OnTextViewPointerMoved;
 
@@ -331,6 +335,8 @@ public partial class CodeEditor : UserControl
     public void SetDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
     {
         _squiggleRenderer?.SetDiagnostics(diagnostics);
+        _unusedCodeDimmer?.SetDiagnostics(diagnostics);
+        _editor?.TextArea.TextView.Redraw();
     }
 
     private void OnTextViewPointerMoved(object? sender, PointerEventArgs e)

@@ -77,7 +77,23 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
             DiagnosticSeverity.Warning => ShowWarnings,
             _ => ShowMessages
         };
-        Diagnostics.Add(vm);
+
+        // Find correct insertion index to maintain sort order (severity desc, then sequence asc)
+        var insertIndex = 0;
+        for (var i = 0; i < Diagnostics.Count; i++)
+        {
+            var existing = Diagnostics[i];
+            if (existing.Severity > vm.Severity ||
+                (existing.Severity == vm.Severity && existing.SequenceNumber <= vm.SequenceNumber))
+            {
+                insertIndex = i + 1;
+            }
+            else
+            {
+                break;
+            }
+        }
+        Diagnostics.Insert(insertIndex, vm);
 
         switch (diagnostic.Severity)
         {
@@ -97,8 +113,12 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
     {
         var visibleDiagnostics = diagnostics.Where(d => d.Visible).ToList();
 
+        var sorted = visibleDiagnostics
+            .OrderByDescending(d => d.Severity)
+            .ThenBy(d => d.SequenceNumber);
+
         Diagnostics = new ObservableCollection<DiagnosticItemViewModel>(
-            visibleDiagnostics.Select(d => new DiagnosticItemViewModel(d)));
+            sorted.Select(d => new DiagnosticItemViewModel(d)));
 
         ErrorCount = visibleDiagnostics.Count(d => d.Severity == DiagnosticSeverity.Error);
         WarningCount = visibleDiagnostics.Count(d => d.Severity == DiagnosticSeverity.Warning);
@@ -153,6 +173,7 @@ public partial class DiagnosticItemViewModel : ObservableObject
     public int EndColumn { get; }
     public string? ProjectName { get; }
     public string OriginalLine { get; }
+    public long SequenceNumber { get; }
 
     public string SeverityColor => Severity switch
     {
@@ -184,5 +205,6 @@ public partial class DiagnosticItemViewModel : ObservableObject
         EndColumn = diagnostic.EndColumn;
         ProjectName = diagnostic.ProjectName;
         OriginalLine = diagnostic.OriginalLine ?? $"{FilePath}({StartLine},{StartColumn}): {Severity.ToString().ToLowerInvariant()} {Id}: {Message}";
+        SequenceNumber = diagnostic.SequenceNumber;
     }
 }

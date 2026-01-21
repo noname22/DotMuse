@@ -50,6 +50,11 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
         Dispatcher.UIThread.Post(() => UpdateDiagnostics(e.Diagnostics));
     }
 
+    private void OnDiagnosticAdded(object? sender, DiagnosticAddedEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() => AddDiagnostic(e.Diagnostic));
+    }
+
     private void OnDiagnosticsCleared(object? sender, DiagnosticsClearedEventArgs e)
     {
         Dispatcher.UIThread.Post(() =>
@@ -59,11 +64,6 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
             WarningCount = 0;
             MessageCount = 0;
         });
-    }
-
-    private void OnDiagnosticAdded(object? sender, DiagnosticAddedEventArgs e)
-    {
-        Dispatcher.UIThread.Post(() => AddDiagnostic(e.Diagnostic));
     }
 
     private void AddDiagnostic(DiagnosticInfo diagnostic)

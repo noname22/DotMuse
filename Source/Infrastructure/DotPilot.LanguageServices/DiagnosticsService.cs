@@ -102,6 +102,8 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         lock (_lock)
         {
             _isBuildActive = false;
+            _buildDiagnostics.Clear();
+            _buildDiagnostics.AddRange(e.Result.Diagnostics.Select(d => d with { Source = DiagnosticSource.Build }));
         }
 
         DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics));
@@ -238,7 +240,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         }
     }
 
-    private static DiagnosticInfo MapDiagnostic(Diagnostic diagnostic)
+    private DiagnosticInfo MapDiagnostic(Diagnostic diagnostic)
     {
         var location = diagnostic.Location;
         var lineSpan = location.GetLineSpan();

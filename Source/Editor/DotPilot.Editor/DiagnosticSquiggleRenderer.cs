@@ -96,7 +96,7 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
             endCol = docLine.Length + 1;
         }
 
-        // Handle zero-width diagnostics (common from MSBuild) by extending to at least one character
+        // Handle zero-width diagnostics by extending to at least one character
         if (endCol <= startCol)
         {
             endCol = Math.Min(startCol + 1, docLine.Length + 1);

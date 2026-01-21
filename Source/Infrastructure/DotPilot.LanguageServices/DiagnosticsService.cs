@@ -12,11 +12,25 @@ namespace DotPilot.LanguageServices;
 public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 {
     private readonly WorkspaceManager _workspaceManager;
+    private readonly IBuildService _buildService;
     private readonly ILogger<DiagnosticsService> _logger;
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _pendingAnalysis = new();
-    private readonly List<DiagnosticInfo> _currentDiagnostics = [];
+    private readonly List<DiagnosticInfo> _liveDiagnostics = [];
+    private readonly List<DiagnosticInfo> _buildDiagnostics = [];
     private readonly object _lock = new();
     private readonly TimeSpan _debounceDelay = TimeSpan.FromMilliseconds(500);
+    private bool _isBuildActive;
+
+    public bool IsBuildActive
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _isBuildActive;
+            }
+        }
+    }
 
     public IReadOnlyList<DiagnosticInfo> CurrentDiagnostics
     {
@@ -24,19 +38,30 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         {
             lock (_lock)
             {
-                return [.. _currentDiagnostics];
+                return _isBuildActive || _buildDiagnostics.Count > 0
+                    ? [.. _buildDiagnostics]
+                    : [.. _liveDiagnostics];
             }
         }
     }
 
     public event EventHandler<DiagnosticsChangedEventArgs>? DiagnosticsChanged;
+    public event EventHandler<DiagnosticAddedEventArgs>? DiagnosticAdded;
+    public event EventHandler<DiagnosticsClearedEventArgs>? DiagnosticsCleared;
 
-    public DiagnosticsService(WorkspaceManager workspaceManager, ILogger<DiagnosticsService> logger)
+    public DiagnosticsService(
+        WorkspaceManager workspaceManager,
+        IBuildService buildService,
+        ILogger<DiagnosticsService> logger)
     {
         _workspaceManager = workspaceManager;
+        _buildService = buildService;
         _logger = logger;
 
         _workspaceManager.DocumentChanged += OnDocumentChanged;
+        _buildService.BuildStarted += OnBuildStarted;
+        _buildService.DiagnosticReceived += OnDiagnosticReceived;
+        _buildService.BuildCompleted += OnBuildCompleted;
     }
 
     private void OnDocumentChanged(object? sender, Workspace.DocumentChangedEventArgs e)
@@ -48,8 +73,50 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         }
     }
 
+    private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
+    {
+        lock (_lock)
+        {
+            _isBuildActive = true;
+            _buildDiagnostics.Clear();
+            _liveDiagnostics.Clear();
+        }
+
+        DiagnosticsCleared?.Invoke(this, new DiagnosticsClearedEventArgs());
+    }
+
+    private void OnDiagnosticReceived(object? sender, DiagnosticReceivedEventArgs e)
+    {
+        var buildDiagnostic = e.Diagnostic with { Source = DiagnosticSource.Build };
+
+        lock (_lock)
+        {
+            _buildDiagnostics.Add(buildDiagnostic);
+        }
+
+        DiagnosticAdded?.Invoke(this, new DiagnosticAddedEventArgs(buildDiagnostic));
+    }
+
+    private void OnBuildCompleted(object? sender, BuildCompletedEventArgs e)
+    {
+        lock (_lock)
+        {
+            _isBuildActive = false;
+        }
+
+        DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics));
+    }
+
     public void InvalidateDocument(string filePath)
     {
+        lock (_lock)
+        {
+            if (_isBuildActive)
+            {
+                return;
+            }
+        }
+
         if (_pendingAnalysis.TryRemove(filePath, out var existingCts))
         {
             existingCts.Cancel();
@@ -67,12 +134,30 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         try
         {
             await Task.Delay(_debounceDelay, cancellationToken);
+
+            lock (_lock)
+            {
+                if (_isBuildActive)
+                {
+                    return;
+                }
+
+                _buildDiagnostics.RemoveAll(d =>
+                    string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+            }
+
             var diagnostics = await GetDiagnosticsAsync(filePath, cancellationToken);
 
             lock (_lock)
             {
-                _currentDiagnostics.RemoveAll(d => d.FilePath == filePath);
-                _currentDiagnostics.AddRange(diagnostics);
+                if (_isBuildActive)
+                {
+                    return;
+                }
+
+                _liveDiagnostics.RemoveAll(d =>
+                    string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+                _liveDiagnostics.AddRange(diagnostics);
             }
 
             DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics, filePath));
@@ -130,13 +215,27 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 
         lock (_lock)
         {
-            _currentDiagnostics.Clear();
-            _currentDiagnostics.AddRange(allDiagnostics);
+            _liveDiagnostics.Clear();
+            _liveDiagnostics.AddRange(allDiagnostics);
         }
 
         DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(allDiagnostics));
 
         return allDiagnostics;
+    }
+
+    public IReadOnlyList<DiagnosticInfo> GetDiagnosticsForFile(string filePath)
+    {
+        lock (_lock)
+        {
+            var source = _isBuildActive || _buildDiagnostics.Count > 0
+                ? _buildDiagnostics
+                : _liveDiagnostics;
+
+            return source
+                .Where(d => string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
     }
 
     private static DiagnosticInfo MapDiagnostic(Diagnostic diagnostic)
@@ -161,7 +260,8 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
             endLine,
             endColumn,
             null,
-            originalLine);
+            originalLine,
+            DiagnosticSource.LiveAnalysis);
     }
 
     private static ModelDiagnosticSeverity MapSeverity(RoslynDiagnosticSeverity severity)
@@ -177,6 +277,11 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 
     public void Dispose()
     {
+        _workspaceManager.DocumentChanged -= OnDocumentChanged;
+        _buildService.BuildStarted -= OnBuildStarted;
+        _buildService.DiagnosticReceived -= OnDiagnosticReceived;
+        _buildService.BuildCompleted -= OnBuildCompleted;
+
         foreach (var cts in _pendingAnalysis.Values)
         {
             cts.Cancel();

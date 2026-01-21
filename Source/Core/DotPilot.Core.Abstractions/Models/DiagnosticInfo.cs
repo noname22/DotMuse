@@ -10,7 +10,14 @@ public sealed record DiagnosticInfo(
     int EndLine,
     int EndColumn,
     string? ProjectName = null,
-    string? OriginalLine = null);
+    string? OriginalLine = null,
+    DiagnosticSource Source = DiagnosticSource.LiveAnalysis);
+
+public enum DiagnosticSource
+{
+    LiveAnalysis,
+    Build
+}
 
 public enum DiagnosticSeverity
 {

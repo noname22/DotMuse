@@ -36,14 +36,13 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
 
     public ErrorListToolViewModel(
         IDiagnosticsService diagnosticsService,
-        IBuildService buildService,
         IMessenger messenger)
     {
         _messenger = messenger;
 
         diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
-        buildService.BuildStarted += OnBuildStarted;
-        buildService.DiagnosticReceived += OnDiagnosticReceived;
+        diagnosticsService.DiagnosticAdded += OnDiagnosticAdded;
+        diagnosticsService.DiagnosticsCleared += OnDiagnosticsCleared;
     }
 
     private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
@@ -51,7 +50,7 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
         Dispatcher.UIThread.Post(() => UpdateDiagnostics(e.Diagnostics));
     }
 
-    private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
+    private void OnDiagnosticsCleared(object? sender, DiagnosticsClearedEventArgs e)
     {
         Dispatcher.UIThread.Post(() =>
         {
@@ -62,7 +61,7 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
         });
     }
 
-    private void OnDiagnosticReceived(object? sender, DiagnosticReceivedEventArgs e)
+    private void OnDiagnosticAdded(object? sender, DiagnosticAddedEventArgs e)
     {
         Dispatcher.UIThread.Post(() => AddDiagnostic(e.Diagnostic));
     }

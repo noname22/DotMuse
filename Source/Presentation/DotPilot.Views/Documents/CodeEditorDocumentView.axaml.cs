@@ -13,11 +13,8 @@ public partial class CodeEditorDocumentView : UserControl
 {
     private IDebugService? _debugService;
     private IDiagnosticsService? _diagnosticsService;
-    private IBuildService? _buildService;
     private CodeEditor? _editor;
     private string? _editorFilePath;
-    private readonly List<DiagnosticInfo> _buildDiagnostics = [];
-    private bool _isBuildActive;
 
     public CodeEditorDocumentView()
     {
@@ -58,15 +55,9 @@ public partial class CodeEditorDocumentView : UserControl
         if (_diagnosticsService is not null)
         {
             _diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
+            _diagnosticsService.DiagnosticAdded += OnDiagnosticAdded;
+            _diagnosticsService.DiagnosticsCleared += OnDiagnosticsCleared;
             UpdateDiagnostics();
-        }
-
-        _buildService = ServiceLocator.Services?.GetService<IBuildService>();
-        if (_buildService is not null)
-        {
-            _buildService.BuildStarted += OnBuildStarted;
-            _buildService.DiagnosticReceived += OnBuildDiagnosticReceived;
-            _buildService.BuildCompleted += OnBuildCompleted;
         }
     }
 
@@ -86,13 +77,8 @@ public partial class CodeEditorDocumentView : UserControl
         if (_diagnosticsService is not null)
         {
             _diagnosticsService.DiagnosticsChanged -= OnDiagnosticsChanged;
-        }
-
-        if (_buildService is not null)
-        {
-            _buildService.BuildStarted -= OnBuildStarted;
-            _buildService.DiagnosticReceived -= OnBuildDiagnosticReceived;
-            _buildService.BuildCompleted -= OnBuildCompleted;
+            _diagnosticsService.DiagnosticAdded -= OnDiagnosticAdded;
+            _diagnosticsService.DiagnosticsCleared -= OnDiagnosticsCleared;
         }
     }
 
@@ -160,36 +146,32 @@ public partial class CodeEditorDocumentView : UserControl
         }
     }
 
-    private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
+    private void OnDiagnosticsCleared(object? sender, DiagnosticsClearedEventArgs e)
     {
-        _isBuildActive = true;
-        _buildDiagnostics.Clear();
-        Dispatcher.UIThread.Post(() => _editor?.SetDiagnostics([]));
+        var cachedPath = _editorFilePath;
+        if (cachedPath is null) return;
+
+        if (e.FilePath is null || string.Equals(e.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            Dispatcher.UIThread.Post(() => _editor?.SetDiagnostics([]));
+        }
     }
 
-    private void OnBuildDiagnosticReceived(object? sender, DiagnosticReceivedEventArgs e)
+    private void OnDiagnosticAdded(object? sender, DiagnosticAddedEventArgs e)
     {
         var cachedPath = _editorFilePath;
         if (cachedPath is null) return;
 
         if (string.Equals(e.Diagnostic.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
         {
-            _buildDiagnostics.Add(e.Diagnostic);
-            Dispatcher.UIThread.Post(() => _editor?.SetDiagnostics(_buildDiagnostics.ToList()));
+            Dispatcher.UIThread.Post(UpdateDiagnostics);
         }
-    }
-
-    private void OnBuildCompleted(object? sender, BuildCompletedEventArgs e)
-    {
-        _isBuildActive = false;
     }
 
     private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
     {
         var cachedPath = _editorFilePath;
         if (cachedPath is null) return;
-
-        if (_isBuildActive) return;
 
         if (e.FilePath is null || string.Equals(e.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
         {
@@ -201,12 +183,7 @@ public partial class CodeEditorDocumentView : UserControl
     {
         if (_editor is null || _diagnosticsService is null || _editorFilePath is null) return;
 
-        _buildDiagnostics.Clear();
-
-        var diagnostics = _diagnosticsService.CurrentDiagnostics
-            .Where(d => string.Equals(d.FilePath, _editorFilePath, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        _editor.SetDiagnostics(diagnostics);
+        var diagnostics = _diagnosticsService.GetDiagnosticsForFile(_editorFilePath);
+        _editor.SetDiagnostics(diagnostics.ToList());
     }
 }

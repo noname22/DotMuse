@@ -13,7 +13,6 @@ using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using DotPilot.Editor.Completion;
 using CompletionWindow = DotPilot.Editor.Completion.CompletionWindow;
-using AvaloniaEdit.Editing;
 using AvaloniaEdit.TextMate;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
@@ -42,8 +41,7 @@ public partial class CodeEditor : UserControl
     private CompletionWindow? _completionWindow;
     private bool _completionWindowVisible;
     private CancellationTokenSource? _completionCts;
-    private DispatcherTimer? _completionDebounceTimer;
-    private Action? _pendingCompletionAction;
+    private readonly CompletionScheduler _completionScheduler = new();
     private readonly RegistryOptions _registryOptions;
 
     public static readonly StyledProperty<TextDocument?> DocumentProperty =
@@ -549,37 +547,14 @@ public partial class CodeEditor : UserControl
         CompletionProviderDelegate provider,
         int debounceMs)
     {
-        _pendingCompletionAction = () => _ = Task.Run(() => ShowCompletionAsync(
-            filePath, line, column, documentText, triggerKind, triggerChar, provider));
-
-        if (_completionDebounceTimer is null)
-        {
-            _completionDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(debounceMs) };
-            _completionDebounceTimer.Tick += OnCompletionDebounceTimerTick;
-            _completionDebounceTimer.Start();
-        }
-        else
-        {
-            _completionDebounceTimer.Stop();
-            _completionDebounceTimer.Interval = TimeSpan.FromMilliseconds(debounceMs);
-            _completionDebounceTimer.Start();
-        }
-    }
-
-    private void OnCompletionDebounceTimerTick(object? sender, EventArgs e)
-    {
-        // Stop the timer (it's a one-shot debounce)
-        _completionDebounceTimer?.Stop();
-
-        var action = _pendingCompletionAction;
-        _pendingCompletionAction = null;
-        action?.Invoke();
+        _completionScheduler.Schedule(
+            () => _ = Task.Run(() => ShowCompletionAsync(filePath, line, column, documentText, triggerKind, triggerChar, provider)),
+            debounceMs);
     }
 
     private void CloseCompletion()
     {
-        _completionDebounceTimer?.Stop();
-        _pendingCompletionAction = null;
+        _completionScheduler.Cancel();
         _pendingCompletionRequestId = null;
         _completionCts?.Cancel();
         if (_completionWindowVisible)
@@ -604,7 +579,8 @@ public partial class CodeEditor : UserControl
         if (RoslynQueueService is null || _editor is null) return;
 
         _pendingCompletionTriggerKind = triggerKind;
-        _pendingCompletionAction = () =>
+
+        _completionScheduler.Schedule(() =>
         {
             if (_editor is null) return;
 
@@ -624,20 +600,7 @@ public partial class CodeEditor : UserControl
                 filePath, location.Line, location.Column, _editor.Document.Text,
                 triggerKind, triggerChar, filterText, startOffset);
             _pendingCompletionRequestId = RoslynQueueService.Request(request);
-        };
-
-        if (_completionDebounceTimer is null)
-        {
-            _completionDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(debounceMs) };
-            _completionDebounceTimer.Tick += OnCompletionDebounceTimerTick;
-            _completionDebounceTimer.Start();
-        }
-        else
-        {
-            _completionDebounceTimer.Stop();
-            _completionDebounceTimer.Interval = TimeSpan.FromMilliseconds(debounceMs);
-            _completionDebounceTimer.Start();
-        }
+        }, debounceMs);
     }
 
     private void OnCompletionReceived(object? sender, CompletionResult result)

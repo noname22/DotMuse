@@ -56,7 +56,6 @@ public static class ServiceConfiguration
 
         // Roslyn work queue services
         services.AddSingleton<RoslynWorkQueue>();
-        services.AddSingleton<RoslynResultDispatcher>();
         services.AddSingleton<IRoslynQueueService, RoslynQueueService>();
     }
 

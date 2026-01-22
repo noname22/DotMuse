@@ -1,52 +1,89 @@
-using DotPilot.Core.Abstractions.Services;
+using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
 
 namespace DotPilot.LanguageServices.Queue;
 
 public sealed class RoslynQueueService : IRoslynQueueService, IDisposable
 {
     private readonly RoslynWorkQueue _workQueue;
-    private readonly RoslynResultDispatcher _dispatcher;
+    private readonly Thread _dispatcherThread;
+    private readonly CancellationTokenSource _shutdownCts = new();
+    private readonly ILogger<RoslynQueueService> _logger;
 
-    public event EventHandler<CompletionResultEventArgs>? CompletionReceived;
-    public event EventHandler<SignatureHelpResultEventArgs>? SignatureHelpReceived;
-    public event EventHandler<HoverInfoResultEventArgs>? HoverInfoReceived;
-    public event EventHandler<DiagnosticsResultEventArgs>? DiagnosticsReceived;
-    public event EventHandler<GoToDefinitionResultEventArgs>? GoToDefinitionReceived;
-    public event EventHandler<FindReferencesResultEventArgs>? FindReferencesReceived;
-    public event EventHandler<FindImplementationsResultEventArgs>? FindImplementationsReceived;
+    public event EventHandler<CompletionResult>? CompletionReceived;
+    public event EventHandler<SignatureHelpResult>? SignatureHelpReceived;
+    public event EventHandler<HoverInfoResult>? HoverInfoReceived;
+    public event EventHandler<DiagnosticsResult>? DiagnosticsReceived;
+    public event EventHandler<GoToDefinitionResult>? GoToDefinitionReceived;
+    public event EventHandler<FindReferencesResult>? FindReferencesReceived;
+    public event EventHandler<FindImplementationsResult>? FindImplementationsReceived;
 
-    public RoslynQueueService(RoslynWorkQueue workQueue, RoslynResultDispatcher dispatcher)
+    public RoslynQueueService(RoslynWorkQueue workQueue, ILogger<RoslynQueueService> logger)
     {
         _workQueue = workQueue;
-        _dispatcher = dispatcher;
+        _logger = logger;
 
-        _dispatcher.CompletionReceived += (s, e) => CompletionReceived?.Invoke(this, e);
-        _dispatcher.SignatureHelpReceived += (s, e) => SignatureHelpReceived?.Invoke(this, e);
-        _dispatcher.HoverInfoReceived += (s, e) => HoverInfoReceived?.Invoke(this, e);
-        _dispatcher.DiagnosticsReceived += (s, e) => DiagnosticsReceived?.Invoke(this, e);
-        _dispatcher.GoToDefinitionReceived += (s, e) => GoToDefinitionReceived?.Invoke(this, e);
-        _dispatcher.FindReferencesReceived += (s, e) => FindReferencesReceived?.Invoke(this, e);
-        _dispatcher.FindImplementationsReceived += (s, e) => FindImplementationsReceived?.Invoke(this, e);
+        _dispatcherThread = new Thread(DispatcherLoop)
+        {
+            Name = "RoslynResultDispatcher",
+            IsBackground = true
+        };
+        _dispatcherThread.Start();
     }
 
-    public Guid RequestCompletion(
-        string filePath,
-        int line,
-        int column,
-        string documentText,
-        CompletionTriggerKind triggerKind,
-        char? triggerCharacter,
-        string filterText,
-        int startOffset)
+    private void DispatcherLoop()
     {
-        var request = new CompletionRequest(filePath, line, column, documentText, triggerKind, triggerCharacter, filterText, startOffset);
-        _workQueue.Enqueue(request);
-        return request.Id;
+        try
+        {
+            foreach (var result in _workQueue.CompletedResults.GetConsumingEnumerable(_shutdownCts.Token))
+            {
+                try
+                {
+                    switch (result)
+                    {
+                        case CompletionResult r:
+                            Dispatcher.UIThread.Post(() => CompletionReceived?.Invoke(this, r));
+                            break;
+
+                        case SignatureHelpResult r:
+                            Dispatcher.UIThread.Post(() => SignatureHelpReceived?.Invoke(this, r));
+                            break;
+
+                        case HoverInfoResult r:
+                            Dispatcher.UIThread.Post(() => HoverInfoReceived?.Invoke(this, r));
+                            break;
+
+                        case DiagnosticsResult r:
+                            Dispatcher.UIThread.Post(() => DiagnosticsReceived?.Invoke(this, r));
+                            break;
+
+                        case GoToDefinitionResult r:
+                            Dispatcher.UIThread.Post(() => GoToDefinitionReceived?.Invoke(this, r));
+                            break;
+
+                        case FindReferencesResult r:
+                            Dispatcher.UIThread.Post(() => FindReferencesReceived?.Invoke(this, r));
+                            break;
+
+                        case FindImplementationsResult r:
+                            Dispatcher.UIThread.Post(() => FindImplementationsReceived?.Invoke(this, r));
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error dispatching Roslyn result {ResultType}", result.GetType().Name);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutdown requested
+        }
     }
 
-    public Guid RequestCompletionFilter(Guid sessionId, string filterText)
+    public Guid Request(RoslynWorkRequest request)
     {
-        var request = new CompletionFilterRequest(sessionId, filterText);
         _workQueue.Enqueue(request);
         return request.Id;
     }
@@ -56,67 +93,16 @@ public sealed class RoslynQueueService : IRoslynQueueService, IDisposable
         _workQueue.InvalidateCompletionSession(sessionId);
     }
 
-    public Guid RequestSignatureHelp(
-        string filePath,
-        int line,
-        int column,
-        string documentText)
-    {
-        var request = new SignatureHelpRequest(filePath, line, column, documentText);
-        _workQueue.Enqueue(request);
-        return request.Id;
-    }
-
-    public Guid RequestHoverInfo(
-        string filePath,
-        int line,
-        int column)
-    {
-        var request = new HoverInfoRequest(filePath, line, column);
-        _workQueue.Enqueue(request);
-        return request.Id;
-    }
-
-    public Guid RequestDiagnostics(string filePath)
-    {
-        var request = new DiagnosticsRequest(filePath);
-        _workQueue.Enqueue(request);
-        return request.Id;
-    }
-
-    public Guid RequestGoToDefinition(
-        string filePath,
-        int line,
-        int column)
-    {
-        var request = new GoToDefinitionRequest(filePath, line, column);
-        _workQueue.Enqueue(request);
-        return request.Id;
-    }
-
-    public Guid RequestFindReferences(
-        string filePath,
-        int line,
-        int column)
-    {
-        var request = new FindReferencesRequest(filePath, line, column);
-        _workQueue.Enqueue(request);
-        return request.Id;
-    }
-
-    public Guid RequestFindImplementations(
-        string filePath,
-        int line,
-        int column)
-    {
-        var request = new FindImplementationsRequest(filePath, line, column);
-        _workQueue.Enqueue(request);
-        return request.Id;
-    }
-
     public void Dispose()
     {
-        _dispatcher.Dispose();
+        _shutdownCts.Cancel();
+
+        if (!_dispatcherThread.Join(TimeSpan.FromSeconds(5)))
+        {
+            _logger.LogWarning("RoslynQueueService dispatcher thread did not terminate in time");
+        }
+
+        _shutdownCts.Dispose();
         _workQueue.Dispose();
     }
 }

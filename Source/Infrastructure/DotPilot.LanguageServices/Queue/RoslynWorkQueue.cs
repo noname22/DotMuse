@@ -48,10 +48,7 @@ public sealed class RoslynWorkQueue : IDisposable
         _workerThread.Start();
     }
 
-    public void Enqueue(RoslynWorkRequest request)
-    {
-        _inputQueue.Add(request);
-    }
+    public void Enqueue(RoslynWorkRequest request) => _inputQueue.Add(request);
 
     private void WorkerLoop()
     {

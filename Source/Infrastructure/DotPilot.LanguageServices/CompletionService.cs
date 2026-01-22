@@ -71,13 +71,13 @@ public sealed class CompletionService : ICompletionService
         }
 
         var items = completions.ItemsList
-            .Select(item => new Core.Abstractions.Models.CompletionItem(
+            .Select((item, index) => new Core.Abstractions.Models.CompletionItem(
                 item.DisplayText,
                 item.DisplayText,
                 MapCompletionItemKind(item.Tags),
                 item.InlineDescription,
                 null,
-                item.SortText?.GetHashCode()))
+                index))
             .ToList();
 
         return new CompletionInfo(items, false);

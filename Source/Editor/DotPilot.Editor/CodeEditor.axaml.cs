@@ -197,6 +197,25 @@ public partial class CodeEditor : UserControl
             _squiggleRenderer.OnLinesChanged(line, delta);
         }
 
+        // Close completion if backspacing made the line empty/whitespace
+        if (_completionWindow is not null && _editor is not null && e.RemovalLength > 0)
+        {
+            var caretOffset = _editor.CaretOffset;
+            if (caretOffset <= _completionWindow.StartOffset)
+            {
+                CloseCompletion();
+            }
+            else
+            {
+                var lineStart = _editor.Document.GetLineByOffset(caretOffset).Offset;
+                var textBeforeCaret = _editor.Document.GetText(lineStart, caretOffset - lineStart);
+                if (string.IsNullOrWhiteSpace(textBeforeCaret))
+                {
+                    CloseCompletion();
+                }
+            }
+        }
+
         TextContentChanged?.Invoke(this, new TextContentChangedEventArgs(
             _editor?.Document.Text ?? string.Empty,
             e.Offset,
@@ -246,13 +265,21 @@ public partial class CodeEditor : UserControl
 
         var ch = text[0];
 
-        if (ch == '.' && CompletionProvider is not null)
+        if (CompletionProvider is not null)
         {
             var filePath = FilePath;
             var location = _editor.Document.GetLocation(_editor.CaretOffset);
             var documentText = _editor.Document.Text;
             var provider = CompletionProvider;
-            _ = Task.Run(() => ShowCompletionAsync(filePath, location.Line, location.Column, documentText, CompletionTriggerKind.TriggerCharacter, '.', provider));
+
+            if (ch == '.')
+            {
+                _ = Task.Run(() => ShowCompletionAsync(filePath, location.Line, location.Column, documentText, CompletionTriggerKind.TriggerCharacter, '.', provider));
+            }
+            else if ((char.IsLetter(ch) || ch == '_') && _completionWindow is null)
+            {
+                _ = Task.Run(() => ShowCompletionAsync(filePath, location.Line, location.Column, documentText, CompletionTriggerKind.Invoked, null, provider));
+            }
         }
 
         if (SignatureHelpProvider is not null)
@@ -370,12 +397,31 @@ public partial class CodeEditor : UserControl
                 }
 
                 _completionWindow = new CompletionWindow(_editor.TextArea);
+
+                var startOffset = _completionWindow.StartOffset;
+                if (triggerKind == CompletionTriggerKind.Invoked)
+                {
+                    var offset = _editor.CaretOffset;
+                    var document = _editor.Document;
+                    while (offset > 0 && IsIdentifierChar(document.GetCharAt(offset - 1)))
+                        offset--;
+                    startOffset = offset;
+                    _completionWindow.StartOffset = startOffset;
+                }
+
                 foreach (var item in completionInfo.Items)
                 {
                     _completionWindow.CompletionList.CompletionData.Add(new CompletionData(item));
                 }
                 _completionWindow.Closed += (_, _) => _completionWindow = null;
                 _completionWindow.Show();
+
+                // Trigger initial filtering with already-typed text
+                var typedText = _editor.Document.GetText(startOffset, _editor.CaretOffset - startOffset);
+                if (!string.IsNullOrEmpty(typedText))
+                {
+                    _completionWindow.CompletionList.SelectItem(typedText);
+                }
             });
         }
         catch (OperationCanceledException)
@@ -389,6 +435,8 @@ public partial class CodeEditor : UserControl
         _completionWindow?.Close();
         _completionWindow = null;
     }
+
+    private static bool IsIdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_';
 
     public void GoToLine(int line, int column = 1)
     {

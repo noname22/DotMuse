@@ -15,10 +15,10 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
     private readonly IBuildService _buildService;
     private readonly IDocumentService _documentService;
     private readonly ILogger<DiagnosticsService> _logger;
-    private readonly ConcurrentDictionary<string, CancellationTokenSource> _pendingAnalysis = new();
+    private readonly ConcurrentDictionary<string, Timer> _pendingAnalysisTimers = new();
     private readonly List<DiagnosticInfo> _diagnostics = [];
     private readonly object _lock = new();
-    private readonly TimeSpan _debounceDelay = TimeSpan.FromMilliseconds(500);
+    private const int DebounceDelayMs = 500;
     private bool _isBuildActive;
     private long _nextSequenceNumber;
 
@@ -126,24 +126,31 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
             }
         }
 
-        if (_pendingAnalysis.TryRemove(filePath, out var existingCts))
+        if (_pendingAnalysisTimers.TryGetValue(filePath, out var existingTimer))
         {
-            existingCts.Cancel();
-            existingCts.Dispose();
+            existingTimer.Change(DebounceDelayMs, Timeout.Infinite);
         }
-
-        var cts = new CancellationTokenSource();
-        _pendingAnalysis[filePath] = cts;
-
-        _ = AnalyzeWithDebounceAsync(filePath, cts.Token);
+        else
+        {
+            var timer = new Timer(OnAnalysisTimerElapsed, filePath, DebounceDelayMs, Timeout.Infinite);
+            _pendingAnalysisTimers[filePath] = timer;
+        }
     }
 
-    private async Task AnalyzeWithDebounceAsync(string filePath, CancellationToken cancellationToken)
+    private void OnAnalysisTimerElapsed(object? state)
+    {
+        if (state is not string filePath) return;
+
+        _pendingAnalysisTimers.TryRemove(filePath, out var timer);
+        timer?.Dispose();
+
+        _ = AnalyzeDocumentAsync(filePath);
+    }
+
+    private async Task AnalyzeDocumentAsync(string filePath)
     {
         try
         {
-            await Task.Delay(_debounceDelay, cancellationToken);
-
             lock (_lock)
             {
                 if (_isBuildActive)
@@ -152,7 +159,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
                 }
             }
 
-            var diagnostics = await GetDiagnosticsAsync(filePath, cancellationToken);
+            var diagnostics = await GetDiagnosticsAsync(filePath);
 
             lock (_lock)
             {
@@ -186,17 +193,9 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 
             DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics, filePath));
         }
-        catch (OperationCanceledException)
-        {
-            // Expected when document changes again before analysis completes
-        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error analyzing document: {FilePath}", filePath);
-        }
-        finally
-        {
-            _pendingAnalysis.TryRemove(filePath, out _);
         }
     }
 
@@ -307,11 +306,10 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         _buildService.DiagnosticReceived -= OnDiagnosticReceived;
         _buildService.BuildCompleted -= OnBuildCompleted;
 
-        foreach (var cts in _pendingAnalysis.Values)
+        foreach (var timer in _pendingAnalysisTimers.Values)
         {
-            cts.Cancel();
-            cts.Dispose();
+            timer.Dispose();
         }
-        _pendingAnalysis.Clear();
+        _pendingAnalysisTimers.Clear();
     }
 }

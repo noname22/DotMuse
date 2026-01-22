@@ -18,7 +18,9 @@ public partial class CodeEditorDocumentView : UserControl
     private WorkspaceManager? _workspaceManager;
     private CodeEditor? _editor;
     private string? _editorFilePath;
-    private CancellationTokenSource? _textChangeCts;
+    private Timer? _textChangeTimer;
+    private string? _pendingText;
+    private Microsoft.CodeAnalysis.DocumentId? _pendingDocumentId;
 
     public CodeEditorDocumentView()
     {
@@ -77,9 +79,8 @@ public partial class CodeEditorDocumentView : UserControl
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
-        _textChangeCts?.Cancel();
-        _textChangeCts?.Dispose();
-        _textChangeCts = null;
+        _textChangeTimer?.Dispose();
+        _textChangeTimer = null;
 
         if (_editor is { } editor)
         {
@@ -121,27 +122,26 @@ public partial class CodeEditorDocumentView : UserControl
         var documentId = _workspaceManager.GetDocumentId(_editorFilePath);
         if (documentId is null) return;
 
-        _textChangeCts?.Cancel();
-        _textChangeCts = new CancellationTokenSource();
-        var token = _textChangeCts.Token;
-        var text = e.Text;
+        _pendingText = e.Text;
+        _pendingDocumentId = documentId;
 
-        _ = UpdateDocumentWithDebounceAsync(documentId, text, token);
+        if (_textChangeTimer is null)
+        {
+            _textChangeTimer = new Timer(OnTextChangeTimerElapsed, null, 500, Timeout.Infinite);
+        }
+        else
+        {
+            _textChangeTimer.Change(500, Timeout.Infinite);
+        }
     }
 
-    private async Task UpdateDocumentWithDebounceAsync(
-        Microsoft.CodeAnalysis.DocumentId documentId,
-        string text,
-        CancellationToken cancellationToken)
+    private void OnTextChangeTimerElapsed(object? state)
     {
-        try
-        {
-            await Task.Delay(500, cancellationToken).ConfigureAwait(false);
-            await _workspaceManager!.UpdateDocumentAsync(documentId, text, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-        }
+        var text = _pendingText;
+        var documentId = _pendingDocumentId;
+        if (text is null || documentId is null || _workspaceManager is null) return;
+
+        _ = _workspaceManager.UpdateDocumentAsync(documentId, text);
     }
 
     private void SyncBreakpointsToMargin(CodeEditor editor)

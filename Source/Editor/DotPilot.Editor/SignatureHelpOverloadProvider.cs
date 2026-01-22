@@ -127,7 +127,10 @@ public sealed class SignatureHelpOverloadProvider : IOverloadProvider, INotifyPr
             var run = new Run(param);
 
             if (i == activeParameter)
+            {
                 run.FontWeight = FontWeight.Bold;
+                run.FontStyle = FontStyle.Italic;
+            }
 
             textBlock.Inlines.Add(run);
         }

@@ -5,6 +5,7 @@ using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Editor;
+using DotPilot.LanguageServices.Queue;
 using DotPilot.ViewModels;
 using DotPilot.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,11 +41,21 @@ public partial class CodeEditorDocumentView : UserControl
             editor.TextContentChanged += OnTextContentChanged;
             SyncBreakpointsToMargin(editor);
 
-            var completionService = ServiceLocator.Services?.GetService<ICompletionService>();
-            if (completionService is not null)
+            // Use queue-based Roslyn service if available (preferred)
+            var roslynQueueService = ServiceLocator.Services?.GetService<IRoslynQueueService>();
+            if (roslynQueueService is not null)
             {
-                editor.SignatureHelpProvider = completionService.GetSignatureHelpAsync;
-                editor.CompletionProvider = completionService.GetCompletionsAsync;
+                editor.RoslynQueueService = roslynQueueService;
+            }
+            else
+            {
+                // Fallback to direct completion service (legacy)
+                var completionService = ServiceLocator.Services?.GetService<ICompletionService>();
+                if (completionService is not null)
+                {
+                    editor.SignatureHelpProvider = completionService.GetSignatureHelpAsync;
+                    editor.CompletionProvider = completionService.GetCompletionsAsync;
+                }
             }
         }
 
@@ -88,6 +99,7 @@ public partial class CodeEditorDocumentView : UserControl
             editor.BreakpointToggled -= OnBreakpointToggled;
             editor.ZoomRequested -= OnZoomRequested;
             editor.TextContentChanged -= OnTextContentChanged;
+            editor.RoslynQueueService = null;
         }
 
         if (_debugService is not null)

@@ -15,6 +15,7 @@ using AvaloniaEdit.Editing;
 using AvaloniaEdit.TextMate;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
+using DotPilot.LanguageServices.Queue;
 using TextMateSharp.Grammars;
 
 namespace DotPilot.Editor;
@@ -37,8 +38,9 @@ public partial class CodeEditor : UserControl
     private OverloadInsightWindow? _signatureHelpWindow;
     private CancellationTokenSource? _signatureHelpCts;
     private CompletionWindow? _completionWindow;
+    private bool _completionWindowVisible;
     private CancellationTokenSource? _completionCts;
-    private Timer? _completionDebounceTimer;
+    private DispatcherTimer? _completionDebounceTimer;
     private Action? _pendingCompletionAction;
     private readonly RegistryOptions _registryOptions;
 
@@ -89,6 +91,32 @@ public partial class CodeEditor : UserControl
 
     public SignatureHelpProviderDelegate? SignatureHelpProvider { get; set; }
     public CompletionProviderDelegate? CompletionProvider { get; set; }
+
+    private IRoslynQueueService? _roslynQueueService;
+    private Guid? _pendingCompletionRequestId;
+    private Guid? _pendingSignatureHelpRequestId;
+    private CompletionTriggerKind _pendingCompletionTriggerKind;
+
+    public IRoslynQueueService? RoslynQueueService
+    {
+        get => _roslynQueueService;
+        set
+        {
+            if (_roslynQueueService is not null)
+            {
+                _roslynQueueService.CompletionReceived -= OnCompletionReceived;
+                _roslynQueueService.SignatureHelpReceived -= OnSignatureHelpReceived;
+            }
+
+            _roslynQueueService = value;
+
+            if (_roslynQueueService is not null)
+            {
+                _roslynQueueService.CompletionReceived += OnCompletionReceived;
+                _roslynQueueService.SignatureHelpReceived += OnSignatureHelpReceived;
+            }
+        }
+    }
 
     public event EventHandler<CaretPositionChangedEventArgs>? CaretPositionChanged;
     public event EventHandler<BreakpointToggledEventArgs>? BreakpointToggled;
@@ -267,50 +295,74 @@ public partial class CodeEditor : UserControl
 
         var ch = text[0];
 
-        if (CompletionProvider is not null)
+        // Use queue-based completion if available
+        if (RoslynQueueService is not null)
         {
             var filePath = FilePath;
             var location = _editor.Document.GetLocation(_editor.CaretOffset);
             var documentText = _editor.Document.Text;
-            var provider = CompletionProvider;
 
             if (ch == '.')
             {
-                _ = Task.Run(() => ShowCompletionAsync(filePath, location.Line, location.Column, documentText, CompletionTriggerKind.TriggerCharacter, '.', provider));
+                ScheduleQueueCompletion(filePath, location.Line, location.Column, documentText,
+                    CompletionTriggerKind.TriggerCharacter, '.', debounceMs: 0);
             }
             else if ((char.IsLetter(ch) || ch == '_') && _completionWindow is null)
             {
-                // Store the action to execute after debounce
-                _pendingCompletionAction = () => _ = ShowCompletionAsync(
-                    filePath, location.Line, location.Column, documentText,
-                    CompletionTriggerKind.Invoked, null, provider);
-
-                if (_completionDebounceTimer is null)
-                {
-                    _completionDebounceTimer = new Timer(OnCompletionDebounceTimerElapsed, null, 150, Timeout.Infinite);
-                }
-                else
-                {
-                    _completionDebounceTimer.Change(150, Timeout.Infinite);
-                }
+                ScheduleQueueCompletion(filePath, location.Line, location.Column, documentText,
+                    CompletionTriggerKind.Invoked, null, debounceMs: 150);
             }
-        }
 
-        if (SignatureHelpProvider is not null)
-        {
             switch (ch)
             {
                 case '(':
                 case ',':
-                    var filePath = FilePath;
-                    var location = _editor.Document.GetLocation(_editor.CaretOffset);
-                    var documentText = _editor.Document.Text;
-                    var provider = SignatureHelpProvider;
-                    _ = Task.Run(() => ShowSignatureHelpAsync(filePath, location.Line, location.Column, documentText, provider));
+                    _pendingSignatureHelpRequestId = RoslynQueueService.RequestSignatureHelp(
+                        filePath, location.Line, location.Column, documentText);
                     break;
                 case ')':
                     CloseSignatureHelp();
                     break;
+            }
+        }
+        else
+        {
+            // Fallback to delegate-based completion
+            if (CompletionProvider is not null)
+            {
+                var filePath = FilePath;
+                var location = _editor.Document.GetLocation(_editor.CaretOffset);
+                var documentText = _editor.Document.Text;
+                var provider = CompletionProvider;
+
+                if (ch == '.')
+                {
+                    ScheduleCompletion(filePath, location.Line, location.Column, documentText,
+                        CompletionTriggerKind.TriggerCharacter, '.', provider, debounceMs: 0);
+                }
+                else if ((char.IsLetter(ch) || ch == '_') && _completionWindow is null)
+                {
+                    ScheduleCompletion(filePath, location.Line, location.Column, documentText,
+                        CompletionTriggerKind.Invoked, null, provider, debounceMs: 150);
+                }
+            }
+
+            if (SignatureHelpProvider is not null)
+            {
+                switch (ch)
+                {
+                    case '(':
+                    case ',':
+                        var filePath = FilePath;
+                        var location = _editor.Document.GetLocation(_editor.CaretOffset);
+                        var documentText = _editor.Document.Text;
+                        var provider = SignatureHelpProvider;
+                        _ = Task.Run(() => ShowSignatureHelpAsync(filePath, location.Line, location.Column, documentText, provider));
+                        break;
+                    case ')':
+                        CloseSignatureHelp();
+                        break;
+                }
             }
         }
     }
@@ -387,6 +439,8 @@ public partial class CodeEditor : UserControl
 
         try
         {
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
             var completionInfo = await provider(
                 filePath,
                 line,
@@ -396,21 +450,48 @@ public partial class CodeEditor : UserControl
                 triggerChar,
                 token).ConfigureAwait(false);
 
+            var providerMs = stopwatch.ElapsedMilliseconds;
+
             if (completionInfo.Items.Count == 0)
             {
+                System.Diagnostics.Debug.WriteLine($"[Completion] Provider: {providerMs}ms, 0 items");
                 return;
             }
 
+            // Measure time waiting for UI thread
+            stopwatch.Restart();
+
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
+                var uiQueueMs = stopwatch.ElapsedMilliseconds;
+
                 if (_editor is null) return;
 
-                if (_completionWindow is not null)
+                // Skip if completion is already visible
+                if (_completionWindowVisible)
                 {
                     return;
                 }
 
-                _completionWindow = new CompletionWindow(_editor.TextArea);
+                stopwatch.Restart();
+                var createWindowMs = 0L;
+
+                // Create completion window (cannot reuse after close - Avalonia disposes it)
+                if (_completionWindow is null)
+                {
+                    _completionWindow = new CompletionWindow(_editor.TextArea);
+                    _completionWindow.Closed += (_, _) =>
+                    {
+                        _completionWindowVisible = false;
+                        _completionWindow = null;
+                    };
+                    createWindowMs = stopwatch.ElapsedMilliseconds;
+                }
+                else
+                {
+                    // Window still exists (shouldn't happen normally), clear items
+                    _completionWindow.CompletionList.CompletionData.Clear();
+                }
 
                 var startOffset = _completionWindow.StartOffset;
                 if (triggerKind == CompletionTriggerKind.Invoked)
@@ -423,19 +504,28 @@ public partial class CodeEditor : UserControl
                     _completionWindow.StartOffset = startOffset;
                 }
 
+                stopwatch.Restart();
                 foreach (var item in completionInfo.Items)
                 {
                     _completionWindow.CompletionList.CompletionData.Add(new CompletionData(item));
                 }
-                _completionWindow.Closed += (_, _) => _completionWindow = null;
+                var populateMs = stopwatch.ElapsedMilliseconds;
+
+                stopwatch.Restart();
+                _completionWindowVisible = true;
                 _completionWindow.Show();
+                var showMs = stopwatch.ElapsedMilliseconds;
 
                 // Trigger initial filtering with already-typed text
+                stopwatch.Restart();
                 var typedText = _editor.Document.GetText(startOffset, _editor.CaretOffset - startOffset);
                 if (!string.IsNullOrEmpty(typedText))
                 {
                     _completionWindow.CompletionList.SelectItem(typedText);
                 }
+                var filterMs = stopwatch.ElapsedMilliseconds;
+
+                System.Diagnostics.Debug.WriteLine($"[Completion] Provider: {providerMs}ms, UIQueue: {uiQueueMs}ms, CreateWindow: {createWindowMs}ms, Populate: {populateMs}ms, Show: {showMs}ms, Filter: {filterMs}ms, {completionInfo.Items.Count} items");
             });
         }
         catch (OperationCanceledException)
@@ -443,8 +533,38 @@ public partial class CodeEditor : UserControl
         }
     }
 
-    private void OnCompletionDebounceTimerElapsed(object? state)
+    private void ScheduleCompletion(
+        string filePath,
+        int line,
+        int column,
+        string documentText,
+        CompletionTriggerKind triggerKind,
+        char? triggerChar,
+        CompletionProviderDelegate provider,
+        int debounceMs)
     {
+        _pendingCompletionAction = () => _ = Task.Run(() => ShowCompletionAsync(
+            filePath, line, column, documentText, triggerKind, triggerChar, provider));
+
+        if (_completionDebounceTimer is null)
+        {
+            _completionDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(debounceMs) };
+            _completionDebounceTimer.Tick += OnCompletionDebounceTimerTick;
+            _completionDebounceTimer.Start();
+        }
+        else
+        {
+            _completionDebounceTimer.Stop();
+            _completionDebounceTimer.Interval = TimeSpan.FromMilliseconds(debounceMs);
+            _completionDebounceTimer.Start();
+        }
+    }
+
+    private void OnCompletionDebounceTimerTick(object? sender, EventArgs e)
+    {
+        // Stop the timer (it's a one-shot debounce)
+        _completionDebounceTimer?.Stop();
+
         var action = _pendingCompletionAction;
         _pendingCompletionAction = null;
         action?.Invoke();
@@ -452,11 +572,133 @@ public partial class CodeEditor : UserControl
 
     private void CloseCompletion()
     {
-        _completionDebounceTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+        _completionDebounceTimer?.Stop();
         _pendingCompletionAction = null;
+        _pendingCompletionRequestId = null;
         _completionCts?.Cancel();
-        _completionWindow?.Close();
-        _completionWindow = null;
+        if (_completionWindowVisible)
+        {
+            _completionWindowVisible = false;
+            _completionWindow?.Close();
+        }
+    }
+
+    private void ScheduleQueueCompletion(
+        string filePath,
+        int line,
+        int column,
+        string documentText,
+        CompletionTriggerKind triggerKind,
+        char? triggerChar,
+        int debounceMs)
+    {
+        if (RoslynQueueService is null) return;
+
+        _pendingCompletionTriggerKind = triggerKind;
+        _pendingCompletionAction = () =>
+        {
+            _pendingCompletionRequestId = RoslynQueueService.RequestCompletion(
+                filePath, line, column, documentText, triggerKind, triggerChar);
+        };
+
+        if (_completionDebounceTimer is null)
+        {
+            _completionDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(debounceMs) };
+            _completionDebounceTimer.Tick += OnCompletionDebounceTimerTick;
+            _completionDebounceTimer.Start();
+        }
+        else
+        {
+            _completionDebounceTimer.Stop();
+            _completionDebounceTimer.Interval = TimeSpan.FromMilliseconds(debounceMs);
+            _completionDebounceTimer.Start();
+        }
+    }
+
+    private void OnCompletionReceived(object? sender, CompletionResultEventArgs e)
+    {
+        if (e.Result.RequestId != _pendingCompletionRequestId) return;
+        if (!e.Result.Success || e.Result.Completions is null || e.Result.Completions.Items.Count == 0) return;
+
+        ShowCompletionWindowDirectly(e.Result.Completions, _pendingCompletionTriggerKind);
+    }
+
+    private void ShowCompletionWindowDirectly(CompletionInfo completionInfo, CompletionTriggerKind triggerKind)
+    {
+        if (_editor is null) return;
+        if (_completionWindowVisible) return;
+
+        if (_completionWindow is null)
+        {
+            _completionWindow = new CompletionWindow(_editor.TextArea);
+            _completionWindow.Closed += (_, _) =>
+            {
+                _completionWindowVisible = false;
+                _completionWindow = null;
+            };
+        }
+        else
+        {
+            _completionWindow.CompletionList.CompletionData.Clear();
+        }
+
+        var startOffset = _completionWindow.StartOffset;
+        if (triggerKind == CompletionTriggerKind.Invoked)
+        {
+            var offset = _editor.CaretOffset;
+            var document = _editor.Document;
+            while (offset > 0 && IsIdentifierChar(document.GetCharAt(offset - 1)))
+                offset--;
+            startOffset = offset;
+            _completionWindow.StartOffset = startOffset;
+        }
+
+        foreach (var item in completionInfo.Items)
+        {
+            _completionWindow.CompletionList.CompletionData.Add(new CompletionData(item));
+        }
+
+        _completionWindowVisible = true;
+        _completionWindow.Show();
+
+        var typedText = _editor.Document.GetText(startOffset, _editor.CaretOffset - startOffset);
+        if (!string.IsNullOrEmpty(typedText))
+        {
+            _completionWindow.CompletionList.SelectItem(typedText);
+        }
+
+        System.Diagnostics.Debug.WriteLine($"[Completion Queue] Displayed {completionInfo.Items.Count} items");
+    }
+
+    private void OnSignatureHelpReceived(object? sender, SignatureHelpResultEventArgs e)
+    {
+        if (e.Result.RequestId != _pendingSignatureHelpRequestId) return;
+        if (!e.Result.Success || e.Result.SignatureHelp is null || e.Result.SignatureHelp.Signatures.Count == 0)
+        {
+            CloseSignatureHelp();
+            return;
+        }
+
+        ShowSignatureHelpWindowDirectly(e.Result.SignatureHelp);
+    }
+
+    private void ShowSignatureHelpWindowDirectly(SignatureHelpInfo signatureHelp)
+    {
+        if (_editor is null) return;
+
+        if (_signatureHelpWindow is not null)
+        {
+            _signatureHelpWindow.Provider = new SignatureHelpOverloadProvider(signatureHelp);
+        }
+        else
+        {
+            _signatureHelpWindow = new OverloadInsightWindow(_editor.TextArea)
+            {
+                Provider = new SignatureHelpOverloadProvider(signatureHelp)
+            };
+            _signatureHelpWindow.Closed += (_, _) => _signatureHelpWindow = null;
+            _signatureHelpWindow.Show();
+        }
     }
 
     private static bool IsIdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_';

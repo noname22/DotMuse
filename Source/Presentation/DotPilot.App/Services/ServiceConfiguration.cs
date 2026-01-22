@@ -4,6 +4,7 @@ using DotPilot.Core.Messaging;
 using DotPilot.Core.Services;
 using DotPilot.Debugger;
 using DotPilot.LanguageServices;
+using DotPilot.LanguageServices.Queue;
 using DotPilot.ViewModels;
 using DotPilot.ViewModels.Dock;
 using DotPilot.ViewModels.Tools;
@@ -52,6 +53,11 @@ public static class ServiceConfiguration
         services.AddSingleton<IToolDownloadService, ToolDownloadService>();
         services.AddSingleton<IDebugService, DebugService>();
         services.AddSingleton<IBreakpointService, BreakpointService>();
+
+        // Roslyn work queue services
+        services.AddSingleton<RoslynWorkQueue>();
+        services.AddSingleton<RoslynResultDispatcher>();
+        services.AddSingleton<IRoslynQueueService, RoslynQueueService>();
     }
 
     private static void ConfigureViewModels(IServiceCollection services)

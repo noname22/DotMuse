@@ -20,7 +20,7 @@ public partial class CodeEditorDocumentView : UserControl
     private string? _editorFilePath;
     private Timer? _textChangeTimer;
     private Microsoft.CodeAnalysis.DocumentId? _pendingDocumentId;
-    private readonly List<(int Offset, int RemovalLength, string InsertedText)> _pendingChanges = [];
+    private string? _pendingText;
 
     public CodeEditorDocumentView()
     {
@@ -123,7 +123,7 @@ public partial class CodeEditorDocumentView : UserControl
         if (documentId is null) return;
 
         _pendingDocumentId = documentId;
-        _pendingChanges.Add((e.Offset, e.RemovalLength, e.InsertedText));
+        _pendingText = e.Text;
 
         if (_textChangeTimer is null)
         {
@@ -138,42 +138,12 @@ public partial class CodeEditorDocumentView : UserControl
     private void OnTextChangeTimerElapsed(object? state)
     {
         var documentId = _pendingDocumentId;
-        if (documentId is null || _workspaceManager is null || _pendingChanges.Count == 0) return;
+        var text = _pendingText;
+        if (documentId is null || text is null || _workspaceManager is null) return;
 
-        // Convert AvaloniaEdit-relative offsets to original-document-relative offsets
-        // Each change's effect depends on its position - only positions at or after
-        // the change point are affected by that change's insertion/removal
-        var originalRelativeChanges = new List<Microsoft.CodeAnalysis.Text.TextChange>();
-        var changeRecords = new List<(int Position, int Inserted, int Removed)>();
+        _pendingText = null;
 
-        foreach (var (offset, removalLength, insertedText) in _pendingChanges)
-        {
-            int originalOffset = offset;
-
-            foreach (var (changePos, inserted, removed) in changeRecords)
-            {
-                // Only adjust if current offset is at or past where insertion ended
-                if (offset >= changePos + inserted)
-                {
-                    originalOffset -= inserted;
-                }
-                // Only adjust if current offset is at or past the change position
-                if (offset >= changePos)
-                {
-                    originalOffset += removed;
-                }
-            }
-
-            originalRelativeChanges.Add(new Microsoft.CodeAnalysis.Text.TextChange(
-                new Microsoft.CodeAnalysis.Text.TextSpan(originalOffset, removalLength),
-                insertedText));
-
-            changeRecords.Add((offset, insertedText.Length, removalLength));
-        }
-
-        _pendingChanges.Clear();
-
-        _ = _workspaceManager.UpdateDocumentAsync(documentId, originalRelativeChanges);
+        _ = _workspaceManager.UpdateDocumentAsync(documentId, text);
     }
 
     private void SyncBreakpointsToMargin(CodeEditor editor)

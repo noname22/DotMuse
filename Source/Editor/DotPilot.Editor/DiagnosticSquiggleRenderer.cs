@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Media;
 using AvaloniaEdit.Rendering;
@@ -9,7 +10,8 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
 {
     private readonly TextView _textView;
     private readonly HashSet<int> _dirtyLines = [];
-    private IReadOnlyList<DiagnosticInfo> _diagnostics = [];
+    private readonly List<AdjustedDiagnostic> _diagnostics = [];
+    private readonly Stopwatch _timeSinceLastEdit = new();
 
     private static readonly Color ErrorColor = Color.Parse("#F14C4C");
     private static readonly Color WarningColor = Color.Parse("#CCA700");
@@ -22,39 +24,41 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
 
     public KnownLayer Layer => KnownLayer.Text;
 
-    public void MarkLinesAsDirty(int offset, int removalLength, string insertedText)
+    public void OnLinesChanged(int lineNumber, int delta)
     {
-        var document = _textView.Document;
-        if (document is null) return;
+        _dirtyLines.Add(lineNumber);
+        _timeSinceLastEdit.Restart();
 
-        try
+        // Shift all diagnostics on subsequent lines
+        foreach (var diagnostic in _diagnostics)
         {
-            var startLine = document.GetLineByOffset(offset).LineNumber;
-            var endLine = startLine;
-
-            if (insertedText.Length > 0)
+            if (diagnostic.StartLine > lineNumber)
             {
-                var endOffset = Math.Min(offset + insertedText.Length, document.TextLength);
-                endLine = document.GetLineByOffset(endOffset).LineNumber;
+                diagnostic.StartLine += delta;
+                diagnostic.EndLine += delta;
             }
-
-            for (var line = startLine; line <= endLine; line++)
-            {
-                _dirtyLines.Add(line);
-            }
-
-            _textView.InvalidateLayer(Layer);
         }
-        catch (ArgumentOutOfRangeException)
-        {
-            // Document state inconsistent, ignore
-        }
+
+        _textView.InvalidateLayer(Layer);
     }
 
     public void SetDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
     {
-        _diagnostics = diagnostics;
-        _dirtyLines.Clear();
+        _diagnostics.Clear();
+        foreach (var d in diagnostics)
+        {
+            _diagnostics.Add(new AdjustedDiagnostic(d));
+        }
+
+        // Only clear dirty lines if enough time has passed since last edit.
+        // This prevents stale diagnostics (from analysis that started before
+        // recent edits) from showing on recently edited lines.
+        // 600ms accounts for 500ms debounce + some analysis time.
+        if (!_timeSinceLastEdit.IsRunning || _timeSinceLastEdit.ElapsedMilliseconds > 600)
+        {
+            _dirtyLines.Clear();
+        }
+
         _textView.InvalidateLayer(Layer);
     }
 
@@ -64,14 +68,14 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
 
         foreach (var diagnostic in _diagnostics)
         {
-            if (diagnostic.Severity == DiagnosticSeverity.Hidden) continue;
+            if (diagnostic.Original.Severity == DiagnosticSeverity.Hidden) continue;
 
             if (line < diagnostic.StartLine || line > diagnostic.EndLine) continue;
 
-            if (line == diagnostic.StartLine && column < diagnostic.StartColumn) continue;
-            if (line == diagnostic.EndLine && column > diagnostic.EndColumn) continue;
+            if (line == diagnostic.StartLine && column < diagnostic.Original.StartColumn) continue;
+            if (line == diagnostic.EndLine && column > diagnostic.Original.EndColumn) continue;
 
-            return diagnostic;
+            return diagnostic.Original;
         }
         return null;
     }
@@ -91,13 +95,13 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
 
             foreach (var diagnostic in _diagnostics)
             {
-                if (diagnostic.Severity == DiagnosticSeverity.Hidden) continue;
+                if (diagnostic.Original.Severity == DiagnosticSeverity.Hidden) continue;
                 if (diagnostic.StartLine > lineNumber || diagnostic.EndLine < lineNumber) continue;
 
                 try
                 {
-                    var color = GetColorForSeverity(diagnostic.Severity);
-                    DrawDiagnosticOnLine(textView, drawingContext, visualLine, diagnostic, color);
+                    var color = GetColorForSeverity(diagnostic.Original.Severity);
+                    DrawDiagnosticOnLine(textView, drawingContext, visualLine, diagnostic, lineNumber, color);
                 }
                 catch (ArgumentOutOfRangeException)
                 {
@@ -118,18 +122,18 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
         TextView textView,
         DrawingContext context,
         VisualLine visualLine,
-        DiagnosticInfo diagnostic,
+        AdjustedDiagnostic diagnostic,
+        int lineNumber,
         Color color)
     {
         var document = textView.Document;
-        var lineNumber = visualLine.FirstDocumentLine.LineNumber;
         var docLine = document.GetLineByNumber(lineNumber);
 
         // Calculate start column for this line
         int startCol;
         if (diagnostic.StartLine == lineNumber)
         {
-            startCol = Math.Max(1, diagnostic.StartColumn);
+            startCol = Math.Max(1, diagnostic.Original.StartColumn);
         }
         else
         {
@@ -140,7 +144,7 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
         int endCol;
         if (diagnostic.EndLine == lineNumber)
         {
-            endCol = Math.Min(docLine.Length + 1, diagnostic.EndColumn);
+            endCol = Math.Min(docLine.Length + 1, diagnostic.Original.EndColumn);
         }
         else
         {
@@ -195,5 +199,12 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
 
         var pen = new Pen(new SolidColorBrush(color), 1.5);
         context.DrawGeometry(null, pen, geometry);
+    }
+
+    private sealed class AdjustedDiagnostic(DiagnosticInfo original)
+    {
+        public DiagnosticInfo Original { get; } = original;
+        public int StartLine { get; set; } = original.StartLine;
+        public int EndLine { get; set; } = original.EndLine;
     }
 }

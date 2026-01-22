@@ -173,7 +173,21 @@ public partial class CodeEditor : UserControl
     private void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
     {
         IsModified = true;
-        _squiggleRenderer?.MarkLinesAsDirty(e.Offset, e.RemovalLength, e.InsertedText.Text);
+
+        if (_editor is not null && _squiggleRenderer is not null)
+        {
+            var offset = Math.Min(e.Offset, _editor.Document.TextLength);
+            var line = offset < _editor.Document.TextLength
+                ? _editor.Document.GetLineByOffset(offset).LineNumber
+                : _editor.Document.LineCount;
+
+            var insertedNewlines = e.InsertedText.Text.Count(c => c == '\n');
+            var removedNewlines = e.RemovedText.Text.Count(c => c == '\n');
+            var delta = insertedNewlines - removedNewlines;
+
+            _squiggleRenderer.OnLinesChanged(line, delta);
+        }
+
         TextContentChanged?.Invoke(this, new TextContentChangedEventArgs(
             _editor?.Document.Text ?? string.Empty,
             e.Offset,

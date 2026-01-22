@@ -78,15 +78,28 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
             _ => ShowMessages
         };
 
-        // Find correct insertion index to maintain sort order (severity desc, then sequence asc)
+        // Find correct insertion index to maintain sort order (severity desc, then file, line, column asc)
         var insertIndex = 0;
         for (var i = 0; i < Diagnostics.Count; i++)
         {
             var existing = Diagnostics[i];
-            if (existing.Severity > vm.Severity ||
-                (existing.Severity == vm.Severity && existing.SequenceNumber <= vm.SequenceNumber))
+            if (existing.Severity > vm.Severity)
             {
                 insertIndex = i + 1;
+            }
+            else if (existing.Severity == vm.Severity)
+            {
+                var fileCompare = string.Compare(existing.FilePath, vm.FilePath, StringComparison.Ordinal);
+                if (fileCompare < 0 ||
+                    (fileCompare == 0 && existing.StartLine < vm.StartLine) ||
+                    (fileCompare == 0 && existing.StartLine == vm.StartLine && existing.StartColumn <= vm.StartColumn))
+                {
+                    insertIndex = i + 1;
+                }
+                else
+                {
+                    break;
+                }
             }
             else
             {
@@ -115,7 +128,9 @@ public partial class ErrorListToolViewModel : ToolViewModelBase
 
         var sorted = visibleDiagnostics
             .OrderByDescending(d => d.Severity)
-            .ThenBy(d => d.SequenceNumber);
+            .ThenBy(d => d.FilePath)
+            .ThenBy(d => d.StartLine)
+            .ThenBy(d => d.StartColumn);
 
         Diagnostics = new ObservableCollection<DiagnosticItemViewModel>(
             sorted.Select(d => new DiagnosticItemViewModel(d)));

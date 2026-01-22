@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 
@@ -40,8 +39,6 @@ public sealed class RoslynResultDispatcher : IDisposable
             {
                 try
                 {
-                    Debug.WriteLine($"[RoslynResultDispatcher] Dispatching {result.GetType().Name} with ID {result.RequestId}");
-
                     switch (result)
                     {
                         case CompletionResult r:
@@ -88,7 +85,7 @@ public sealed class RoslynResultDispatcher : IDisposable
         }
         catch (OperationCanceledException)
         {
-            Debug.WriteLine("[RoslynResultDispatcher] Dispatcher loop cancelled");
+            // Shutdown requested
         }
     }
 

@@ -96,6 +96,9 @@ public partial class CodeEditor : UserControl
     private Guid? _pendingCompletionRequestId;
     private Guid? _pendingSignatureHelpRequestId;
     private CompletionTriggerKind _pendingCompletionTriggerKind;
+    private Guid? _currentCompletionSessionId;
+    private string _lastFilterText = "";
+    private int _completionStartOffset;
 
     public IRoslynQueueService? RoslynQueueService
     {
@@ -227,22 +230,35 @@ public partial class CodeEditor : UserControl
             _squiggleRenderer.OnLinesChanged(line, delta);
         }
 
-        // Close completion if backspacing made the line empty/whitespace
-        if (_completionWindow is not null && _editor is not null && e.RemovalLength > 0)
+        // Handle completion filtering on document changes
+        if (_completionWindow is not null && _editor is not null)
         {
             var caretOffset = _editor.CaretOffset;
-            if (caretOffset <= _completionWindow.StartOffset)
+
+            if (e.RemovalLength > 0)
             {
-                CloseCompletion();
-            }
-            else
-            {
-                var lineStart = _editor.Document.GetLineByOffset(caretOffset).Offset;
-                var textBeforeCaret = _editor.Document.GetText(lineStart, caretOffset - lineStart);
-                if (string.IsNullOrWhiteSpace(textBeforeCaret))
+                // Close completion if backspacing past the start
+                if (caretOffset <= _completionWindow.StartOffset)
                 {
                     CloseCompletion();
                 }
+                else
+                {
+                    var lineStart = _editor.Document.GetLineByOffset(caretOffset).Offset;
+                    var textBeforeCaret = _editor.Document.GetText(lineStart, caretOffset - lineStart);
+                    if (string.IsNullOrWhiteSpace(textBeforeCaret))
+                    {
+                        CloseCompletion();
+                    }
+                    else if (_completionWindowVisible && _currentCompletionSessionId is not null)
+                    {
+                        RequestCompletionFilter();
+                    }
+                }
+            }
+            else if (e.InsertionLength > 0 && _completionWindowVisible && _currentCompletionSessionId is not null)
+            {
+                RequestCompletionFilter();
             }
         }
 
@@ -298,28 +314,27 @@ public partial class CodeEditor : UserControl
         // Use queue-based completion if available
         if (RoslynQueueService is not null)
         {
-            var filePath = FilePath;
-            var location = _editor.Document.GetLocation(_editor.CaretOffset);
-            var documentText = _editor.Document.Text;
-
             if (ch == '.')
             {
-                ScheduleQueueCompletion(filePath, location.Line, location.Column, documentText,
-                    CompletionTriggerKind.TriggerCharacter, '.', debounceMs: 0);
+                // Close any existing completion session before starting member completion
+                CloseCompletion();
+                ScheduleQueueCompletion(FilePath, CompletionTriggerKind.TriggerCharacter, '.', debounceMs: 0);
             }
             else if ((char.IsLetter(ch) || ch == '_') && _completionWindow is null)
             {
-                ScheduleQueueCompletion(filePath, location.Line, location.Column, documentText,
-                    CompletionTriggerKind.Invoked, null, debounceMs: 150);
+                ScheduleQueueCompletion(FilePath, CompletionTriggerKind.Invoked, null, debounceMs: 150);
             }
 
             switch (ch)
             {
                 case '(':
                 case ',':
+                {
+                    var location = _editor.Document.GetLocation(_editor.CaretOffset);
                     _pendingSignatureHelpRequestId = RoslynQueueService.RequestSignatureHelp(
-                        filePath, location.Line, location.Column, documentText);
+                        FilePath, location.Line, location.Column, _editor.Document.Text);
                     break;
+                }
                 case ')':
                     CloseSignatureHelp();
                     break;
@@ -454,7 +469,6 @@ public partial class CodeEditor : UserControl
 
             if (completionInfo.Items.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine($"[Completion] Provider: {providerMs}ms, 0 items");
                 return;
             }
 
@@ -480,6 +494,7 @@ public partial class CodeEditor : UserControl
                 if (_completionWindow is null)
                 {
                     _completionWindow = new CompletionWindow(_editor.TextArea);
+                    _completionWindow.CompletionList.IsFiltering = false;
                     _completionWindow.Closed += (_, _) =>
                     {
                         _completionWindowVisible = false;
@@ -523,9 +538,6 @@ public partial class CodeEditor : UserControl
                 {
                     _completionWindow.CompletionList.SelectItem(typedText);
                 }
-                var filterMs = stopwatch.ElapsedMilliseconds;
-
-                System.Diagnostics.Debug.WriteLine($"[Completion] Provider: {providerMs}ms, UIQueue: {uiQueueMs}ms, CreateWindow: {createWindowMs}ms, Populate: {populateMs}ms, Show: {showMs}ms, Filter: {filterMs}ms, {completionInfo.Items.Count} items");
             });
         }
         catch (OperationCanceledException)
@@ -581,24 +593,42 @@ public partial class CodeEditor : UserControl
             _completionWindowVisible = false;
             _completionWindow?.Close();
         }
+        if (_currentCompletionSessionId.HasValue)
+        {
+            RoslynQueueService?.InvalidateCompletionSession(_currentCompletionSessionId.Value);
+            _currentCompletionSessionId = null;
+        }
+        _lastFilterText = "";
     }
 
     private void ScheduleQueueCompletion(
         string filePath,
-        int line,
-        int column,
-        string documentText,
         CompletionTriggerKind triggerKind,
         char? triggerChar,
         int debounceMs)
     {
-        if (RoslynQueueService is null) return;
+        if (RoslynQueueService is null || _editor is null) return;
 
         _pendingCompletionTriggerKind = triggerKind;
         _pendingCompletionAction = () =>
         {
+            if (_editor is null) return;
+
+            // Calculate start offset and filter text at request time (after debounce)
+            var caretOffset = _editor.CaretOffset;
+            var startOffset = caretOffset;
+            if (triggerKind == CompletionTriggerKind.Invoked)
+            {
+                while (startOffset > 0 && IsIdentifierChar(_editor.Document.GetCharAt(startOffset - 1)))
+                    startOffset--;
+            }
+
+            var filterText = _editor.Document.GetText(startOffset, caretOffset - startOffset);
+            var location = _editor.Document.GetLocation(caretOffset);
+
             _pendingCompletionRequestId = RoslynQueueService.RequestCompletion(
-                filePath, line, column, documentText, triggerKind, triggerChar);
+                filePath, location.Line, location.Column, _editor.Document.Text,
+                triggerKind, triggerChar, filterText, startOffset);
         };
 
         if (_completionDebounceTimer is null)
@@ -618,23 +648,84 @@ public partial class CodeEditor : UserControl
     private void OnCompletionReceived(object? sender, CompletionResultEventArgs e)
     {
         if (e.Result.RequestId != _pendingCompletionRequestId) return;
-        if (!e.Result.Success || e.Result.Completions is null || e.Result.Completions.Items.Count == 0) return;
+        if (_editor is null) return;
 
-        ShowCompletionWindowDirectly(e.Result.Completions, _pendingCompletionTriggerKind);
+        if (!e.Result.Success || e.Result.Items is null || e.Result.Items.Count == 0)
+        {
+            if (_completionWindowVisible)
+            {
+                CloseCompletion();
+            }
+            return;
+        }
+
+        // Store session info from result (only update StartOffset for initial completion, not filters)
+        if (_currentCompletionSessionId != e.Result.SessionId)
+        {
+            _currentCompletionSessionId = e.Result.SessionId;
+            _completionStartOffset = e.Result.StartOffset;
+        }
+        _lastFilterText = e.Result.FilterText;
+
+        // Check if user typed more while waiting
+        var currentFilterText = _editor.Document.GetText(_completionStartOffset, _editor.CaretOffset - _completionStartOffset);
+
+        if (currentFilterText != e.Result.FilterText)
+        {
+            // User typed more - request another filter
+            _lastFilterText = currentFilterText;
+            _pendingCompletionRequestId = RoslynQueueService!.RequestCompletionFilter(_currentCompletionSessionId.Value, currentFilterText);
+            return;
+        }
+
+        // Filter matches current state - show/update window
+        if (_completionWindowVisible)
+        {
+            ReplaceCompletionItems(e.Result.Items);
+        }
+        else
+        {
+            ShowCompletionWindow(e.Result.Items, e.Result.TotalCount);
+        }
     }
 
-    private void ShowCompletionWindowDirectly(CompletionInfo completionInfo, CompletionTriggerKind triggerKind)
+    private void ShowCompletionWindow(IReadOnlyList<CompletionItem> items, int totalCount)
     {
         if (_editor is null) return;
-        if (_completionWindowVisible) return;
 
         if (_completionWindow is null)
         {
             _completionWindow = new CompletionWindow(_editor.TextArea);
+            _completionWindow.CompletionList.IsFiltering = false;
             _completionWindow.Closed += (_, _) =>
             {
                 _completionWindowVisible = false;
                 _completionWindow = null;
+
+                // If we still have a session and there's typed text, request a filter
+                // (the window may have closed because AvaloniaEdit thought nothing matched)
+                if (_currentCompletionSessionId.HasValue && _editor is not null && RoslynQueueService is not null)
+                {
+                    var caretOffset = _editor.CaretOffset;
+                    if (_completionStartOffset >= 0 && _completionStartOffset <= caretOffset && caretOffset <= _editor.Document.TextLength)
+                    {
+                        var currentFilterText = _editor.Document.GetText(_completionStartOffset, caretOffset - _completionStartOffset);
+                        if (!string.IsNullOrEmpty(currentFilterText) && currentFilterText != _lastFilterText)
+                        {
+                            _lastFilterText = currentFilterText;
+                            _pendingCompletionRequestId = RoslynQueueService.RequestCompletionFilter(
+                                _currentCompletionSessionId.Value, currentFilterText);
+                            return; // Don't invalidate session yet
+                        }
+                    }
+                }
+
+                // No text or filter already requested - invalidate session
+                if (_currentCompletionSessionId.HasValue)
+                {
+                    RoslynQueueService?.InvalidateCompletionSession(_currentCompletionSessionId.Value);
+                    _currentCompletionSessionId = null;
+                }
             };
         }
         else
@@ -642,18 +733,10 @@ public partial class CodeEditor : UserControl
             _completionWindow.CompletionList.CompletionData.Clear();
         }
 
-        var startOffset = _completionWindow.StartOffset;
-        if (triggerKind == CompletionTriggerKind.Invoked)
-        {
-            var offset = _editor.CaretOffset;
-            var document = _editor.Document;
-            while (offset > 0 && IsIdentifierChar(document.GetCharAt(offset - 1)))
-                offset--;
-            startOffset = offset;
-            _completionWindow.StartOffset = startOffset;
-        }
+        // Use startOffset from the result (stored in _completionStartOffset)
+        _completionWindow.StartOffset = _completionStartOffset;
 
-        foreach (var item in completionInfo.Items)
+        foreach (var item in items)
         {
             _completionWindow.CompletionList.CompletionData.Add(new CompletionData(item));
         }
@@ -661,13 +744,69 @@ public partial class CodeEditor : UserControl
         _completionWindowVisible = true;
         _completionWindow.Show();
 
-        var typedText = _editor.Document.GetText(startOffset, _editor.CaretOffset - startOffset);
-        if (!string.IsNullOrEmpty(typedText))
+        SelectFirstCompletionItem();
+    }
+
+    private void ReplaceCompletionItems(IReadOnlyList<CompletionItem> items)
+    {
+        if (_completionWindow is null || _editor is null) return;
+
+        if (items.Count == 0)
         {
-            _completionWindow.CompletionList.SelectItem(typedText);
+            CloseCompletion();
+            return;
         }
 
-        System.Diagnostics.Debug.WriteLine($"[Completion Queue] Displayed {completionInfo.Items.Count} items");
+        var completionList = _completionWindow.CompletionList;
+        completionList.CompletionData.Clear();
+
+        foreach (var item in items)
+        {
+            completionList.CompletionData.Add(new CompletionData(item));
+        }
+
+        SelectFirstCompletionItem();
+    }
+
+    private void SelectFirstCompletionItem()
+    {
+        // Deferred to let ListBox sync with CompletionData
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                if (_completionWindow?.CompletionList is { } cl)
+                {
+                    var first = cl.CompletionData.FirstOrDefault();
+                    if (first is not null)
+                    {
+                        // This may throw due to ListBox sync issues, but selection still works
+                        cl.SelectedItem = first;
+                    }
+                }
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                // Ignore - selection state is updated before the exception
+            }
+        }, DispatcherPriority.Background);
+    }
+
+    private void RequestCompletionFilter()
+    {
+        if (_editor is null || RoslynQueueService is null || _currentCompletionSessionId is null) return;
+
+        var caretOffset = _editor.CaretOffset;
+        if (_completionStartOffset < 0 || _completionStartOffset > caretOffset || caretOffset > _editor.Document.TextLength)
+        {
+            return;
+        }
+
+        var filterText = _editor.Document.GetText(_completionStartOffset, caretOffset - _completionStartOffset);
+        if (filterText == _lastFilterText) return;
+
+        _lastFilterText = filterText;
+        _pendingCompletionRequestId = RoslynQueueService.RequestCompletionFilter(_currentCompletionSessionId.Value, filterText);
     }
 
     private void OnSignatureHelpReceived(object? sender, SignatureHelpResultEventArgs e)

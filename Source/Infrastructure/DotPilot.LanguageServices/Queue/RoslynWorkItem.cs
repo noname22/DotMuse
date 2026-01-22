@@ -17,12 +17,22 @@ public sealed record CompletionRequest(
     int Column,
     string DocumentText,
     CompletionTriggerKind TriggerKind,
-    char? TriggerCharacter) : RoslynWorkRequest;
+    char? TriggerCharacter,
+    string FilterText,
+    int StartOffset) : RoslynWorkRequest;
+
+public sealed record CompletionFilterRequest(
+    Guid SessionId,
+    string FilterText) : RoslynWorkRequest;
 
 public sealed record CompletionResult(
     Guid RequestId,
     bool Success,
-    CompletionInfo? Completions,
+    IReadOnlyList<CompletionItem>? Items,
+    int TotalCount,
+    Guid SessionId,
+    string FilterText,
+    int StartOffset,
     string? Error = null) : RoslynWorkResult(RequestId, Success, Error);
 
 // SignatureHelp

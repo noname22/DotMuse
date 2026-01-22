@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
 using Microsoft.Extensions.Logging;
@@ -8,15 +7,25 @@ namespace DotPilot.LanguageServices.Queue;
 
 public sealed class RoslynWorkQueue : IDisposable
 {
+    private const int MaxCompletionItems = 100;
+
     private readonly BlockingCollection<RoslynWorkRequest> _inputQueue = new();
     private readonly BlockingCollection<RoslynWorkResult> _outputQueue = new();
     private readonly System.Threading.Thread _workerThread;
     private readonly CancellationTokenSource _shutdownCts = new();
 
+    private readonly Dictionary<Guid, CachedCompletionSession> _completionCache = new();
+
     private readonly ICompletionService _completionService;
     private readonly IDiagnosticsService _diagnosticsService;
     private readonly INavigationService _navigationService;
     private readonly ILogger<RoslynWorkQueue> _logger;
+
+    private sealed class CachedCompletionSession
+    {
+        public required IReadOnlyList<CompletionItem> AllItems { get; init; }
+        public required DateTime CreatedAt { get; init; }
+    }
 
     public BlockingCollection<RoslynWorkResult> CompletedResults => _outputQueue;
 
@@ -42,7 +51,6 @@ public sealed class RoslynWorkQueue : IDisposable
     public void Enqueue(RoslynWorkRequest request)
     {
         _inputQueue.Add(request);
-        Debug.WriteLine($"[RoslynWorkQueue] Enqueued {request.GetType().Name} with ID {request.Id}");
     }
 
     private void WorkerLoop()
@@ -53,12 +61,10 @@ public sealed class RoslynWorkQueue : IDisposable
             {
                 try
                 {
-                    Debug.WriteLine($"[RoslynWorkQueue] Processing {request.GetType().Name} with ID {request.Id}");
-                    var stopwatch = Stopwatch.StartNew();
-
                     RoslynWorkResult result = request switch
                     {
                         CompletionRequest r => ProcessCompletion(r),
+                        CompletionFilterRequest r => ProcessCompletionFilter(r),
                         SignatureHelpRequest r => ProcessSignatureHelp(r),
                         HoverInfoRequest r => ProcessHoverInfo(r),
                         DiagnosticsRequest r => ProcessDiagnostics(r),
@@ -69,7 +75,6 @@ public sealed class RoslynWorkQueue : IDisposable
                     };
 
                     _outputQueue.Add(result);
-                    Debug.WriteLine($"[RoslynWorkQueue] Completed {request.GetType().Name} with ID {request.Id} in {stopwatch.ElapsedMilliseconds}ms");
                 }
                 catch (Exception ex)
                 {
@@ -79,7 +84,7 @@ public sealed class RoslynWorkQueue : IDisposable
         }
         catch (OperationCanceledException)
         {
-            Debug.WriteLine("[RoslynWorkQueue] Worker loop cancelled");
+            // Shutdown requested
         }
     }
 
@@ -96,13 +101,134 @@ public sealed class RoslynWorkQueue : IDisposable
                 request.TriggerCharacter,
                 _shutdownCts.Token).GetAwaiter().GetResult();
 
-            return new CompletionResult(request.Id, true, completions);
+            if (completions.Items.Count == 0)
+            {
+                return new CompletionResult(request.Id, true, [], 0, Guid.Empty, request.FilterText, request.StartOffset);
+            }
+
+            var sessionId = Guid.NewGuid();
+
+            CleanupOldCompletionSessions();
+
+            _completionCache[sessionId] = new CachedCompletionSession
+            {
+                AllItems = completions.Items,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var filtered = FilterAndLimit(completions.Items, request.FilterText, MaxCompletionItems);
+
+            return new CompletionResult(request.Id, true, filtered, completions.Items.Count, sessionId, request.FilterText, request.StartOffset);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting completions");
-            return new CompletionResult(request.Id, false, null, ex.Message);
+            return new CompletionResult(request.Id, false, null, 0, Guid.Empty, "", 0, ex.Message);
         }
+    }
+
+    private CompletionResult ProcessCompletionFilter(CompletionFilterRequest request)
+    {
+        if (!_completionCache.TryGetValue(request.SessionId, out var session))
+        {
+            return new CompletionResult(request.Id, false, null, 0, request.SessionId, request.FilterText, 0, "Session expired");
+        }
+
+        var filtered = FilterAndLimit(session.AllItems, request.FilterText, MaxCompletionItems);
+
+        return new CompletionResult(request.Id, true, filtered, session.AllItems.Count, request.SessionId, request.FilterText, 0);
+    }
+
+    private void CleanupOldCompletionSessions()
+    {
+        var cutoff = DateTime.UtcNow.AddMinutes(-5);
+        var expiredSessions = _completionCache
+            .Where(kvp => kvp.Value.CreatedAt < cutoff)
+            .Select(kvp => kvp.Key)
+            .ToList();
+
+        foreach (var sessionId in expiredSessions)
+        {
+            _completionCache.Remove(sessionId);
+        }
+    }
+
+    public void InvalidateCompletionSession(Guid sessionId)
+    {
+        _completionCache.Remove(sessionId);
+    }
+
+    private static List<CompletionItem> FilterAndLimit(IReadOnlyList<CompletionItem> items, string query, int limit)
+    {
+        if (string.IsNullOrEmpty(query))
+        {
+            return items.Take(limit).ToList();
+        }
+
+        return items
+            .Select(item => (Item: item, Quality: GetMatchQuality(item.Label, query)))
+            .Where(x => x.Quality > 0)
+            .OrderByDescending(x => x.Quality)
+            .ThenBy(x => x.Item.SortPriority ?? 0)
+            .Take(limit)
+            .Select(x => x.Item)
+            .ToList();
+    }
+
+    private static int GetMatchQuality(string itemText, string query)
+    {
+        if (string.IsNullOrEmpty(itemText))
+            return 0;
+
+        // Exact match (case-sensitive)
+        if (itemText == query)
+            return 10;
+
+        // Exact match (case-insensitive)
+        if (string.Equals(itemText, query, StringComparison.OrdinalIgnoreCase))
+            return 9;
+
+        // Prefix match (case-sensitive)
+        if (itemText.StartsWith(query, StringComparison.Ordinal))
+            return 8;
+
+        // Prefix match (case-insensitive)
+        if (itemText.StartsWith(query, StringComparison.OrdinalIgnoreCase))
+            return 7;
+
+        // CamelCase matching (e.g., "AME" matches "AbandonedMutexException")
+        if (CamelCaseMatch(itemText, query))
+            return 5;
+
+        // Contains match (case-insensitive)
+        if (itemText.Contains(query, StringComparison.OrdinalIgnoreCase))
+            return 2;
+
+        return 0;
+    }
+
+    private static bool CamelCaseMatch(string text, string query)
+    {
+        if (string.IsNullOrEmpty(query))
+            return true;
+
+        var queryIndex = 0;
+        var queryUpper = query.ToUpperInvariant();
+
+        for (var i = 0; i < text.Length && queryIndex < query.Length; i++)
+        {
+            var c = text[i];
+            var isWordStart = i == 0 ||
+                              char.IsUpper(c) ||
+                              (i > 0 && text[i - 1] == '_');
+
+            if (isWordStart && char.ToUpperInvariant(c) == queryUpper[queryIndex])
+            {
+                queryIndex++;
+            }
+        }
+
+        return queryIndex == query.Length;
     }
 
     private SignatureHelpResult ProcessSignatureHelp(SignatureHelpRequest request)

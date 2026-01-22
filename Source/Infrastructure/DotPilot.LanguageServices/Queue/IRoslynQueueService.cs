@@ -10,7 +10,13 @@ public interface IRoslynQueueService
         int column,
         string documentText,
         CompletionTriggerKind triggerKind,
-        char? triggerCharacter);
+        char? triggerCharacter,
+        string filterText,
+        int startOffset);
+
+    Guid RequestCompletionFilter(Guid sessionId, string filterText);
+
+    void InvalidateCompletionSession(Guid sessionId);
 
     Guid RequestSignatureHelp(
         string filePath,

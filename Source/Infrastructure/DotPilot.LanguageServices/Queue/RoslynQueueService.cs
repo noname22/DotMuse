@@ -35,11 +35,25 @@ public sealed class RoslynQueueService : IRoslynQueueService, IDisposable
         int column,
         string documentText,
         CompletionTriggerKind triggerKind,
-        char? triggerCharacter)
+        char? triggerCharacter,
+        string filterText,
+        int startOffset)
     {
-        var request = new CompletionRequest(filePath, line, column, documentText, triggerKind, triggerCharacter);
+        var request = new CompletionRequest(filePath, line, column, documentText, triggerKind, triggerCharacter, filterText, startOffset);
         _workQueue.Enqueue(request);
         return request.Id;
+    }
+
+    public Guid RequestCompletionFilter(Guid sessionId, string filterText)
+    {
+        var request = new CompletionFilterRequest(sessionId, filterText);
+        _workQueue.Enqueue(request);
+        return request.Id;
+    }
+
+    public void InvalidateCompletionSession(Guid sessionId)
+    {
+        _workQueue.InvalidateCompletionSession(sessionId);
     }
 
     public Guid RequestSignatureHelp(

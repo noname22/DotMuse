@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -79,6 +81,7 @@ public partial class CodeEditor : UserControl
 
     public event EventHandler<CaretPositionChangedEventArgs>? CaretPositionChanged;
     public event EventHandler<BreakpointToggledEventArgs>? BreakpointToggled;
+    public event EventHandler<ZoomRequestedEventArgs>? ZoomRequested;
 
     public CodeEditor()
     {
@@ -114,6 +117,9 @@ public partial class CodeEditor : UserControl
         _editor.TextArea.TextView.LineTransformers.Add(_unusedCodeDimmer);
 
         _editor.TextArea.TextView.PointerMoved += OnTextViewPointerMoved;
+        _editor.AddHandler(PointerWheelChangedEvent, OnEditorPointerWheelChanged, RoutingStrategies.Tunnel);
+
+        _editor.Bind(TextEditor.FontSizeProperty, this.GetObservable(TemplatedControl.FontSizeProperty));
 
         // Apply the bound document if it was set before the editor was loaded
         if (Document is not null)
@@ -339,6 +345,16 @@ public partial class CodeEditor : UserControl
         _editor?.TextArea.TextView.Redraw();
     }
 
+    private void OnEditorPointerWheelChanged(object? sender, PointerWheelEventArgs e)
+    {
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            var delta = e.Delta.Y > 0 ? 5 : -5;
+            ZoomRequested?.Invoke(this, new ZoomRequestedEventArgs(delta));
+            e.Handled = true;
+        }
+    }
+
     private void OnTextViewPointerMoved(object? sender, PointerEventArgs e)
     {
         if (_editor is null || _squiggleRenderer is null) return;
@@ -393,4 +409,9 @@ public sealed class BreakpointToggledEventArgs(string filePath, int line) : Even
 {
     public string FilePath { get; } = filePath;
     public int Line { get; } = line;
+}
+
+public sealed class ZoomRequestedEventArgs(int delta) : EventArgs
+{
+    public int Delta { get; } = delta;
 }

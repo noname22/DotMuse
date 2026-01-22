@@ -61,6 +61,18 @@
                     <MenuItem Header="_Debug Output" Command="{Binding ShowDebugOutputCommand}" />
                     <Separator />
                     <MenuItem Header="Toggle _Dark Theme" Command="{Binding ToggleThemeCommand}" />
+                    <Separator />
+                    <MenuItem Header="_Zoom">
+                        <MenuItem Header="25%" Command="{Binding SetZoomCommand}" CommandParameter="25" />
+                        <MenuItem Header="50%" Command="{Binding SetZoomCommand}" CommandParameter="50" />
+                        <MenuItem Header="75%" Command="{Binding SetZoomCommand}" CommandParameter="75" />
+                        <MenuItem Header="100%" Command="{Binding SetZoomCommand}" CommandParameter="100" />
+                        <MenuItem Header="125%" Command="{Binding SetZoomCommand}" CommandParameter="125" />
+                        <MenuItem Header="150%" Command="{Binding SetZoomCommand}" CommandParameter="150" />
+                        <MenuItem Header="175%" Command="{Binding SetZoomCommand}" CommandParameter="175" />
+                        <MenuItem Header="200%" Command="{Binding SetZoomCommand}" CommandParameter="200" />
+                        <MenuItem Header="250%" Command="{Binding SetZoomCommand}" CommandParameter="250" />
+                    </MenuItem>
                 </MenuItem>
 
                 <MenuItem Header="_Build">
@@ -127,7 +139,7 @@
 
         <!-- Status Bar -->
         <Border DockPanel.Dock="Bottom" Background="#007ACC" Height="22" Padding="8,0">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Column="0"
                            Text="{Binding StatusText}"
                            Foreground="White"
@@ -141,14 +153,20 @@
                     <Run Text="Ln " /><Run Text="{Binding CursorLine}" /><Run Text=", Col " /><Run Text="{Binding CursorColumn}" />
                 </TextBlock>
 
-                <ProgressBar Grid.Column="2"
+                <TextBlock Grid.Column="2"
+                           Text="{Binding ZoomLevel, StringFormat='Zoom: {0}%'}"
+                           Foreground="White"
+                           VerticalAlignment="Center"
+                           Margin="16,0" />
+
+                <ProgressBar Grid.Column="3"
                              IsVisible="{Binding IsBuildInProgress}"
                              IsIndeterminate="True"
                              Width="100"
                              Height="4"
                              Margin="16,0" />
 
-                <TextBlock Grid.Column="3"
+                <TextBlock Grid.Column="4"
                            Text="{Binding DebugState, StringFormat='Debug: {0}'}"
                            Foreground="White"
                            VerticalAlignment="Center"

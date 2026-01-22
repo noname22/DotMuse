@@ -13,5 +13,6 @@
                        FilePath="{Binding FilePath}"
                        CaretLine="{Binding CaretLine, Mode=TwoWay}"
                        CaretColumn="{Binding CaretColumn, Mode=TwoWay}"
-                       IsModified="{Binding IsDirty, Mode=TwoWay}" />
+                       IsModified="{Binding IsDirty, Mode=TwoWay}"
+                       FontSize="{Binding FontSize}" />
 </UserControl>

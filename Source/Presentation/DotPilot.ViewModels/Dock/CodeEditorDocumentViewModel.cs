@@ -15,6 +15,9 @@ public partial class CodeEditorDocumentViewModel : DocumentViewModelBase
     [ObservableProperty]
     private DocumentKind _documentKind = DocumentKind.Unknown;
 
+    [ObservableProperty]
+    private double _fontSize = 14.0;
+
     public TextDocument Document { get; }
 
     public CodeEditorDocumentViewModel()

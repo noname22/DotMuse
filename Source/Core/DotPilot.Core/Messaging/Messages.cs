@@ -39,3 +39,5 @@ public enum StatusBarSeverity
 }
 
 public sealed record OpenSolutionRequestedMessage;
+
+public sealed record ZoomRequestedMessage(int Delta);

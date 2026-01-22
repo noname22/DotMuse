@@ -3,6 +3,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
+using DotPilot.Core.Messaging;
 using DotPilot.Editor;
 using DotPilot.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,7 @@ public partial class CodeEditorDocumentView : UserControl
         {
             _editorFilePath = editor.FilePath;
             editor.BreakpointToggled += OnBreakpointToggled;
+            editor.ZoomRequested += OnZoomRequested;
             SyncBreakpointsToMargin(editor);
 
             var completionService = ServiceLocator.Services?.GetService<ICompletionService>();
@@ -72,6 +74,7 @@ public partial class CodeEditorDocumentView : UserControl
         if (_editor is { } editor)
         {
             editor.BreakpointToggled -= OnBreakpointToggled;
+            editor.ZoomRequested -= OnZoomRequested;
         }
 
         if (_debugService is not null)
@@ -92,6 +95,12 @@ public partial class CodeEditorDocumentView : UserControl
     {
         var breakpointService = ServiceLocator.Services?.GetService<IBreakpointService>();
         breakpointService?.ToggleBreakpoint(e.FilePath, e.Line);
+    }
+
+    private void OnZoomRequested(object? sender, ZoomRequestedEventArgs e)
+    {
+        var messenger = ServiceLocator.Services?.GetService<IMessenger>();
+        messenger?.Send(new ZoomRequestedMessage(e.Delta));
     }
 
     private void SyncBreakpointsToMargin(CodeEditor editor)

@@ -11,6 +11,8 @@ namespace DotPilot.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
+    private const double BaseFontSize = 14.0;
+
     private readonly ISolutionService _solutionService;
     private readonly IDocumentService _documentService;
     private readonly IBuildService _buildService;
@@ -58,6 +60,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _showCursorPosition;
+
+    [ObservableProperty]
+    private int _zoomLevel = 100;
 
     public MainWindowViewModel(
         ISolutionService solutionService,
@@ -110,6 +115,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _messenger.Register<NavigateToLocationMessage>(this, OnNavigateToLocation);
         _messenger.Register<StatusBarUpdateMessage>(this, msg => StatusText = msg.Text);
         _messenger.Register<OpenSolutionRequestedMessage>(this, OnOpenSolutionRequested);
+        _messenger.Register<ZoomRequestedMessage>(this, OnZoomRequested);
     }
 
     private void OnSolutionOpened(object? sender, SolutionOpenedEventArgs e)
@@ -207,6 +213,12 @@ public partial class MainWindowViewModel : ViewModelBase
         await OpenSolutionAsync();
     }
 
+    private void OnZoomRequested(ZoomRequestedMessage message)
+    {
+        var newZoom = ZoomLevel + message.Delta;
+        ZoomLevel = Math.Clamp(newZoom, 25, 250);
+    }
+
     private async Task NavigateToLocationAsync(Location location)
     {
         var doc = await OpenDocumentAsync(location.FilePath);
@@ -222,6 +234,7 @@ public partial class MainWindowViewModel : ViewModelBase
         await _documentService.OpenDocumentAsync(filePath);
         var content = await File.ReadAllTextAsync(filePath);
         var viewModel = new CodeEditorDocumentViewModel(filePath, content);
+        viewModel.FontSize = BaseFontSize * ZoomLevel / 100.0;
 
         _dockFactory.OpenDocument(viewModel);
         return viewModel;
@@ -488,5 +501,28 @@ public partial class MainWindowViewModel : ViewModelBase
     private void Exit()
     {
         Environment.Exit(0);
+    }
+
+    partial void OnZoomLevelChanged(int value)
+    {
+        ApplyZoomToAllDocuments();
+    }
+
+    private void ApplyZoomToAllDocuments()
+    {
+        var fontSize = BaseFontSize * ZoomLevel / 100.0;
+        foreach (var doc in _dockFactory.GetAllDocumentViewModels())
+        {
+            doc.FontSize = fontSize;
+        }
+    }
+
+    [RelayCommand]
+    private void SetZoom(string level)
+    {
+        if (int.TryParse(level, out var zoomLevel))
+        {
+            ZoomLevel = zoomLevel;
+        }
     }
 }

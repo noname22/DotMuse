@@ -44,6 +44,7 @@ public partial class CodeEditorDocumentView : UserControl
             if (completionService is not null)
             {
                 editor.SignatureHelpProvider = completionService.GetSignatureHelpAsync;
+                editor.CompletionProvider = completionService.GetCompletionsAsync;
             }
         }
 

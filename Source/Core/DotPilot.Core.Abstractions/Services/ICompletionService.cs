@@ -8,6 +8,7 @@ public interface ICompletionService
         string filePath,
         int line,
         int column,
+        string documentText,
         CompletionTriggerKind triggerKind = CompletionTriggerKind.Invoked,
         char? triggerCharacter = null,
         CancellationToken cancellationToken = default);

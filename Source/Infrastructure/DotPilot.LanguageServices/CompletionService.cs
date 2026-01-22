@@ -28,6 +28,7 @@ public sealed class CompletionService : ICompletionService
         string filePath,
         int line,
         int column,
+        string documentText,
         Core.Abstractions.Services.CompletionTriggerKind triggerKind = Core.Abstractions.Services.CompletionTriggerKind.Invoked,
         char? triggerCharacter = null,
         CancellationToken cancellationToken = default)
@@ -38,7 +39,15 @@ public sealed class CompletionService : ICompletionService
             return new CompletionInfo([], false);
         }
 
-        var text = await document.GetTextAsync(cancellationToken);
+        await _workspaceManager.UpdateDocumentAsync(document.Id, documentText, cancellationToken).ConfigureAwait(false);
+
+        document = _workspaceManager.GetDocument(filePath);
+        if (document is null)
+        {
+            return new CompletionInfo([], false);
+        }
+
+        var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         var position = text.Lines.GetPosition(new Microsoft.CodeAnalysis.Text.LinePosition(line - 1, column - 1));
 
         var completionService = Microsoft.CodeAnalysis.Completion.CompletionService.GetService(document);

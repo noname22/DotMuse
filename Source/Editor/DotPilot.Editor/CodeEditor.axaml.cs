@@ -14,12 +14,18 @@ using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.TextMate;
 using DotPilot.Core.Abstractions.Models;
+using DotPilot.Core.Abstractions.Services;
 using TextMateSharp.Grammars;
 
 namespace DotPilot.Editor;
 
 public delegate Task<SignatureHelpInfo?> SignatureHelpProviderDelegate(
     string filePath, int line, int column, string documentText, CancellationToken cancellationToken);
+
+public delegate Task<CompletionInfo> CompletionProviderDelegate(
+    string filePath, int line, int column, string documentText,
+    CompletionTriggerKind triggerKind, char? triggerCharacter,
+    CancellationToken cancellationToken);
 
 public partial class CodeEditor : UserControl
 {
@@ -30,6 +36,8 @@ public partial class CodeEditor : UserControl
     private UnusedCodeDimmer? _unusedCodeDimmer;
     private OverloadInsightWindow? _signatureHelpWindow;
     private CancellationTokenSource? _signatureHelpCts;
+    private CompletionWindow? _completionWindow;
+    private CancellationTokenSource? _completionCts;
     private readonly RegistryOptions _registryOptions;
 
     public static readonly StyledProperty<TextDocument?> DocumentProperty =
@@ -78,6 +86,7 @@ public partial class CodeEditor : UserControl
     }
 
     public SignatureHelpProviderDelegate? SignatureHelpProvider { get; set; }
+    public CompletionProviderDelegate? CompletionProvider { get; set; }
 
     public event EventHandler<CaretPositionChangedEventArgs>? CaretPositionChanged;
     public event EventHandler<BreakpointToggledEventArgs>? BreakpointToggled;
@@ -230,25 +239,38 @@ public partial class CodeEditor : UserControl
 
     private void OnTextEntered(object? sender, TextInputEventArgs e)
     {
-        if (_editor is null || SignatureHelpProvider is null) return;
+        if (_editor is null) return;
 
         var text = e.Text;
         if (string.IsNullOrEmpty(text)) return;
 
-        switch (text[0])
+        var ch = text[0];
+
+        if (ch == '.' && CompletionProvider is not null)
         {
-            case '(':
-            case ',':
-                // Capture UI values on UI thread before offloading
-                var filePath = FilePath;
-                var location = _editor.Document.GetLocation(_editor.CaretOffset);
-                var documentText = _editor.Document.Text;
-                var provider = SignatureHelpProvider;
-                _ = Task.Run(() => ShowSignatureHelpAsync(filePath, location.Line, location.Column, documentText, provider));
-                break;
-            case ')':
-                CloseSignatureHelp();
-                break;
+            var filePath = FilePath;
+            var location = _editor.Document.GetLocation(_editor.CaretOffset);
+            var documentText = _editor.Document.Text;
+            var provider = CompletionProvider;
+            _ = Task.Run(() => ShowCompletionAsync(filePath, location.Line, location.Column, documentText, CompletionTriggerKind.TriggerCharacter, '.', provider));
+        }
+
+        if (SignatureHelpProvider is not null)
+        {
+            switch (ch)
+            {
+                case '(':
+                case ',':
+                    var filePath = FilePath;
+                    var location = _editor.Document.GetLocation(_editor.CaretOffset);
+                    var documentText = _editor.Document.Text;
+                    var provider = SignatureHelpProvider;
+                    _ = Task.Run(() => ShowSignatureHelpAsync(filePath, location.Line, location.Column, documentText, provider));
+                    break;
+                case ')':
+                    CloseSignatureHelp();
+                    break;
+            }
         }
     }
 
@@ -307,6 +329,65 @@ public partial class CodeEditor : UserControl
         _signatureHelpCts?.Cancel();
         _signatureHelpWindow?.Close();
         _signatureHelpWindow = null;
+    }
+
+    private async Task ShowCompletionAsync(
+        string filePath,
+        int line,
+        int column,
+        string documentText,
+        CompletionTriggerKind triggerKind,
+        char? triggerChar,
+        CompletionProviderDelegate provider)
+    {
+        _completionCts?.Cancel();
+        _completionCts = new CancellationTokenSource();
+        var token = _completionCts.Token;
+
+        try
+        {
+            var completionInfo = await provider(
+                filePath,
+                line,
+                column,
+                documentText,
+                triggerKind,
+                triggerChar,
+                token).ConfigureAwait(false);
+
+            if (completionInfo.Items.Count == 0)
+            {
+                return;
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (_editor is null) return;
+
+                if (_completionWindow is not null)
+                {
+                    return;
+                }
+
+                _completionWindow = new CompletionWindow(_editor.TextArea);
+                foreach (var item in completionInfo.Items)
+                {
+                    _completionWindow.CompletionList.CompletionData.Add(new CompletionData(item));
+                }
+                _completionWindow.Closed += (_, _) => _completionWindow = null;
+                _completionWindow.Show();
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void CloseCompletion()
+    {
+        _completionCts?.Cancel();
+        _completionWindow?.Close();
+        _completionWindow = null;
     }
 
     public void GoToLine(int line, int column = 1)

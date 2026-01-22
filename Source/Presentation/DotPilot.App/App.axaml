@@ -3,6 +3,7 @@
              xmlns:views="using:DotPilot.Views"
              xmlns:dock="using:Dock.Avalonia.Themes.Fluent"
              xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:cc="using:AvaloniaEdit.CodeCompletion"
              x:Class="DotPilot.App.App"
              RequestedThemeVariant="Dark">
 
@@ -15,6 +16,14 @@
         <dock:DockFluentTheme />
         <!-- AvaloniaEdit styles (required for TextEditor to render) -->
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+        <!-- Larger up/down buttons in signature help -->
+        <Style Selector="cc|OverloadViewer Button">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+        </Style>
+        <Style Selector="cc|OverloadViewer StackPanel > TextBlock">
+            <Setter Property="FontFamily" Value="avares://DotPilot.Resources/Fonts#JetBrains Mono" />
+        </Style>
         <!-- DataGrid styles (required for DataGrid to render) -->
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
         <!-- Material Icons -->

@@ -8,6 +8,7 @@ namespace DotPilot.Editor;
 public class DiagnosticSquiggleRenderer : IBackgroundRenderer
 {
     private readonly TextView _textView;
+    private readonly HashSet<int> _dirtyLines = [];
     private IReadOnlyList<DiagnosticInfo> _diagnostics = [];
 
     private static readonly Color ErrorColor = Color.Parse("#F14C4C");
@@ -21,14 +22,46 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
 
     public KnownLayer Layer => KnownLayer.Text;
 
+    public void MarkLinesAsDirty(int offset, int removalLength, string insertedText)
+    {
+        var document = _textView.Document;
+        if (document is null) return;
+
+        try
+        {
+            var startLine = document.GetLineByOffset(offset).LineNumber;
+            var endLine = startLine;
+
+            if (insertedText.Length > 0)
+            {
+                var endOffset = Math.Min(offset + insertedText.Length, document.TextLength);
+                endLine = document.GetLineByOffset(endOffset).LineNumber;
+            }
+
+            for (var line = startLine; line <= endLine; line++)
+            {
+                _dirtyLines.Add(line);
+            }
+
+            _textView.InvalidateLayer(Layer);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            // Document state inconsistent, ignore
+        }
+    }
+
     public void SetDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
     {
         _diagnostics = diagnostics;
+        _dirtyLines.Clear();
         _textView.InvalidateLayer(Layer);
     }
 
     public DiagnosticInfo? GetDiagnosticAtPosition(int line, int column)
     {
+        if (_dirtyLines.Contains(line)) return null;
+
         foreach (var diagnostic in _diagnostics)
         {
             if (diagnostic.Severity == DiagnosticSeverity.Hidden) continue;
@@ -53,6 +86,8 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
         foreach (var visualLine in textView.VisualLines)
         {
             var lineNumber = visualLine.FirstDocumentLine.LineNumber;
+
+            if (_dirtyLines.Contains(lineNumber)) continue;
 
             foreach (var diagnostic in _diagnostics)
             {

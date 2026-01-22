@@ -167,13 +167,17 @@ public partial class CodeEditor : UserControl
         if (_editor is null) return;
 
         _editor.Document = document;
-        document.TextChanged += OnDocumentTextChanged;
+        document.Changed += OnDocumentChanged;
     }
 
-    private void OnDocumentTextChanged(object? sender, EventArgs e)
+    private void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
     {
         IsModified = true;
-        TextContentChanged?.Invoke(this, new TextContentChangedEventArgs(_editor?.Document.Text ?? string.Empty));
+        TextContentChanged?.Invoke(this, new TextContentChangedEventArgs(
+            _editor?.Document.Text ?? string.Empty,
+            e.Offset,
+            e.RemovalLength,
+            e.InsertedText.Text));
     }
 
     private void UpdateSyntaxHighlighting()
@@ -418,7 +422,14 @@ public sealed class ZoomRequestedEventArgs(int delta) : EventArgs
     public int Delta { get; } = delta;
 }
 
-public sealed class TextContentChangedEventArgs(string text) : EventArgs
+public sealed class TextContentChangedEventArgs(
+    string text,
+    int offset,
+    int removalLength,
+    string insertedText) : EventArgs
 {
     public string Text { get; } = text;
+    public int Offset { get; } = offset;
+    public int RemovalLength { get; } = removalLength;
+    public string InsertedText { get; } = insertedText;
 }

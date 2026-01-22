@@ -64,7 +64,36 @@ public sealed class WorkspaceManager : IDisposable
         WorkspaceChanged?.Invoke(this, new WorkspaceChangedEventArgs(WorkspaceChangeKind.SolutionClosed));
     }
 
-    public async Task UpdateDocumentAsync(DocumentId documentId, string text, CancellationToken cancellationToken = default)
+    public async Task UpdateDocumentAsync(
+        DocumentId documentId,
+        IReadOnlyList<Microsoft.CodeAnalysis.Text.TextChange> changes,
+        CancellationToken cancellationToken = default)
+    {
+        if (_workspace is null || _solution is null || changes.Count == 0) return;
+
+        await _workspaceLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var document = _solution.GetDocument(documentId);
+            if (document is null) return;
+
+            var oldText = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
+            var newText = oldText.WithChanges(changes);
+
+            _solution = _solution.WithDocumentText(documentId, newText);
+        }
+        finally
+        {
+            _workspaceLock.Release();
+        }
+
+        DocumentChanged?.Invoke(this, new DocumentChangedEventArgs(documentId));
+    }
+
+    public async Task UpdateDocumentAsync(
+        DocumentId documentId,
+        string text,
+        CancellationToken cancellationToken = default)
     {
         if (_workspace is null || _solution is null) return;
 
@@ -74,7 +103,12 @@ public sealed class WorkspaceManager : IDisposable
             var document = _solution.GetDocument(documentId);
             if (document is null) return;
 
-            var newText = Microsoft.CodeAnalysis.Text.SourceText.From(text);
+            var oldText = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
+            var change = new Microsoft.CodeAnalysis.Text.TextChange(
+                new Microsoft.CodeAnalysis.Text.TextSpan(0, oldText.Length),
+                text);
+            var newText = oldText.WithChanges(change);
+
             _solution = _solution.WithDocumentText(documentId, newText);
         }
         finally

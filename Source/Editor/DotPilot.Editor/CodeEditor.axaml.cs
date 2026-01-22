@@ -38,6 +38,8 @@ public partial class CodeEditor : UserControl
     private CancellationTokenSource? _signatureHelpCts;
     private CompletionWindow? _completionWindow;
     private CancellationTokenSource? _completionCts;
+    private Timer? _completionDebounceTimer;
+    private Action? _pendingCompletionAction;
     private readonly RegistryOptions _registryOptions;
 
     public static readonly StyledProperty<TextDocument?> DocumentProperty =
@@ -278,7 +280,19 @@ public partial class CodeEditor : UserControl
             }
             else if ((char.IsLetter(ch) || ch == '_') && _completionWindow is null)
             {
-                _ = Task.Run(() => ShowCompletionAsync(filePath, location.Line, location.Column, documentText, CompletionTriggerKind.Invoked, null, provider));
+                // Store the action to execute after debounce
+                _pendingCompletionAction = () => _ = ShowCompletionAsync(
+                    filePath, location.Line, location.Column, documentText,
+                    CompletionTriggerKind.Invoked, null, provider);
+
+                if (_completionDebounceTimer is null)
+                {
+                    _completionDebounceTimer = new Timer(OnCompletionDebounceTimerElapsed, null, 150, Timeout.Infinite);
+                }
+                else
+                {
+                    _completionDebounceTimer.Change(150, Timeout.Infinite);
+                }
             }
         }
 
@@ -429,8 +443,17 @@ public partial class CodeEditor : UserControl
         }
     }
 
+    private void OnCompletionDebounceTimerElapsed(object? state)
+    {
+        var action = _pendingCompletionAction;
+        _pendingCompletionAction = null;
+        action?.Invoke();
+    }
+
     private void CloseCompletion()
     {
+        _completionDebounceTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+        _pendingCompletionAction = null;
         _completionCts?.Cancel();
         _completionWindow?.Close();
         _completionWindow = null;

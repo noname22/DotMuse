@@ -134,10 +134,12 @@
                            VerticalAlignment="Center" />
 
                 <TextBlock Grid.Column="1"
-                           Text="{Binding DebugState, StringFormat='Debug: {0}'}"
+                           IsVisible="{Binding ShowCursorPosition}"
                            Foreground="White"
                            VerticalAlignment="Center"
-                           Margin="16,0" />
+                           Margin="16,0">
+                    <Run Text="Ln " /><Run Text="{Binding CursorLine}" /><Run Text=", Col " /><Run Text="{Binding CursorColumn}" />
+                </TextBlock>
 
                 <ProgressBar Grid.Column="2"
                              IsVisible="{Binding IsBuildInProgress}"
@@ -145,6 +147,12 @@
                              Width="100"
                              Height="4"
                              Margin="16,0" />
+
+                <TextBlock Grid.Column="3"
+                           Text="{Binding DebugState, StringFormat='Debug: {0}'}"
+                           Foreground="White"
+                           VerticalAlignment="Center"
+                           Margin="16,0,0,0" />
             </Grid>
         </Border>
 

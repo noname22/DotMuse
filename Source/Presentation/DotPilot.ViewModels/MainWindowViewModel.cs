@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Controls;
@@ -47,6 +48,17 @@ public partial class MainWindowViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(StepOutCommand))]
     private bool _canStep;
 
+    private CodeEditorDocumentViewModel? _trackedDocument;
+
+    [ObservableProperty]
+    private int _cursorLine = 1;
+
+    [ObservableProperty]
+    private int _cursorColumn = 1;
+
+    [ObservableProperty]
+    private bool _showCursorPosition;
+
     public MainWindowViewModel(
         ISolutionService solutionService,
         IDocumentService documentService,
@@ -81,6 +93,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _buildService.BuildCompleted += OnBuildCompleted;
         _debugService.StateChanged += OnDebugStateChanged;
         _toolDownloadService.DownloadProgress += OnToolDownloadProgress;
+        ((INotifyPropertyChanged)_dockFactory.DocumentDock!).PropertyChanged += OnDocumentDockPropertyChanged;
     }
 
     private void OnToolDownloadProgress(object? sender, ToolDownloadProgressEventArgs e)
@@ -135,6 +148,48 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         CanStop = DebugState is DebugState.Running or DebugState.Paused;
         CanStep = DebugState == DebugState.Paused;
+    }
+
+    private void OnDocumentDockPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IDocumentDock.ActiveDockable))
+        {
+            UpdateTrackedDocument();
+        }
+    }
+
+    private void UpdateTrackedDocument()
+    {
+        if (_trackedDocument is not null)
+        {
+            _trackedDocument.PropertyChanged -= OnTrackedDocumentPropertyChanged;
+        }
+
+        _trackedDocument = _dockFactory.GetActiveDocumentViewModel();
+
+        if (_trackedDocument is not null)
+        {
+            _trackedDocument.PropertyChanged += OnTrackedDocumentPropertyChanged;
+            CursorLine = _trackedDocument.CaretLine;
+            CursorColumn = _trackedDocument.CaretColumn;
+            ShowCursorPosition = true;
+        }
+        else
+        {
+            ShowCursorPosition = false;
+        }
+    }
+
+    private void OnTrackedDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CodeEditorDocumentViewModel.CaretLine))
+        {
+            CursorLine = _trackedDocument!.CaretLine;
+        }
+        else if (e.PropertyName == nameof(CodeEditorDocumentViewModel.CaretColumn))
+        {
+            CursorColumn = _trackedDocument!.CaretColumn;
+        }
     }
 
     private async void OnDocumentOpenRequested(DocumentOpenedMessage message)

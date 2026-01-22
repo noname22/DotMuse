@@ -82,6 +82,7 @@ public partial class CodeEditor : UserControl
     public event EventHandler<CaretPositionChangedEventArgs>? CaretPositionChanged;
     public event EventHandler<BreakpointToggledEventArgs>? BreakpointToggled;
     public event EventHandler<ZoomRequestedEventArgs>? ZoomRequested;
+    public event EventHandler<TextContentChangedEventArgs>? TextContentChanged;
 
     public CodeEditor()
     {
@@ -172,6 +173,7 @@ public partial class CodeEditor : UserControl
     private void OnDocumentTextChanged(object? sender, EventArgs e)
     {
         IsModified = true;
+        TextContentChanged?.Invoke(this, new TextContentChangedEventArgs(_editor?.Document.Text ?? string.Empty));
     }
 
     private void UpdateSyntaxHighlighting()
@@ -414,4 +416,9 @@ public sealed class BreakpointToggledEventArgs(string filePath, int line) : Even
 public sealed class ZoomRequestedEventArgs(int delta) : EventArgs
 {
     public int Delta { get; } = delta;
+}
+
+public sealed class TextContentChangedEventArgs(string text) : EventArgs
+{
+    public string Text { get; } = text;
 }

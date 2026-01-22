@@ -6,6 +6,7 @@ using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Editor;
 using DotPilot.ViewModels;
+using DotPilot.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Views.Documents;
@@ -14,8 +15,10 @@ public partial class CodeEditorDocumentView : UserControl
 {
     private IDebugService? _debugService;
     private IDiagnosticsService? _diagnosticsService;
+    private WorkspaceManager? _workspaceManager;
     private CodeEditor? _editor;
     private string? _editorFilePath;
+    private CancellationTokenSource? _textChangeCts;
 
     public CodeEditorDocumentView()
     {
@@ -32,6 +35,7 @@ public partial class CodeEditorDocumentView : UserControl
             _editorFilePath = editor.FilePath;
             editor.BreakpointToggled += OnBreakpointToggled;
             editor.ZoomRequested += OnZoomRequested;
+            editor.TextContentChanged += OnTextContentChanged;
             SyncBreakpointsToMargin(editor);
 
             var completionService = ServiceLocator.Services?.GetService<ICompletionService>();
@@ -40,6 +44,8 @@ public partial class CodeEditorDocumentView : UserControl
                 editor.SignatureHelpProvider = completionService.GetSignatureHelpAsync;
             }
         }
+
+        _workspaceManager = ServiceLocator.Services?.GetService<WorkspaceManager>();
 
         _debugService = ServiceLocator.Services?.GetService<IDebugService>();
         if (_debugService is not null)
@@ -71,10 +77,15 @@ public partial class CodeEditorDocumentView : UserControl
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
+        _textChangeCts?.Cancel();
+        _textChangeCts?.Dispose();
+        _textChangeCts = null;
+
         if (_editor is { } editor)
         {
             editor.BreakpointToggled -= OnBreakpointToggled;
             editor.ZoomRequested -= OnZoomRequested;
+            editor.TextContentChanged -= OnTextContentChanged;
         }
 
         if (_debugService is not null)
@@ -101,6 +112,36 @@ public partial class CodeEditorDocumentView : UserControl
     {
         var messenger = ServiceLocator.Services?.GetService<IMessenger>();
         messenger?.Send(new ZoomRequestedMessage(e.Delta));
+    }
+
+    private void OnTextContentChanged(object? sender, TextContentChangedEventArgs e)
+    {
+        if (_workspaceManager is null || _editorFilePath is null) return;
+
+        var documentId = _workspaceManager.GetDocumentId(_editorFilePath);
+        if (documentId is null) return;
+
+        _textChangeCts?.Cancel();
+        _textChangeCts = new CancellationTokenSource();
+        var token = _textChangeCts.Token;
+        var text = e.Text;
+
+        _ = UpdateDocumentWithDebounceAsync(documentId, text, token);
+    }
+
+    private async Task UpdateDocumentWithDebounceAsync(
+        Microsoft.CodeAnalysis.DocumentId documentId,
+        string text,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+            await _workspaceManager!.UpdateDocumentAsync(documentId, text, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private void SyncBreakpointsToMargin(CodeEditor editor)

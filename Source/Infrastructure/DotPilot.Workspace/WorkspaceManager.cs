@@ -76,15 +76,6 @@ public sealed class WorkspaceManager : IDisposable
 
             var newText = Microsoft.CodeAnalysis.Text.SourceText.From(text);
             _solution = _solution.WithDocumentText(documentId, newText);
-
-            var workspace = _workspace;
-            var solution = _solution;
-            var success = await Task.Run(() => workspace.TryApplyChanges(solution), cancellationToken).ConfigureAwait(false);
-
-            if (!success)
-            {
-                _logger.LogWarning("Failed to apply document changes for {DocumentId}", documentId);
-            }
         }
         finally
         {

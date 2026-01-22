@@ -13,6 +13,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 {
     private readonly WorkspaceManager _workspaceManager;
     private readonly IBuildService _buildService;
+    private readonly IDocumentService _documentService;
     private readonly ILogger<DiagnosticsService> _logger;
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _pendingAnalysis = new();
     private readonly List<DiagnosticInfo> _diagnostics = [];
@@ -50,10 +51,12 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
     public DiagnosticsService(
         WorkspaceManager workspaceManager,
         IBuildService buildService,
+        IDocumentService documentService,
         ILogger<DiagnosticsService> logger)
     {
         _workspaceManager = workspaceManager;
         _buildService = buildService;
+        _documentService = documentService;
         _logger = logger;
 
         _workspaceManager.DocumentChanged += OnDocumentChanged;
@@ -103,6 +106,11 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         lock (_lock)
         {
             _isBuildActive = false;
+        }
+
+        foreach (var document in _documentService.OpenDocuments)
+        {
+            InvalidateDocument(document.FilePath);
         }
 
         DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics));

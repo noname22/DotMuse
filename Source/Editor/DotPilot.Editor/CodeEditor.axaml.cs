@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -80,6 +81,7 @@ public partial class CodeEditor : UserControl
     public CompletionProviderDelegate? CompletionProvider { get; set; }
 
     public static Preferences? ApplicationPreferences { get; set; }
+    public static IShortcutManager? ShortcutManager { get; set; }
 
     private IRoslynQueueService? _roslynQueueService;
 
@@ -172,6 +174,8 @@ public partial class CodeEditor : UserControl
         _completionHandler = new CompletionHandler(_editor) { QueueService = _roslynQueueService };
         _signatureHelpHandler = new SignatureHelpHandler(_editor);
 
+        SubscribeToShortcutEvents();
+
         // Apply the bound document if it was set before the editor was loaded
         if (Document is not null)
         {
@@ -180,6 +184,74 @@ public partial class CodeEditor : UserControl
 
         UpdateSyntaxHighlighting();
     }
+
+    private void SubscribeToShortcutEvents()
+    {
+        if (ShortcutManager is null) return;
+
+        ShortcutManager.GoToDefinitionRequested += OnGoToDefinitionRequested;
+        ShortcutManager.GoToImplementationRequested += OnGoToImplementationRequested;
+        ShortcutManager.ToggleBreakpointRequested += OnToggleBreakpointRequested;
+        ShortcutManager.CommentSelectionRequested += OnCommentSelectionRequested;
+        ShortcutManager.UncommentSelectionRequested += OnUncommentSelectionRequested;
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        base.OnUnloaded(e);
+
+        if (ShortcutManager is not null)
+        {
+            ShortcutManager.GoToDefinitionRequested -= OnGoToDefinitionRequested;
+            ShortcutManager.GoToImplementationRequested -= OnGoToImplementationRequested;
+            ShortcutManager.ToggleBreakpointRequested -= OnToggleBreakpointRequested;
+            ShortcutManager.CommentSelectionRequested -= OnCommentSelectionRequested;
+            ShortcutManager.UncommentSelectionRequested -= OnUncommentSelectionRequested;
+        }
+    }
+
+    private void OnGoToDefinitionRequested(object? sender, EventArgs e)
+    {
+        if (_editor is null || !IsEditorFocused()) return;
+        RaiseNavigationEvent(GoToDefinitionRequested);
+    }
+
+    private void OnGoToImplementationRequested(object? sender, EventArgs e)
+    {
+        if (_editor is null || !IsEditorFocused()) return;
+        RaiseNavigationEvent(GoToImplementationRequested);
+    }
+
+    private void OnToggleBreakpointRequested(object? sender, EventArgs e)
+    {
+        if (_editor is null || !IsEditorFocused()) return;
+
+        var line = _editor.Document.GetLineByOffset(_editor.CaretOffset).LineNumber;
+        if (_editor.TextArea.LeftMargins.OfType<BreakpointMargin>().FirstOrDefault() is { } margin)
+        {
+            margin.ToggleBreakpoint(line);
+        }
+        ToggleBreakpoint(line);
+    }
+
+    private void OnCommentSelectionRequested(object? sender, EventArgs e)
+    {
+        if (_editor is null || !IsEditorFocused()) return;
+
+        var selection = _editor.TextArea.Selection;
+        Debug.WriteLine($"[CodeEditor] CommentSelection triggered - Selection: StartLine={selection.StartPosition.Line}, EndLine={selection.EndPosition.Line}, IsEmpty={selection.IsEmpty}");
+    }
+
+    private void OnUncommentSelectionRequested(object? sender, EventArgs e)
+    {
+        if (_editor is null || !IsEditorFocused()) return;
+
+        var selection = _editor.TextArea.Selection;
+        Debug.WriteLine($"[CodeEditor] UncommentSelection triggered - Selection: StartLine={selection.StartPosition.Line}, EndLine={selection.EndPosition.Line}, IsEmpty={selection.IsEmpty}");
+    }
+
+    private bool IsEditorFocused() =>
+        _editor?.TextArea.IsFocused == true || _editor?.IsFocused == true;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -419,29 +491,10 @@ public partial class CodeEditor : UserControl
 
     private void OnEditorKeyDown(object? sender, KeyEventArgs e)
     {
-        if (_editor is null) return;
+        if (_editor is null || ShortcutManager is null) return;
 
-        var shortcuts = ApplicationPreferences?.KeyboardShortcuts;
-        if (shortcuts is null) return;
-
-        if (MatchesShortcut(e, shortcuts.GoToDefinition))
+        if (ShortcutManager.ProcessKeyDown(e.Key, e.KeyModifiers, ShortcutContext.Editor))
         {
-            RaiseNavigationEvent(GoToDefinitionRequested);
-            e.Handled = true;
-        }
-        else if (MatchesShortcut(e, shortcuts.GoToImplementation))
-        {
-            RaiseNavigationEvent(GoToImplementationRequested);
-            e.Handled = true;
-        }
-        else if (MatchesShortcut(e, shortcuts.ToggleBreakpoint))
-        {
-            var line = _editor.Document.GetLineByOffset(_editor.CaretOffset).LineNumber;
-            if (_editor.TextArea.LeftMargins.OfType<BreakpointMargin>().FirstOrDefault() is { } margin)
-            {
-                margin.ToggleBreakpoint(line);
-            }
-            ToggleBreakpoint(line);
             e.Handled = true;
         }
     }
@@ -452,58 +505,6 @@ public partial class CodeEditor : UserControl
 
         var location = _editor.Document.GetLocation(_editor.CaretOffset);
         handler.Invoke(this, new NavigationRequestedEventArgs(FilePath, location.Line, location.Column));
-    }
-
-    private static bool MatchesShortcut(KeyEventArgs e, string shortcut)
-    {
-        if (string.IsNullOrEmpty(shortcut)) return false;
-
-        var parts = shortcut.Split('+');
-        var expectedModifiers = KeyModifiers.None;
-        Key expectedKey = Key.None;
-
-        foreach (var part in parts)
-        {
-            var normalized = part.Trim().ToUpperInvariant();
-            switch (normalized)
-            {
-                case "CTRL" or "CONTROL":
-                    expectedModifiers |= KeyModifiers.Control;
-                    break;
-                case "ALT":
-                    expectedModifiers |= KeyModifiers.Alt;
-                    break;
-                case "SHIFT":
-                    expectedModifiers |= KeyModifiers.Shift;
-                    break;
-                default:
-                    expectedKey = ParseKey(normalized);
-                    break;
-            }
-        }
-
-        return e.Key == expectedKey && e.KeyModifiers == expectedModifiers;
-    }
-
-    private static Key ParseKey(string keyName)
-    {
-        return keyName switch
-        {
-            "F1" => Key.F1,
-            "F2" => Key.F2,
-            "F3" => Key.F3,
-            "F4" => Key.F4,
-            "F5" => Key.F5,
-            "F6" => Key.F6,
-            "F7" => Key.F7,
-            "F8" => Key.F8,
-            "F9" => Key.F9,
-            "F10" => Key.F10,
-            "F11" => Key.F11,
-            "F12" => Key.F12,
-            _ when Enum.TryParse<Key>(keyName, ignoreCase: true, out var key) => key,
-            _ => Key.None
-        };
     }
 
     private void OnTextViewPointerMoved(object? sender, PointerEventArgs e)

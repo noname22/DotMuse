@@ -85,6 +85,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private IReadOnlyList<string> _availablePlatforms = [];
 
     [ObservableProperty]
+    private string? _chordStatusText;
+
+    [ObservableProperty]
     private string? _selectedConfiguration;
 
     [ObservableProperty]

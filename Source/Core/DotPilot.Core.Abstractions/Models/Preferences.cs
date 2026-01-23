@@ -15,6 +15,10 @@ public sealed class KeyboardShortcutsPreferences
     public string GoToDefinition { get; set; } = "F12";
     public string GoToImplementation { get; set; } = "Ctrl+F12";
 
+    // Editing
+    public string CommentSelection { get; set; } = "Ctrl+K, Ctrl+C";
+    public string UncommentSelection { get; set; } = "Ctrl+K, Ctrl+U";
+
     // Build
     public string BuildSolution { get; set; } = "Ctrl+Shift+B";
     public string BuildProject { get; set; } = "Ctrl+B";

@@ -326,13 +326,21 @@
 
         <!-- Status Bar -->
         <Border DockPanel.Dock="Bottom" Background="#007ACC" Height="22" Padding="8,0">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Column="0"
                            Text="{Binding StatusText}"
                            Foreground="White"
                            VerticalAlignment="Center" />
 
                 <TextBlock Grid.Column="1"
+                           IsVisible="{Binding ChordStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Text="{Binding ChordStatusText}"
+                           Foreground="#FFFFCC"
+                           FontStyle="Italic"
+                           VerticalAlignment="Center"
+                           Margin="16,0" />
+
+                <TextBlock Grid.Column="2"
                            IsVisible="{Binding ShowCursorPosition}"
                            Foreground="White"
                            VerticalAlignment="Center"
@@ -340,20 +348,20 @@
                     <Run Text="Ln " /><Run Text="{Binding CursorLine}" /><Run Text=", Col " /><Run Text="{Binding CursorColumn}" />
                 </TextBlock>
 
-                <TextBlock Grid.Column="2"
+                <TextBlock Grid.Column="3"
                            Text="{Binding ZoomLevel, StringFormat='Zoom: {0}%'}"
                            Foreground="White"
                            VerticalAlignment="Center"
                            Margin="16,0" />
 
-                <ProgressBar Grid.Column="3"
+                <ProgressBar Grid.Column="4"
                              IsVisible="{Binding IsBuildInProgress}"
                              IsIndeterminate="True"
                              Width="100"
                              Height="4"
                              Margin="16,0" />
 
-                <TextBlock Grid.Column="4"
+                <TextBlock Grid.Column="5"
                            Text="{Binding DebugState, StringFormat='Debug: {0}'}"
                            Foreground="White"
                            VerticalAlignment="Center"

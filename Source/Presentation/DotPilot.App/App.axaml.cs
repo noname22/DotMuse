@@ -35,6 +35,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             CodeEditor.ApplicationPreferences = preferencesService.Current;
+            CodeEditor.ShortcutManager = Services.GetRequiredService<IShortcutManager>();
 
             var mainWindow = new MainWindow
             {

@@ -1,5 +1,4 @@
 using System;
-using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
@@ -15,6 +14,8 @@ namespace DotPilot.Views;
 
 public partial class MainWindow : Window
 {
+    private IShortcutManager? _shortcutManager;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -32,9 +33,47 @@ public partial class MainWindow : Window
             Environment.Exit(1);
         }
 
-        RegisterKeyboardShortcuts(preferencesService);
+        _shortcutManager = ServiceLocator.Services!.GetRequiredService<IShortcutManager>();
+        SubscribeToShortcutEvents();
+
         UpdateMenuInputGestures(preferencesService.Current.KeyboardShortcuts);
         UpdateToolbarTooltips(preferencesService.Current.KeyboardShortcuts);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        if (_shortcutManager is not null && !e.Handled)
+        {
+            if (_shortcutManager.ProcessKeyDown(e.Key, e.KeyModifiers, ShortcutContext.Global))
+            {
+                e.Handled = true;
+            }
+        }
+    }
+
+    private void SubscribeToShortcutEvents()
+    {
+        if (_shortcutManager is null || DataContext is not MainWindowViewModel vm)
+            return;
+
+        _shortcutManager.BuildSolutionRequested += (_, _) => vm.BuildSolutionCommand.Execute(null);
+        _shortcutManager.BuildProjectRequested += (_, _) => vm.BuildProjectCommand.Execute(null);
+        _shortcutManager.StartDebuggingRequested += (_, _) => vm.StartDebuggingCommand.Execute(null);
+        _shortcutManager.StopDebuggingRequested += (_, _) => vm.StopDebuggingCommand.Execute(null);
+        _shortcutManager.StepOverRequested += (_, _) => vm.StepOverCommand.Execute(null);
+        _shortcutManager.StepIntoRequested += (_, _) => vm.StepIntoCommand.Execute(null);
+        _shortcutManager.StepOutRequested += (_, _) => vm.StepOutCommand.Execute(null);
+        _shortcutManager.SaveRequested += (_, _) => vm.SaveCommand.Execute(null);
+        _shortcutManager.SaveAllRequested += (_, _) => vm.SaveAllCommand.Execute(null);
+        _shortcutManager.ShowSolutionExplorerRequested += (_, _) => vm.ShowSolutionExplorerCommand.Execute(null);
+        _shortcutManager.ShowErrorListRequested += (_, _) => vm.ShowErrorListCommand.Execute(null);
+        _shortcutManager.ShowBuildOutputRequested += (_, _) => vm.ShowBuildOutputCommand.Execute(null);
+        _shortcutManager.ZoomRequested += (_, args) => vm.ZoomLevel = Math.Clamp(vm.ZoomLevel + args.Delta, 25, 250);
+        _shortcutManager.ChordStateChanged += (_, args) => vm.ChordStatusText = args.State.IsWaitingForNextKey
+            ? $"({args.State.PendingChord}) was pressed. Waiting for second key of chord..."
+            : null;
     }
 
     private void UpdateMenuInputGestures(KeyboardShortcutsPreferences shortcuts)
@@ -74,64 +113,5 @@ public partial class MainWindow : Window
         StepOutButton.SetValue(ToolTip.TipProperty, $"Step Out ({shortcuts.StepOut})");
         BuildSolutionButton.SetValue(ToolTip.TipProperty, $"Build Solution ({shortcuts.BuildSolution})");
         BuildProjectButton.SetValue(ToolTip.TipProperty, $"Build Project ({shortcuts.BuildProject})");
-    }
-
-    private void RegisterKeyboardShortcuts(IPreferencesService preferencesService)
-    {
-        if (DataContext is not MainWindowViewModel vm)
-            return;
-
-        var shortcuts = preferencesService.Current.KeyboardShortcuts;
-
-        // Build
-        AddKeyBinding(shortcuts.BuildSolution, vm.BuildSolutionCommand);
-        AddKeyBinding(shortcuts.BuildProject, vm.BuildProjectCommand);
-
-        // Debug
-        AddKeyBinding(shortcuts.StartDebugging, vm.StartDebuggingCommand);
-        AddKeyBinding(shortcuts.StopDebugging, vm.StopDebuggingCommand);
-        AddKeyBinding(shortcuts.StepOver, vm.StepOverCommand);
-        AddKeyBinding(shortcuts.StepInto, vm.StepIntoCommand);
-        AddKeyBinding(shortcuts.StepOut, vm.StepOutCommand);
-
-        // Zoom
-        AddKeyBinding(shortcuts.ZoomIn, new ZoomCommand(vm, 5));
-        AddKeyBinding(shortcuts.ZoomOut, new ZoomCommand(vm, -5));
-
-        // File
-        AddKeyBinding(shortcuts.Save, vm.SaveCommand);
-        AddKeyBinding(shortcuts.SaveAll, vm.SaveAllCommand);
-
-        // View Panels
-        AddKeyBinding(shortcuts.ShowSolutionExplorer, vm.ShowSolutionExplorerCommand);
-        AddKeyBinding(shortcuts.ShowErrorList, vm.ShowErrorListCommand);
-        AddKeyBinding(shortcuts.ShowBuildOutput, vm.ShowBuildOutputCommand);
-    }
-
-    private void AddKeyBinding(string shortcut, ICommand command)
-    {
-        if (KeyGestureParser.Parse(shortcut) is { } gesture)
-            KeyBindings.Add(new KeyBinding { Gesture = gesture, Command = command });
-    }
-
-    private sealed class ZoomCommand : ICommand
-    {
-        private readonly MainWindowViewModel _vm;
-        private readonly int _delta;
-
-        public ZoomCommand(MainWindowViewModel vm, int delta)
-        {
-            _vm = vm;
-            _delta = delta;
-        }
-
-        public bool CanExecute(object? parameter) => true;
-
-        public void Execute(object? parameter)
-        {
-            _vm.ZoomLevel = Math.Clamp(_vm.ZoomLevel + _delta, 25, 250);
-        }
-
-        public event EventHandler? CanExecuteChanged { add { } remove { } }
     }
 }

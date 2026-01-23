@@ -256,7 +256,7 @@
             </Menu>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="4,0,0,0" VerticalAlignment="Center">
-                <Button ToolTip.Tip="Start/Continue/Pause (F5)"
+                <Button ToolTip.Tip="{Binding DebugState, Converter={x:Static converters:DebugStateToTooltipConverter.Instance}}"
                         Command="{Binding StartDebuggingCommand}"
                         Width="24" Height="24">
                     <mi:MaterialIcon Kind="{Binding DebugState, Converter={x:Static converters:DebugStateToIconConverter.Instance}}"

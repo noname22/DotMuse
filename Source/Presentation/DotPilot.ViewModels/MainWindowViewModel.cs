@@ -56,6 +56,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(RebuildSolutionCommand))]
     [NotifyCanExecuteChangedFor(nameof(CleanSolutionCommand))]
     [NotifyCanExecuteChangedFor(nameof(PublishSolutionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartDebuggingCommand))]
     private bool _canBuild;
 
     [ObservableProperty]
@@ -426,7 +427,7 @@ public partial class MainWindowViewModel : ViewModelBase
         StatusText = "Build cancelled";
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanBuild))]
     private async Task StartDebuggingAsync()
     {
         if (_debugService.State == DebugState.Running)

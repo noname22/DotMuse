@@ -89,6 +89,7 @@
                     <MenuItem Header="Build _Project" Command="{Binding BuildProjectCommand}" />
                     <MenuItem Header="_Rebuild Solution" Command="{Binding RebuildSolutionCommand}" />
                     <MenuItem Header="_Clean Solution" Command="{Binding CleanSolutionCommand}" />
+                    <MenuItem Header="_Publish Solution" Command="{Binding PublishSolutionCommand}" />
                     <Separator />
                     <MenuItem Header="Cancel Build" Command="{Binding CancelBuildCommand}" />
                 </MenuItem>

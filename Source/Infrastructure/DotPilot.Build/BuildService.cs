@@ -47,6 +47,19 @@ public class BuildService : IBuildService
         return ExecuteBuildAsync("clean", configuration, platform, cancellationToken);
     }
 
+    public async Task<BuildResult> PublishSolutionAsync(string? configuration = null, string? platform = null, CancellationToken cancellationToken = default)
+    {
+        // Build first to get proper diagnostics (SARIF has issues with multi-project solutions on publish)
+        var buildResult = await ExecuteBuildAsync("build", configuration, platform, cancellationToken);
+        if (!buildResult.Success)
+        {
+            return buildResult;
+        }
+
+        // If build succeeded, publish without rebuilding
+        return await ExecuteBuildAsync("publish --no-build", configuration, platform, cancellationToken);
+    }
+
     public void CancelBuild()
     {
         _currentBuildCts?.Cancel();
@@ -76,7 +89,7 @@ public class BuildService : IBuildService
         _currentBuildCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = _currentBuildCts.Token;
 
-        BuildStarted?.Invoke(this, new BuildStartedEventArgs(solutionPath));
+        BuildStarted?.Invoke(this, new BuildStartedEventArgs(solutionPath, command));
 
         var stopwatch = Stopwatch.StartNew();
         var outputBuilder = new StringBuilder();
@@ -117,6 +130,7 @@ public class BuildService : IBuildService
         };
 
         var diagnostics = new List<DiagnosticInfo>();
+        var exitCode = -1;
 
         try
         {
@@ -125,6 +139,7 @@ public class BuildService : IBuildService
             _currentProcess.BeginErrorReadLine();
 
             await _currentProcess.WaitForExitAsync(token);
+            exitCode = _currentProcess.ExitCode;
 
             if (sarifPath is not null && File.Exists(sarifPath))
             {
@@ -167,10 +182,10 @@ public class BuildService : IBuildService
 
         stopwatch.Stop();
 
-        var success = !diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
+        var success = exitCode == 0 && !diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
         var result = new BuildResult(success, diagnostics, stopwatch.Elapsed, outputBuilder.ToString());
 
-        BuildCompleted?.Invoke(this, new BuildCompletedEventArgs(result));
+        BuildCompleted?.Invoke(this, new BuildCompletedEventArgs(result, command));
 
         return result;
     }

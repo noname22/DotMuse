@@ -55,6 +55,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(BuildSolutionCommand))]
     [NotifyCanExecuteChangedFor(nameof(RebuildSolutionCommand))]
     [NotifyCanExecuteChangedFor(nameof(CleanSolutionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PublishSolutionCommand))]
     private bool _canBuild;
 
     [ObservableProperty]
@@ -168,15 +169,28 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
     {
         IsBuildInProgress = true;
-        StatusText = "Building...";
+        StatusText = e.Command switch
+        {
+            "build --no-incremental" => "Rebuilding...",
+            "clean" => "Cleaning...",
+            "publish --no-build" => "Publishing...",
+            _ => "Building..."
+        };
     }
 
     private void OnBuildCompleted(object? sender, BuildCompletedEventArgs e)
     {
         IsBuildInProgress = false;
+        var operation = e.Command switch
+        {
+            "build --no-incremental" => "Rebuild",
+            "clean" => "Clean",
+            "publish --no-build" => "Publish",
+            _ => "Build"
+        };
         StatusText = e.Result.Success
-            ? $"Build succeeded ({e.Result.Duration.TotalSeconds:F1}s)"
-            : $"Build failed with {e.Result.Diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error)} error(s)";
+            ? $"{operation} succeeded ({e.Result.Duration.TotalSeconds:F1}s)"
+            : $"{operation} failed with {e.Result.Diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error)} error(s)";
     }
 
     private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
@@ -347,6 +361,13 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task CleanSolutionAsync()
     {
         await _buildService.CleanSolutionAsync(SelectedConfiguration, SelectedPlatform);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanBuild))]
+    private async Task PublishSolutionAsync()
+    {
+        await SaveAllDirtyDocumentsAsync();
+        await _buildService.PublishSolutionAsync(SelectedConfiguration, SelectedPlatform);
     }
 
     [RelayCommand(CanExecute = nameof(CanBuildProject))]

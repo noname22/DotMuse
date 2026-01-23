@@ -32,6 +32,12 @@ internal static class SarifParser
                 var diagnostic = ConvertToDiagnostic(result, workingDirectory);
                 if (diagnostic is not null)
                 {
+                    logger.LogDebug(
+                        "SARIF diagnostic: {Severity} {RuleId} in {File} - {Message}",
+                        diagnostic.Severity,
+                        diagnostic.Id,
+                        diagnostic.FilePath,
+                        diagnostic.Message);
                     diagnostics.Add(diagnostic);
                 }
             }

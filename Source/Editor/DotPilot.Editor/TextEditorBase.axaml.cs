@@ -19,6 +19,7 @@ public partial class TextEditorBase : UserControl
     private TextMate.Installation? _textMateInstallation;
     private CurrentLineHighlighter? _currentLineHighlighter;
     private readonly RegistryOptions _registryOptions;
+    private bool _suppressCaretPropertyChange;
 
     public static readonly StyledProperty<TextDocument?> DocumentProperty =
         AvaloniaProperty.Register<TextEditorBase, TextDocument?>(nameof(Document));
@@ -274,7 +275,10 @@ public partial class TextEditorBase : UserControl
         }
         else if (change.Property == CaretLineProperty || change.Property == CaretColumnProperty)
         {
-            ApplyCaretPosition();
+            if (!_suppressCaretPropertyChange)
+            {
+                ApplyCaretPosition();
+            }
         }
     }
 
@@ -357,8 +361,17 @@ public partial class TextEditorBase : UserControl
         if (_editor is null) return;
 
         var location = _editor.Document.GetLocation(_editor.CaretOffset);
-        CaretLine = location.Line;
-        CaretColumn = location.Column;
+
+        _suppressCaretPropertyChange = true;
+        try
+        {
+            CaretLine = location.Line;
+            CaretColumn = location.Column;
+        }
+        finally
+        {
+            _suppressCaretPropertyChange = false;
+        }
 
         CaretPositionChanged?.Invoke(this, new CaretPositionChangedEventArgs(location.Line, location.Column));
     }

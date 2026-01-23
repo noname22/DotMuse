@@ -50,7 +50,7 @@
         <ListBox.ItemTemplate>
             <DataTemplate>
                 <TextBlock Text="{Binding}"
-                           FontFamily="Cascadia Code, Consolas, Courier New"
+                           FontFamily="avares://DotPilot.Resources/Fonts#JetBrains Mono"
                            FontSize="12"
                            Foreground="#CCCCCC" />
             </DataTemplate>

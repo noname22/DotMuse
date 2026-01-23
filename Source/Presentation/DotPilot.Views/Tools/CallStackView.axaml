@@ -15,7 +15,7 @@
             <DataTemplate x:DataType="vm:StackFrameViewModel">
                 <TextBlock Text="{Binding DisplayText}"
                            Foreground="#CCCCCC"
-                           FontFamily="Cascadia Code, Consolas, Courier New"
+                           FontFamily="avares://DotPilot.Resources/Fonts#JetBrains Mono"
                            FontSize="12"
                            Padding="4" />
             </DataTemplate>

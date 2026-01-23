@@ -9,7 +9,39 @@ public sealed class CodeEditorPreferences
     public string CodeEditorTheme { get; set; } = "DarkPlus";
 }
 
+public sealed class KeyboardShortcutsPreferences
+{
+    // Navigation
+    public string GoToDefinition { get; set; } = "F12";
+    public string GoToImplementation { get; set; } = "Ctrl+F12";
+
+    // Build
+    public string BuildSolution { get; set; } = "Ctrl+Shift+B";
+    public string BuildProject { get; set; } = "Ctrl+B";
+
+    // Debug
+    public string StartDebugging { get; set; } = "F5";
+    public string StopDebugging { get; set; } = "Shift+F5";
+    public string StepOver { get; set; } = "F10";
+    public string StepInto { get; set; } = "F11";
+    public string StepOut { get; set; } = "Shift+F11";
+
+    // Zoom
+    public string ZoomIn { get; set; } = "Ctrl+OemPlus";
+    public string ZoomOut { get; set; } = "Ctrl+OemMinus";
+
+    // File
+    public string Save { get; set; } = "Ctrl+S";
+    public string SaveAll { get; set; } = "Ctrl+Shift+S";
+
+    // View Panels
+    public string ShowSolutionExplorer { get; set; } = "Ctrl+Alt+L";
+    public string ShowErrorList { get; set; } = "Ctrl+Alt+E";
+    public string ShowBuildOutput { get; set; } = "Ctrl+Alt+O";
+}
+
 public sealed class Preferences
 {
     public CodeEditorPreferences CodeEditor { get; set; } = new();
+    public KeyboardShortcutsPreferences KeyboardShortcuts { get; set; } = new();
 }

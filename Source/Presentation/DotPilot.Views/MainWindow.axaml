@@ -124,17 +124,17 @@
                 </MenuItem>
 
                 <MenuItem Header="_View">
-                    <MenuItem Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}">
+                    <MenuItem Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}" InputGesture="Ctrl+Alt+L">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="FileTree" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="_Error List" Command="{Binding ShowErrorListCommand}">
+                    <MenuItem Header="_Error List" Command="{Binding ShowErrorListCommand}" InputGesture="Ctrl+Alt+E">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="AlertCircleOutline" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="_Build Output" Command="{Binding ShowBuildOutputCommand}">
+                    <MenuItem Header="_Build Output" Command="{Binding ShowBuildOutputCommand}" InputGesture="Ctrl+Alt+O">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="Console" Width="16" Height="16" />
                         </MenuItem.Icon>
@@ -173,7 +173,7 @@
                             <mi:MaterialIcon Kind="Hammer" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Build _Project" Command="{Binding BuildProjectCommand}">
+                    <MenuItem Header="Build _Project" Command="{Binding BuildProjectCommand}" InputGesture="Ctrl+B">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="FileDocumentOutline" Width="16" Height="16" />
                         </MenuItem.Icon>

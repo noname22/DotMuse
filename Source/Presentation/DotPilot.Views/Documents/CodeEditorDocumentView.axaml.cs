@@ -9,6 +9,7 @@ using DotPilot.LanguageServices.Queue;
 using DotPilot.ViewModels;
 using DotPilot.Workspace;
 using Microsoft.Extensions.DependencyInjection;
+using Location = DotPilot.Core.Abstractions.Models.Location;
 
 namespace DotPilot.Views.Documents;
 
@@ -16,6 +17,8 @@ public partial class CodeEditorDocumentView : UserControl
 {
     private IDebugService? _debugService;
     private IDiagnosticsService? _diagnosticsService;
+    private INavigationService? _navigationService;
+    private IMessenger? _messenger;
     private WorkspaceManager? _workspaceManager;
     private CodeEditor? _editor;
     private string? _editorFilePath;
@@ -39,6 +42,8 @@ public partial class CodeEditorDocumentView : UserControl
             editor.BreakpointToggled += OnBreakpointToggled;
             editor.ZoomRequested += OnZoomRequested;
             editor.TextContentChanged += OnTextContentChanged;
+            editor.GoToDefinitionRequested += OnGoToDefinitionRequested;
+            editor.GoToImplementationRequested += OnGoToImplementationRequested;
             SyncBreakpointsToMargin(editor);
 
             // Use queue-based Roslyn service if available (preferred)
@@ -60,6 +65,8 @@ public partial class CodeEditorDocumentView : UserControl
         }
 
         _workspaceManager = ServiceLocator.Services?.GetService<WorkspaceManager>();
+        _navigationService = ServiceLocator.Services?.GetService<INavigationService>();
+        _messenger = ServiceLocator.Services?.GetService<IMessenger>();
 
         _debugService = ServiceLocator.Services?.GetService<IDebugService>();
         if (_debugService is not null)
@@ -99,6 +106,8 @@ public partial class CodeEditorDocumentView : UserControl
             editor.BreakpointToggled -= OnBreakpointToggled;
             editor.ZoomRequested -= OnZoomRequested;
             editor.TextContentChanged -= OnTextContentChanged;
+            editor.GoToDefinitionRequested -= OnGoToDefinitionRequested;
+            editor.GoToImplementationRequested -= OnGoToImplementationRequested;
             editor.RoslynQueueService = null;
         }
 
@@ -126,6 +135,38 @@ public partial class CodeEditorDocumentView : UserControl
     {
         var messenger = ServiceLocator.Services?.GetService<IMessenger>();
         messenger?.Send(new ZoomRequestedMessage(e.Delta));
+    }
+
+    private void OnGoToDefinitionRequested(object? sender, NavigationRequestedEventArgs e)
+    {
+        _ = GoToDefinitionAsync(e);
+    }
+
+    private async Task GoToDefinitionAsync(NavigationRequestedEventArgs e)
+    {
+        if (_navigationService is null || _messenger is null) return;
+
+        var location = await _navigationService.GoToDefinitionAsync(e.FilePath, e.Line, e.Column);
+        if (location is not null)
+        {
+            _messenger.Send(new NavigateToLocationMessage(location));
+        }
+    }
+
+    private void OnGoToImplementationRequested(object? sender, NavigationRequestedEventArgs e)
+    {
+        _ = GoToImplementationAsync(e);
+    }
+
+    private async Task GoToImplementationAsync(NavigationRequestedEventArgs e)
+    {
+        if (_navigationService is null || _messenger is null) return;
+
+        var implementations = await _navigationService.FindImplementationsAsync(e.FilePath, e.Line, e.Column);
+        if (implementations.Count > 0)
+        {
+            _messenger.Send(new NavigateToLocationMessage(implementations[0]));
+        }
     }
 
     private void OnTextContentChanged(object? sender, TextContentChangedEventArgs e)

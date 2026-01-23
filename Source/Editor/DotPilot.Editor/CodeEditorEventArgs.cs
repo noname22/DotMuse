@@ -28,3 +28,10 @@ public sealed class TextContentChangedEventArgs(
     public int RemovalLength { get; } = removalLength;
     public string InsertedText { get; } = insertedText;
 }
+
+public sealed class NavigationRequestedEventArgs(string filePath, int line, int column) : EventArgs
+{
+    public string FilePath { get; } = filePath;
+    public int Line { get; } = line;
+    public int Column { get; } = column;
+}

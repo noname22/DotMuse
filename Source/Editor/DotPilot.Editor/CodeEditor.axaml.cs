@@ -113,6 +113,8 @@ public partial class CodeEditor : UserControl
     public event EventHandler<BreakpointToggledEventArgs>? BreakpointToggled;
     public event EventHandler<ZoomRequestedEventArgs>? ZoomRequested;
     public event EventHandler<TextContentChangedEventArgs>? TextContentChanged;
+    public event EventHandler<NavigationRequestedEventArgs>? GoToDefinitionRequested;
+    public event EventHandler<NavigationRequestedEventArgs>? GoToImplementationRequested;
 
     public CodeEditor()
     {
@@ -163,6 +165,7 @@ public partial class CodeEditor : UserControl
 
         _editor.TextArea.TextView.PointerMoved += OnTextViewPointerMoved;
         _editor.AddHandler(PointerWheelChangedEvent, OnEditorPointerWheelChanged, RoutingStrategies.Tunnel);
+        _editor.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
 
         _editor.Bind(TextEditor.FontSizeProperty, this.GetObservable(TemplatedControl.FontSizeProperty));
 
@@ -412,6 +415,85 @@ public partial class CodeEditor : UserControl
             ZoomRequested?.Invoke(this, new ZoomRequestedEventArgs(delta));
             e.Handled = true;
         }
+    }
+
+    private void OnEditorKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_editor is null) return;
+
+        var shortcuts = ApplicationPreferences?.KeyboardShortcuts;
+        if (shortcuts is null) return;
+
+        if (MatchesShortcut(e, shortcuts.GoToDefinition))
+        {
+            RaiseNavigationEvent(GoToDefinitionRequested);
+            e.Handled = true;
+        }
+        else if (MatchesShortcut(e, shortcuts.GoToImplementation))
+        {
+            RaiseNavigationEvent(GoToImplementationRequested);
+            e.Handled = true;
+        }
+    }
+
+    private void RaiseNavigationEvent(EventHandler<NavigationRequestedEventArgs>? handler)
+    {
+        if (_editor is null || handler is null) return;
+
+        var location = _editor.Document.GetLocation(_editor.CaretOffset);
+        handler.Invoke(this, new NavigationRequestedEventArgs(FilePath, location.Line, location.Column));
+    }
+
+    private static bool MatchesShortcut(KeyEventArgs e, string shortcut)
+    {
+        if (string.IsNullOrEmpty(shortcut)) return false;
+
+        var parts = shortcut.Split('+');
+        var expectedModifiers = KeyModifiers.None;
+        Key expectedKey = Key.None;
+
+        foreach (var part in parts)
+        {
+            var normalized = part.Trim().ToUpperInvariant();
+            switch (normalized)
+            {
+                case "CTRL" or "CONTROL":
+                    expectedModifiers |= KeyModifiers.Control;
+                    break;
+                case "ALT":
+                    expectedModifiers |= KeyModifiers.Alt;
+                    break;
+                case "SHIFT":
+                    expectedModifiers |= KeyModifiers.Shift;
+                    break;
+                default:
+                    expectedKey = ParseKey(normalized);
+                    break;
+            }
+        }
+
+        return e.Key == expectedKey && e.KeyModifiers == expectedModifiers;
+    }
+
+    private static Key ParseKey(string keyName)
+    {
+        return keyName switch
+        {
+            "F1" => Key.F1,
+            "F2" => Key.F2,
+            "F3" => Key.F3,
+            "F4" => Key.F4,
+            "F5" => Key.F5,
+            "F6" => Key.F6,
+            "F7" => Key.F7,
+            "F8" => Key.F8,
+            "F9" => Key.F9,
+            "F10" => Key.F10,
+            "F11" => Key.F11,
+            "F12" => Key.F12,
+            _ when Enum.TryParse<Key>(keyName, ignoreCase: true, out var key) => key,
+            _ => Key.None
+        };
     }
 
     private void OnTextViewPointerMoved(object? sender, PointerEventArgs e)

@@ -8,6 +8,8 @@ public static class Paths
 
     public static string PreferencesFile => Path.Combine(Home, "preferences.toml");
 
+    public static string RecentSolutionsFile => Path.Combine(Home, "recentSolutions.json");
+
     public static void EnsureHomeExists()
     {
         if (!Directory.Exists(Home))

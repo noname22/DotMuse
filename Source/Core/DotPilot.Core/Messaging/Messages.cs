@@ -40,4 +40,6 @@ public enum StatusBarSeverity
 
 public sealed record OpenSolutionRequestedMessage;
 
+public sealed record OpenRecentSolutionMessage(string FilePath);
+
 public sealed record ZoomRequestedMessage(int Delta);

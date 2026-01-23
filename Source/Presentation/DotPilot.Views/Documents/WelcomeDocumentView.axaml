@@ -55,9 +55,32 @@
                        FontWeight="SemiBold"
                        Margin="0,24,0,8" />
 
+            <ItemsControl ItemsSource="{Binding RecentSolutions}" IsVisible="{Binding RecentSolutions.Count}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Command="{Binding DataContext.OpenRecentSolutionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding FilePath}"
+                                Width="250"
+                                HorizontalContentAlignment="Left"
+                                Padding="16,12">
+                            <ToolTip.Tip>
+                                <ToolTip MaxWidth="750">
+                                    <TextBlock Text="{Binding FilePath}" />
+                                </ToolTip>
+                            </ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" />
+                                <TextBlock Text="{Binding Directory}" FontSize="11" Foreground="#B2B2B2"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="218" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <TextBlock Text="No recent solutions"
                        Foreground="#808080"
-                       FontStyle="Italic" />
+                       FontStyle="Italic"
+                       IsVisible="{Binding !RecentSolutions.Count}" />
         </StackPanel>
 
         <TextBlock Grid.Row="2"

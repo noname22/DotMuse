@@ -53,6 +53,21 @@
                             <mi:MaterialIcon Kind="FolderOpenOutline" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
+                    <MenuItem Header="Recent Solutions"
+                              ItemsSource="{Binding RecentSolutions}"
+                              x:Name="RecentSolutionsMenu">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="History" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                        <MenuItem.Styles>
+                            <Style Selector="MenuItem > MenuItem">
+                                <Setter Property="Header" Value="{Binding Name}" />
+                                <Setter Property="ToolTip.Tip" Value="{Binding FilePath}" />
+                                <Setter Property="Command" Value="{Binding #RecentSolutionsMenu.DataContext.OpenRecentSolutionCommand}" />
+                                <Setter Property="CommandParameter" Value="{Binding FilePath}" />
+                            </Style>
+                        </MenuItem.Styles>
+                    </MenuItem>
                     <Separator />
                     <MenuItem x:Name="SaveMenuItem" Header="_Save" Command="{Binding SaveCommand}">
                         <MenuItem.Icon>

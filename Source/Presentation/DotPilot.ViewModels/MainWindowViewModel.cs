@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,8 +21,11 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IBreakpointService _breakpointService;
     private readonly IToolDownloadService _toolDownloadService;
     private readonly IFileDialogService _fileDialogService;
+    private readonly IRecentSolutionsService _recentSolutionsService;
     private readonly IMessenger _messenger;
     private readonly DotPilotDockFactory _dockFactory;
+
+    public ObservableCollection<RecentSolutionEntry> RecentSolutions { get; } = [];
 
     [ObservableProperty]
     private IRootDock? _layout;
@@ -101,6 +105,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IBreakpointService breakpointService,
         IToolDownloadService toolDownloadService,
         IFileDialogService fileDialogService,
+        IRecentSolutionsService recentSolutionsService,
         IMessenger messenger,
         DotPilotDockFactory dockFactory)
     {
@@ -111,6 +116,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _breakpointService = breakpointService;
         _toolDownloadService = toolDownloadService;
         _fileDialogService = fileDialogService;
+        _recentSolutionsService = recentSolutionsService;
         _messenger = messenger;
         _dockFactory = dockFactory;
 
@@ -119,6 +125,27 @@ public partial class MainWindowViewModel : ViewModelBase
 
         SubscribeToEvents();
         RegisterMessages();
+        InitializeRecentSolutions();
+    }
+
+    private void InitializeRecentSolutions()
+    {
+        RefreshRecentSolutions();
+        _recentSolutionsService.RecentSolutionsChanged += OnRecentSolutionsChanged;
+    }
+
+    private void OnRecentSolutionsChanged(object? sender, EventArgs e)
+    {
+        RefreshRecentSolutions();
+    }
+
+    private void RefreshRecentSolutions()
+    {
+        RecentSolutions.Clear();
+        foreach (var entry in _recentSolutionsService.RecentSolutions)
+        {
+            RecentSolutions.Add(entry);
+        }
     }
 
     private void SubscribeToEvents()
@@ -146,7 +173,13 @@ public partial class MainWindowViewModel : ViewModelBase
         _messenger.Register<NavigateToLocationMessage>(this, OnNavigateToLocation);
         _messenger.Register<StatusBarUpdateMessage>(this, msg => StatusText = msg.Text);
         _messenger.Register<OpenSolutionRequestedMessage>(this, OnOpenSolutionRequested);
+        _messenger.Register<OpenRecentSolutionMessage>(this, OnOpenRecentSolutionRequested);
         _messenger.Register<ZoomRequestedMessage>(this, OnZoomRequested);
+    }
+
+    private async void OnOpenRecentSolutionRequested(OpenRecentSolutionMessage message)
+    {
+        await OpenRecentSolutionAsync(message.FilePath);
     }
 
     private void OnSolutionOpened(object? sender, SolutionOpenedEventArgs e)
@@ -317,8 +350,27 @@ public partial class MainWindowViewModel : ViewModelBase
         if (filePath is null)
             return;
 
+        await OpenSolutionByPathAsync(filePath);
+    }
+
+    [RelayCommand]
+    private async Task OpenRecentSolutionAsync(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            StatusText = $"Solution not found: {filePath}";
+            _recentSolutionsService.Remove(filePath);
+            return;
+        }
+
+        await OpenSolutionByPathAsync(filePath);
+    }
+
+    private async Task OpenSolutionByPathAsync(string filePath)
+    {
         StatusText = "Opening solution...";
         await _solutionService.OpenSolutionAsync(filePath);
+        _recentSolutionsService.AddRecent(filePath);
     }
 
     [RelayCommand]

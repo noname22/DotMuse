@@ -642,4 +642,22 @@ public partial class CodeEditor : UserControl
             }
         });
     }
+
+    private void Cut_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_editor is null) return;
+        ApplicationCommands.Cut.Execute(null, _editor.TextArea);
+    }
+
+    private void Copy_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_editor is null) return;
+        ApplicationCommands.Copy.Execute(null, _editor.TextArea);
+    }
+
+    private void Paste_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_editor is null) return;
+        ApplicationCommands.Paste.Execute(null, _editor.TextArea);
+    }
 }

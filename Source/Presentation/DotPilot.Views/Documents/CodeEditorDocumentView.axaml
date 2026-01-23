@@ -3,16 +3,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:DotPilot.ViewModels.Dock"
-             xmlns:editor="using:DotPilot.Editor"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="DotPilot.Views.Documents.CodeEditorDocumentView"
              x:DataType="vm:CodeEditorDocumentViewModel">
 
-    <editor:CodeEditor x:Name="Editor"
-                       Document="{Binding Document}"
-                       FilePath="{Binding FilePath}"
-                       CaretLine="{Binding CaretLine, Mode=TwoWay}"
-                       CaretColumn="{Binding CaretColumn, Mode=TwoWay}"
-                       IsModified="{Binding IsDirty, Mode=TwoWay}"
-                       FontSize="{Binding FontSize}" />
+    <Grid x:Name="EditorContainer" />
 </UserControl>

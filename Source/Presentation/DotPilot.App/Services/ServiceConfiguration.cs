@@ -3,6 +3,7 @@ using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Core.Services;
 using DotPilot.Debugger;
+using DotPilot.Editor;
 using DotPilot.LanguageServices;
 using DotPilot.LanguageServices.Queue;
 using DotPilot.ViewModels;
@@ -59,6 +60,9 @@ public static class ServiceConfiguration
         // Roslyn work queue services
         services.AddSingleton<RoslynWorkQueue>();
         services.AddSingleton<IRoslynQueueService, RoslynQueueService>();
+
+        // Editor factory
+        services.AddSingleton<ICodeEditorFactory, CodeEditorFactory>();
     }
 
     private static void ConfigureViewModels(IServiceCollection services)

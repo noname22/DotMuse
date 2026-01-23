@@ -4,47 +4,36 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.Media;
-using Material.Icons;
-using Material.Icons.Avalonia;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
-using DotPilot.Editor.Completion;
-using DotPilot.Editor.SignatureHelp;
 using AvaloniaEdit.TextMate;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
-using DotPilot.LanguageServices.Queue;
 using TextMateSharp.Grammars;
 
 namespace DotPilot.Editor;
 
-public partial class CodeEditor : UserControl
+public partial class TextEditorBase : UserControl
 {
     private TextEditor? _editor;
     private TextMate.Installation? _textMateInstallation;
     private CurrentLineHighlighter? _currentLineHighlighter;
-    private DiagnosticSquiggleRenderer? _squiggleRenderer;
-    private UnusedCodeDimmer? _unusedCodeDimmer;
-    private CompletionHandler? _completionHandler;
-    private SignatureHelpHandler? _signatureHelpHandler;
     private readonly RegistryOptions _registryOptions;
 
     public static readonly StyledProperty<TextDocument?> DocumentProperty =
-        AvaloniaProperty.Register<CodeEditor, TextDocument?>(nameof(Document));
+        AvaloniaProperty.Register<TextEditorBase, TextDocument?>(nameof(Document));
 
     public static readonly StyledProperty<string> FilePathProperty =
-        AvaloniaProperty.Register<CodeEditor, string>(nameof(FilePath), defaultValue: string.Empty);
+        AvaloniaProperty.Register<TextEditorBase, string>(nameof(FilePath), defaultValue: string.Empty);
 
     public static readonly StyledProperty<int> CaretLineProperty =
-        AvaloniaProperty.Register<CodeEditor, int>(nameof(CaretLine), defaultValue: 1);
+        AvaloniaProperty.Register<TextEditorBase, int>(nameof(CaretLine), defaultValue: 1);
 
     public static readonly StyledProperty<int> CaretColumnProperty =
-        AvaloniaProperty.Register<CodeEditor, int>(nameof(CaretColumn), defaultValue: 1);
+        AvaloniaProperty.Register<TextEditorBase, int>(nameof(CaretColumn), defaultValue: 1);
 
     public static readonly StyledProperty<bool> IsModifiedProperty =
-        AvaloniaProperty.Register<CodeEditor, bool>(nameof(IsModified), defaultValue: false);
+        AvaloniaProperty.Register<TextEditorBase, bool>(nameof(IsModified), defaultValue: false);
 
     public TextDocument? Document
     {
@@ -76,48 +65,17 @@ public partial class CodeEditor : UserControl
         set => SetValue(IsModifiedProperty, value);
     }
 
-    public SignatureHelpProviderDelegate? SignatureHelpProvider { get; set; }
-    public CompletionProviderDelegate? CompletionProvider { get; set; }
-
     public static Preferences? ApplicationPreferences { get; set; }
     public static IShortcutManager? ShortcutManager { get; set; }
-
-    private IRoslynQueueService? _roslynQueueService;
-
-    public IRoslynQueueService? RoslynQueueService
-    {
-        get => _roslynQueueService;
-        set
-        {
-            if (_roslynQueueService is not null)
-            {
-                _roslynQueueService.CompletionReceived -= OnCompletionReceived;
-                _roslynQueueService.SignatureHelpReceived -= OnSignatureHelpReceived;
-            }
-
-            _roslynQueueService = value;
-
-            if (_completionHandler is not null)
-            {
-                _completionHandler.QueueService = value;
-            }
-
-            if (_roslynQueueService is not null)
-            {
-                _roslynQueueService.CompletionReceived += OnCompletionReceived;
-                _roslynQueueService.SignatureHelpReceived += OnSignatureHelpReceived;
-            }
-        }
-    }
 
     public event EventHandler<CaretPositionChangedEventArgs>? CaretPositionChanged;
     public event EventHandler<BreakpointToggledEventArgs>? BreakpointToggled;
     public event EventHandler<ZoomRequestedEventArgs>? ZoomRequested;
     public event EventHandler<TextContentChangedEventArgs>? TextContentChanged;
-    public event EventHandler<NavigationRequestedEventArgs>? GoToDefinitionRequested;
-    public event EventHandler<NavigationRequestedEventArgs>? GoToImplementationRequested;
 
-    public CodeEditor()
+    protected TextEditor? InternalEditor => _editor;
+
+    public TextEditorBase()
     {
         var themeName = ParseThemeName(ApplicationPreferences?.CodeEditor.CodeEditorTheme);
         _registryOptions = new RegistryOptions(themeName);
@@ -136,7 +94,7 @@ public partial class CodeEditor : UserControl
         return ThemeName.DarkPlus;
     }
 
-    protected override void OnLoaded(Avalonia.Interactivity.RoutedEventArgs e)
+    protected override void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
 
@@ -152,36 +110,25 @@ public partial class CodeEditor : UserControl
         _textMateInstallation = _editor.InstallTextMate(_registryOptions);
 
         _editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
-        _editor.TextArea.TextEntered += OnTextEntered;
+        _editor.TextArea.TextEntered += OnTextEnteredInternal;
         _editor.TextArea.LeftMargins.Insert(0, new BreakpointMargin(this));
 
         _currentLineHighlighter = new CurrentLineHighlighter(_editor.TextArea.TextView);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_currentLineHighlighter);
 
-        _squiggleRenderer = new DiagnosticSquiggleRenderer(_editor.TextArea.TextView);
-        _editor.TextArea.TextView.BackgroundRenderers.Add(_squiggleRenderer);
-
-        _unusedCodeDimmer = new UnusedCodeDimmer();
-        _editor.TextArea.TextView.LineTransformers.Add(_unusedCodeDimmer);
-
-        _editor.TextArea.TextView.PointerMoved += OnTextViewPointerMoved;
         _editor.AddHandler(PointerWheelChangedEvent, OnEditorPointerWheelChanged, RoutingStrategies.Tunnel);
         _editor.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
 
         _editor.Bind(TextEditor.FontSizeProperty, this.GetObservable(TemplatedControl.FontSizeProperty));
 
-        _completionHandler = new CompletionHandler(_editor) { QueueService = _roslynQueueService };
-        _signatureHelpHandler = new SignatureHelpHandler(_editor);
-
         SubscribeToShortcutEvents();
 
-        // Apply the bound document if it was set before the editor was loaded
+        OnEditorLoaded();
+
         if (Document is not null)
         {
             SetEditorDocument(Document);
 
-            // Apply caret position if it was set before the editor was loaded
-            // Defer to allow layout and rendering to complete first
             if (CaretLine > 1 || CaretColumn > 1)
             {
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -196,12 +143,14 @@ public partial class CodeEditor : UserControl
         UpdateSyntaxHighlighting();
     }
 
+    protected virtual void OnEditorLoaded()
+    {
+    }
+
     private void SubscribeToShortcutEvents()
     {
         if (ShortcutManager is null) return;
 
-        ShortcutManager.GoToDefinitionRequested += OnGoToDefinitionRequested;
-        ShortcutManager.GoToImplementationRequested += OnGoToImplementationRequested;
         ShortcutManager.ToggleBreakpointRequested += OnToggleBreakpointRequested;
         ShortcutManager.CommentSelectionRequested += OnCommentSelectionRequested;
         ShortcutManager.UncommentSelectionRequested += OnUncommentSelectionRequested;
@@ -213,24 +162,16 @@ public partial class CodeEditor : UserControl
 
         if (ShortcutManager is not null)
         {
-            ShortcutManager.GoToDefinitionRequested -= OnGoToDefinitionRequested;
-            ShortcutManager.GoToImplementationRequested -= OnGoToImplementationRequested;
             ShortcutManager.ToggleBreakpointRequested -= OnToggleBreakpointRequested;
             ShortcutManager.CommentSelectionRequested -= OnCommentSelectionRequested;
             ShortcutManager.UncommentSelectionRequested -= OnUncommentSelectionRequested;
         }
+
+        OnEditorUnloaded();
     }
 
-    private void OnGoToDefinitionRequested(object? sender, EventArgs e)
+    protected virtual void OnEditorUnloaded()
     {
-        if (_editor is null || !IsEditorFocused()) return;
-        RaiseNavigationEvent(GoToDefinitionRequested);
-    }
-
-    private void OnGoToImplementationRequested(object? sender, EventArgs e)
-    {
-        if (_editor is null || !IsEditorFocused()) return;
-        RaiseNavigationEvent(GoToImplementationRequested);
     }
 
     private void OnToggleBreakpointRequested(object? sender, EventArgs e)
@@ -252,7 +193,6 @@ public partial class CodeEditor : UserControl
         var document = _editor.Document;
         var selection = _editor.TextArea.Selection;
 
-        // Determine line range
         int startLine, endLine;
         if (selection.IsEmpty)
         {
@@ -263,15 +203,12 @@ public partial class CodeEditor : UserControl
             startLine = Math.Min(selection.StartPosition.Line, selection.EndPosition.Line);
             endLine = Math.Max(selection.StartPosition.Line, selection.EndPosition.Line);
 
-            // Exclude last line if selection ends at column 1
             if (selection.EndPosition.Column == 1 && endLine > startLine)
                 endLine--;
         }
 
-        // Single undo operation
         using (document.RunUpdate())
         {
-            // Process bottom-to-top to preserve offsets
             for (int line = endLine; line >= startLine; line--)
             {
                 var docLine = document.GetLineByNumber(line);
@@ -287,7 +224,6 @@ public partial class CodeEditor : UserControl
         var document = _editor.Document;
         var selection = _editor.TextArea.Selection;
 
-        // Determine line range
         int startLine, endLine;
         if (selection.IsEmpty)
         {
@@ -317,7 +253,7 @@ public partial class CodeEditor : UserControl
         }
     }
 
-    private bool IsEditorFocused() =>
+    protected bool IsEditorFocused() =>
         _editor?.TextArea.IsFocused == true || _editor?.IsFocused == true;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -385,25 +321,9 @@ public partial class CodeEditor : UserControl
         _editor.ScrollToVerticalOffset(Math.Max(0, centeredOffset));
     }
 
-    private void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
+    protected virtual void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
     {
         IsModified = true;
-
-        if (_editor is not null && _squiggleRenderer is not null)
-        {
-            var offset = Math.Min(e.Offset, _editor.Document.TextLength);
-            var line = offset < _editor.Document.TextLength
-                ? _editor.Document.GetLineByOffset(offset).LineNumber
-                : _editor.Document.LineCount;
-
-            var insertedNewlines = e.InsertedText.Text.Count(c => c == '\n');
-            var removedNewlines = e.RemovedText.Text.Count(c => c == '\n');
-            var delta = insertedNewlines - removedNewlines;
-
-            _squiggleRenderer.OnLinesChanged(line, delta);
-        }
-
-        _completionHandler?.OnDocumentChanged(e.RemovalLength, e.InsertionLength);
 
         TextContentChanged?.Invoke(this, new TextContentChangedEventArgs(
             _editor?.Document.Text ?? string.Empty,
@@ -443,84 +363,14 @@ public partial class CodeEditor : UserControl
         CaretPositionChanged?.Invoke(this, new CaretPositionChangedEventArgs(location.Line, location.Column));
     }
 
-    private void OnTextEntered(object? sender, TextInputEventArgs e)
+    private void OnTextEnteredInternal(object? sender, TextInputEventArgs e)
     {
-        if (_editor is null) return;
-
-        var text = e.Text;
-        if (string.IsNullOrEmpty(text)) return;
-
-        var ch = text[0];
-
-        // Use queue-based completion if available
-        if (RoslynQueueService is not null && _completionHandler is not null && _signatureHelpHandler is not null)
-        {
-            if (ch == '.')
-            {
-                _completionHandler.Close();
-                _completionHandler.ScheduleViaQueue(FilePath, CompletionTriggerKind.TriggerCharacter, '.', debounceMs: 0);
-            }
-            else if ((char.IsLetter(ch) || ch == '_') && !_completionHandler.IsWindowVisible)
-            {
-                _completionHandler.ScheduleViaQueue(FilePath, CompletionTriggerKind.Invoked, null, debounceMs: 250);
-            }
-
-            switch (ch)
-            {
-                case '(':
-                case ',':
-                    _signatureHelpHandler.RequestViaQueue(RoslynQueueService, FilePath);
-                    break;
-                case ')':
-                    _signatureHelpHandler.Close();
-                    break;
-            }
-        }
-        else
-        {
-            // Fallback to delegate-based completion
-            if (CompletionProvider is not null && _completionHandler is not null)
-            {
-                var filePath = FilePath;
-                var location = _editor.Document.GetLocation(_editor.CaretOffset);
-                var documentText = _editor.Document.Text;
-
-                if (ch == '.')
-                {
-                    _completionHandler.ScheduleViaDelegate(filePath, location.Line, location.Column, documentText,
-                        CompletionTriggerKind.TriggerCharacter, '.', CompletionProvider, debounceMs: 0);
-                }
-                else if ((char.IsLetter(ch) || ch == '_') && !_completionHandler.IsWindowVisible)
-                {
-                    _completionHandler.ScheduleViaDelegate(filePath, location.Line, location.Column, documentText,
-                        CompletionTriggerKind.Invoked, null, CompletionProvider, debounceMs: 250);
-                }
-            }
-
-            if (SignatureHelpProvider is not null && _signatureHelpHandler is not null)
-            {
-                switch (ch)
-                {
-                    case '(':
-                    case ',':
-                        var filePath = FilePath;
-                        var location = _editor.Document.GetLocation(_editor.CaretOffset);
-                        var documentText = _editor.Document.Text;
-                        _signatureHelpHandler.RequestViaDelegate(filePath, location.Line, location.Column, documentText, SignatureHelpProvider);
-                        break;
-                    case ')':
-                        _signatureHelpHandler.Close();
-                        break;
-                }
-            }
-        }
+        OnTextEntered(e);
     }
 
-    private void OnCompletionReceived(object? sender, CompletionResult result) =>
-        _completionHandler?.OnCompletionReceived(result);
-
-    private void OnSignatureHelpReceived(object? sender, SignatureHelpResult result) =>
-        _signatureHelpHandler?.OnResultReceived(result);
+    protected virtual void OnTextEntered(TextInputEventArgs e)
+    {
+    }
 
     public void GoToLine(int line, int column = 1)
     {
@@ -565,13 +415,6 @@ public partial class CodeEditor : UserControl
     public void SetCurrentExecutionLine(int? line) =>
         _currentLineHighlighter?.SetCurrentLine(line);
 
-    public void SetDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
-    {
-        _squiggleRenderer?.SetDiagnostics(diagnostics);
-        _unusedCodeDimmer?.SetDiagnostics(diagnostics);
-        _editor?.TextArea.TextView.Redraw();
-    }
-
     private void OnEditorPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
@@ -590,57 +433,6 @@ public partial class CodeEditor : UserControl
         {
             e.Handled = true;
         }
-    }
-
-    private void RaiseNavigationEvent(EventHandler<NavigationRequestedEventArgs>? handler)
-    {
-        if (_editor is null || handler is null) return;
-
-        var location = _editor.Document.GetLocation(_editor.CaretOffset);
-        handler.Invoke(this, new NavigationRequestedEventArgs(FilePath, location.Line, location.Column));
-    }
-
-    private void OnTextViewPointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (_editor is null || _squiggleRenderer is null) return;
-
-        var textView = _editor.TextArea.TextView;
-        var pos = textView.GetPosition(e.GetPosition(textView) + textView.ScrollOffset);
-        if (pos is null)
-        {
-            ToolTip.SetTip(textView, null);
-            return;
-        }
-
-        var diagnostic = _squiggleRenderer.GetDiagnosticAtPosition(pos.Value.Line, pos.Value.Column);
-        if (diagnostic is null)
-        {
-            ToolTip.SetTip(textView, null);
-            return;
-        }
-
-        var (icon, color) = diagnostic.Severity switch
-        {
-            DiagnosticSeverity.Error => (MaterialIconKind.AlertCircle, Color.Parse("#F14C4C")),
-            DiagnosticSeverity.Warning => (MaterialIconKind.Alert, Color.Parse("#CCA700")),
-            _ => (MaterialIconKind.Information, Color.Parse("#3794FF"))
-        };
-
-        ToolTip.SetTip(textView, new ToolTip
-        {
-            MaxWidth = double.MaxValue,
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 6,
-                Children =
-                {
-                    new MaterialIcon { Kind = icon, Width = 16, Height = 16, Foreground = new SolidColorBrush(color) },
-                    new TextBlock { Text = diagnostic.Id, Foreground = new SolidColorBrush(Color.Parse("#3794FF")) },
-                    new TextBlock { Text = diagnostic.Message }
-                }
-            }
-        });
     }
 
     private void Cut_Click(object? sender, RoutedEventArgs e)

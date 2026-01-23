@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using DotPilot.Core.Abstractions.Models;
@@ -7,6 +8,7 @@ using DotPilot.Core.Messaging;
 using DotPilot.Editor;
 using DotPilot.LanguageServices.Queue;
 using DotPilot.ViewModels;
+using DotPilot.ViewModels.Dock;
 using DotPilot.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Location = DotPilot.Core.Abstractions.Models.Location;
@@ -21,7 +23,7 @@ public partial class CodeEditorDocumentView : UserControl
     private IBreakpointService? _breakpointService;
     private IMessenger? _messenger;
     private WorkspaceManager? _workspaceManager;
-    private CodeEditor? _editor;
+    private TextEditorBase? _editor;
     private string? _editorFilePath;
     private Timer? _textChangeTimer;
     private Microsoft.CodeAnalysis.DocumentId? _pendingDocumentId;
@@ -36,31 +38,46 @@ public partial class CodeEditorDocumentView : UserControl
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
-        _editor = this.FindControl<CodeEditor>("Editor");
-        if (_editor is { } editor)
-        {
-            _editorFilePath = editor.FilePath;
-            editor.BreakpointToggled += OnBreakpointToggled;
-            editor.ZoomRequested += OnZoomRequested;
-            editor.TextContentChanged += OnTextContentChanged;
-            editor.GoToDefinitionRequested += OnGoToDefinitionRequested;
-            editor.GoToImplementationRequested += OnGoToImplementationRequested;
-            SyncBreakpointsToMargin(editor);
+        if (DataContext is not CodeEditorDocumentViewModel vm) return;
 
-            // Use queue-based Roslyn service if available (preferred)
+        var factory = ServiceLocator.Services?.GetService<ICodeEditorFactory>()
+                      ?? new CodeEditorFactory();
+        _editor = factory.Create(vm.DocumentKind);
+
+        _editor.Bind(TextEditorBase.DocumentProperty, new Binding("Document"));
+        _editor.Bind(TextEditorBase.FilePathProperty, new Binding("FilePath"));
+        _editor.Bind(TextEditorBase.CaretLineProperty, new Binding("CaretLine") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.CaretColumnProperty, new Binding("CaretColumn") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.IsModifiedProperty, new Binding("IsDirty") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.FontSizeProperty, new Binding("FontSize"));
+        _editor.DataContext = vm;
+
+        var container = this.FindControl<Grid>("EditorContainer");
+        container?.Children.Add(_editor);
+
+        _editorFilePath = vm.FilePath;
+        _editor.BreakpointToggled += OnBreakpointToggled;
+        _editor.ZoomRequested += OnZoomRequested;
+        _editor.TextContentChanged += OnTextContentChanged;
+        SyncBreakpointsToMargin(_editor);
+
+        if (_editor is CSharpCodeEditor csharpEditor)
+        {
+            csharpEditor.GoToDefinitionRequested += OnGoToDefinitionRequested;
+            csharpEditor.GoToImplementationRequested += OnGoToImplementationRequested;
+
             var roslynQueueService = ServiceLocator.Services?.GetService<IRoslynQueueService>();
             if (roslynQueueService is not null)
             {
-                editor.RoslynQueueService = roslynQueueService;
+                csharpEditor.RoslynQueueService = roslynQueueService;
             }
             else
             {
-                // Fallback to direct completion service (legacy)
                 var completionService = ServiceLocator.Services?.GetService<ICompletionService>();
                 if (completionService is not null)
                 {
-                    editor.SignatureHelpProvider = completionService.GetSignatureHelpAsync;
-                    editor.CompletionProvider = completionService.GetCompletionsAsync;
+                    csharpEditor.SignatureHelpProvider = completionService.GetSignatureHelpAsync;
+                    csharpEditor.CompletionProvider = completionService.GetCompletionsAsync;
                 }
             }
         }
@@ -89,7 +106,6 @@ public partial class CodeEditorDocumentView : UserControl
             _diagnosticsService.DiagnosticsCleared += OnDiagnosticsCleared;
             UpdateDiagnostics();
 
-            // Trigger fresh Roslyn analysis for this document
             if (_editorFilePath is not null)
             {
                 _diagnosticsService.InvalidateDocument(_editorFilePath);
@@ -113,9 +129,13 @@ public partial class CodeEditorDocumentView : UserControl
             editor.BreakpointToggled -= OnBreakpointToggled;
             editor.ZoomRequested -= OnZoomRequested;
             editor.TextContentChanged -= OnTextContentChanged;
-            editor.GoToDefinitionRequested -= OnGoToDefinitionRequested;
-            editor.GoToImplementationRequested -= OnGoToImplementationRequested;
-            editor.RoslynQueueService = null;
+
+            if (editor is CSharpCodeEditor csharpEditor)
+            {
+                csharpEditor.GoToDefinitionRequested -= OnGoToDefinitionRequested;
+                csharpEditor.GoToImplementationRequested -= OnGoToImplementationRequested;
+                csharpEditor.RoslynQueueService = null;
+            }
         }
 
         if (_debugService is not null)
@@ -224,7 +244,7 @@ public partial class CodeEditorDocumentView : UserControl
         _ = _workspaceManager.UpdateDocumentAsync(documentId, text);
     }
 
-    private void SyncBreakpointsToMargin(CodeEditor editor)
+    private void SyncBreakpointsToMargin(TextEditorBase editor)
     {
         var breakpointService = ServiceLocator.Services?.GetService<IBreakpointService>();
         if (breakpointService is null) return;
@@ -289,7 +309,13 @@ public partial class CodeEditorDocumentView : UserControl
 
         if (e.FilePath is null || string.Equals(e.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
         {
-            Dispatcher.UIThread.Post(() => _editor?.SetDiagnostics([]));
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_editor is CSharpCodeEditor csharpEditor)
+                {
+                    csharpEditor.SetDiagnostics([]);
+                }
+            });
         }
     }
 
@@ -317,9 +343,9 @@ public partial class CodeEditorDocumentView : UserControl
 
     private void UpdateDiagnostics()
     {
-        if (_editor is null || _diagnosticsService is null || _editorFilePath is null) return;
+        if (_editor is not CSharpCodeEditor csharpEditor || _diagnosticsService is null || _editorFilePath is null) return;
 
         var diagnostics = _diagnosticsService.GetDiagnosticsForFile(_editorFilePath);
-        _editor.SetDiagnostics(diagnostics.ToList());
+        csharpEditor.SetDiagnostics(diagnostics.ToList());
     }
 }

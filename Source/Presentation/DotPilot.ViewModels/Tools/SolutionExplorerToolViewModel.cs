@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DotPilot.Core.Abstractions.Models;
@@ -73,20 +74,26 @@ public partial class SolutionExplorerToolViewModel : ToolViewModelBase
 
     private void OnSolutionLoading(object? sender, EventArgs e)
     {
-        IsLoading = true;
+        Dispatcher.UIThread.Post(() => IsLoading = true);
     }
 
     private void OnSolutionOpened(object? sender, SolutionOpenedEventArgs e)
     {
-        IsLoading = false;
-        BuildTree(e.Solution);
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsLoading = false;
+            BuildTree(e.Solution);
+        });
     }
 
     private void OnSolutionClosed(object? sender, EventArgs e)
     {
-        IsLoading = false;
-        FilterText = string.Empty;
-        RootNodes.Clear();
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsLoading = false;
+            FilterText = string.Empty;
+            RootNodes.Clear();
+        });
     }
 
     private void BuildTree(SolutionInfo solution)

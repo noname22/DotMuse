@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -238,16 +237,72 @@ public partial class CodeEditor : UserControl
     {
         if (_editor is null || !IsEditorFocused()) return;
 
+        var document = _editor.Document;
         var selection = _editor.TextArea.Selection;
-        Debug.WriteLine($"[CodeEditor] CommentSelection triggered - Selection: StartLine={selection.StartPosition.Line}, EndLine={selection.EndPosition.Line}, IsEmpty={selection.IsEmpty}");
+
+        // Determine line range
+        int startLine, endLine;
+        if (selection.IsEmpty)
+        {
+            startLine = endLine = document.GetLineByOffset(_editor.CaretOffset).LineNumber;
+        }
+        else
+        {
+            startLine = Math.Min(selection.StartPosition.Line, selection.EndPosition.Line);
+            endLine = Math.Max(selection.StartPosition.Line, selection.EndPosition.Line);
+
+            // Exclude last line if selection ends at column 1
+            if (selection.EndPosition.Column == 1 && endLine > startLine)
+                endLine--;
+        }
+
+        // Single undo operation
+        using (document.RunUpdate())
+        {
+            // Process bottom-to-top to preserve offsets
+            for (int line = endLine; line >= startLine; line--)
+            {
+                var docLine = document.GetLineByNumber(line);
+                document.Insert(docLine.Offset, "// ");
+            }
+        }
     }
 
     private void OnUncommentSelectionRequested(object? sender, EventArgs e)
     {
         if (_editor is null || !IsEditorFocused()) return;
 
+        var document = _editor.Document;
         var selection = _editor.TextArea.Selection;
-        Debug.WriteLine($"[CodeEditor] UncommentSelection triggered - Selection: StartLine={selection.StartPosition.Line}, EndLine={selection.EndPosition.Line}, IsEmpty={selection.IsEmpty}");
+
+        // Determine line range
+        int startLine, endLine;
+        if (selection.IsEmpty)
+        {
+            startLine = endLine = document.GetLineByOffset(_editor.CaretOffset).LineNumber;
+        }
+        else
+        {
+            startLine = Math.Min(selection.StartPosition.Line, selection.EndPosition.Line);
+            endLine = Math.Max(selection.StartPosition.Line, selection.EndPosition.Line);
+
+            if (selection.EndPosition.Column == 1 && endLine > startLine)
+                endLine--;
+        }
+
+        using (document.RunUpdate())
+        {
+            for (int line = endLine; line >= startLine; line--)
+            {
+                var docLine = document.GetLineByNumber(line);
+                var lineText = document.GetText(docLine.Offset, docLine.Length);
+
+                if (lineText.StartsWith("// "))
+                    document.Remove(docLine.Offset, 3);
+                else if (lineText.StartsWith("//"))
+                    document.Remove(docLine.Offset, 2);
+            }
+        }
     }
 
     private bool IsEditorFocused() =>

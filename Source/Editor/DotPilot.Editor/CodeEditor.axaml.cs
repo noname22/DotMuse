@@ -179,6 +179,18 @@ public partial class CodeEditor : UserControl
         if (Document is not null)
         {
             SetEditorDocument(Document);
+
+            // Apply caret position if it was set before the editor was loaded
+            // Defer to allow layout and rendering to complete first
+            if (CaretLine > 1 || CaretColumn > 1)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    ApplyCaretPosition(centerLine: false);
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => CenterOnLine(CaretLine),
+                        Avalonia.Threading.DispatcherPriority.Background);
+                }, Avalonia.Threading.DispatcherPriority.Render);
+            }
         }
 
         UpdateSyntaxHighlighting();
@@ -326,16 +338,7 @@ public partial class CodeEditor : UserControl
         }
         else if (change.Property == CaretLineProperty || change.Property == CaretColumnProperty)
         {
-            if (_editor is null) return;
-
-            var line = CaretLine;
-            var column = CaretColumn;
-
-            if (_editor.Document.LineCount >= line)
-            {
-                var offset = _editor.Document.GetOffset(line, Math.Max(1, column));
-                _editor.CaretOffset = offset;
-            }
+            ApplyCaretPosition();
         }
     }
 
@@ -345,6 +348,41 @@ public partial class CodeEditor : UserControl
 
         _editor.Document = document;
         document.Changed += OnDocumentChanged;
+    }
+
+    private void ApplyCaretPosition(bool centerLine = false)
+    {
+        if (_editor?.Document is null) return;
+
+        var line = CaretLine;
+        var column = CaretColumn;
+
+        if (_editor.Document.LineCount >= line)
+        {
+            var offset = _editor.Document.GetOffset(line, Math.Max(1, column));
+            _editor.CaretOffset = offset;
+            _editor.ScrollToLine(line);
+
+            if (centerLine)
+            {
+                CenterOnLine(line);
+            }
+        }
+    }
+
+    private void CenterOnLine(int line)
+    {
+        if (_editor is null) return;
+
+        var textView = _editor.TextArea.TextView;
+        var lineHeight = textView.DefaultLineHeight;
+        var viewportHeight = textView.Bounds.Height;
+
+        if (lineHeight <= 0 || viewportHeight <= 0) return;
+
+        var lineTop = (line - 1) * lineHeight;
+        var centeredOffset = lineTop - (viewportHeight / 2) + (lineHeight / 2);
+        _editor.ScrollToVerticalOffset(Math.Max(0, centeredOffset));
     }
 
     private void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)

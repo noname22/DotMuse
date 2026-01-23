@@ -279,20 +279,32 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private async Task NavigateToLocationAsync(Location location)
     {
-        var doc = await OpenDocumentAsync(location.FilePath);
-        if (doc is not null)
-        {
-            doc.CaretLine = location.StartLine;
-            doc.CaretColumn = location.StartColumn;
-        }
+        await OpenDocumentAsync(location.FilePath, location);
     }
 
-    private async Task<CodeEditorDocumentViewModel?> OpenDocumentAsync(string filePath)
+    private async Task<CodeEditorDocumentViewModel?> OpenDocumentAsync(string filePath, Location? location = null)
     {
+        var existing = _dockFactory.GetDocumentViewModel(filePath);
+        if (existing is not null)
+        {
+            _dockFactory.OpenDocument(existing);
+            if (location is not null)
+            {
+                existing.CaretLine = location.StartLine;
+                existing.CaretColumn = location.StartColumn;
+            }
+            return existing;
+        }
+
         await _documentService.OpenDocumentAsync(filePath);
         var content = await File.ReadAllTextAsync(filePath);
         var viewModel = new CodeEditorDocumentViewModel(filePath, content);
         viewModel.FontSize = BaseFontSize * ZoomLevel / 100.0;
+        if (location is not null)
+        {
+            viewModel.CaretLine = location.StartLine;
+            viewModel.CaretColumn = location.StartColumn;
+        }
 
         _dockFactory.OpenDocument(viewModel);
         return viewModel;

@@ -171,14 +171,6 @@ public class CompletionList : TemplatedControl
                 e.Handled = true;
                 _listBox.SelectIndex(_listBox.SelectedIndex - _listBox.VisibleItemCount);
                 break;
-            case Key.Home:
-                e.Handled = true;
-                _listBox.SelectIndex(0);
-                break;
-            case Key.End:
-                e.Handled = true;
-                _listBox.SelectIndex(_listBox.ItemCount - 1);
-                break;
             default:
                 if (CompletionAcceptKeys.Contains(e.Key) && CurrentList.Count > 0)
                 {

@@ -1,19 +1,22 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mi="using:Material.Icons.Avalonia"
         x:Class="DotPilot.Views.Dialogs.ErrorDialog"
         Title="Error"
-        Width="500" MinHeight="150" MaxHeight="400"
+        Width="450" MinHeight="150" MaxHeight="400"
         SizeToContent="Height"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="CenterOwner"
         CanResize="False"
-        Background="#252526">
-    <Grid Margin="16" RowDefinitions="*,Auto">
-        <ScrollViewer Grid.Row="0" MaxHeight="300" VerticalScrollBarVisibility="Auto">
-            <TextBlock Text="{Binding Message}" Foreground="#F14C4C"
-                       TextWrapping="Wrap" VerticalAlignment="Center" />
-        </ScrollViewer>
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
-            <Button x:Name="OkButton" Content="OK" Click="Ok_Click" Width="80" IsDefault="True" />
-        </StackPanel>
+        Background="#1E1E1E">
+    <Grid Margin="20" RowDefinitions="*,Auto">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
+            <mi:MaterialIcon Grid.Column="0" Kind="AlertCircle" Width="32" Height="32"
+                             Foreground="#F14C4C" VerticalAlignment="Top" Margin="0,0,16,0" />
+            <ScrollViewer Grid.Column="1" MaxHeight="280" VerticalScrollBarVisibility="Auto">
+                <TextBlock x:Name="MessageText" TextWrapping="Wrap" Foreground="White" />
+            </ScrollViewer>
+        </Grid>
+        <Button Grid.Row="1" Content="OK" Click="Ok_Click"
+                Width="80" HorizontalAlignment="Right" Margin="0,16,0,0" />
     </Grid>
 </Window>

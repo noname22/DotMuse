@@ -325,7 +325,7 @@ public partial class CodeEditor : UserControl
             }
             else if ((char.IsLetter(ch) || ch == '_') && _completionWindow is null)
             {
-                ScheduleQueueCompletion(FilePath, CompletionTriggerKind.Invoked, null, debounceMs: 150);
+                ScheduleQueueCompletion(FilePath, CompletionTriggerKind.Invoked, null, debounceMs: 250);
             }
 
             switch (ch)
@@ -361,7 +361,7 @@ public partial class CodeEditor : UserControl
                 else if ((char.IsLetter(ch) || ch == '_') && _completionWindow is null)
                 {
                     ScheduleCompletion(filePath, location.Line, location.Column, documentText,
-                        CompletionTriggerKind.Invoked, null, provider, debounceMs: 150);
+                        CompletionTriggerKind.Invoked, null, provider, debounceMs: 250);
                 }
             }
 

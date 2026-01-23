@@ -50,6 +50,12 @@ public partial class MainWindowViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(StepOutCommand))]
     private bool _canStep;
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BuildSolutionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RebuildSolutionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CleanSolutionCommand))]
+    private bool _canBuild;
+
     private CodeEditorDocumentViewModel? _trackedDocument;
 
     [ObservableProperty]
@@ -122,12 +128,14 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         Title = $"DotPilot - {e.Solution.Name}";
         StatusText = $"Opened {e.Solution.Name}";
+        CanBuild = true;
     }
 
     private void OnSolutionClosed(object? sender, EventArgs e)
     {
         Title = "DotPilot";
         StatusText = "Ready";
+        CanBuild = false;
     }
 
     private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
@@ -278,28 +286,16 @@ public partial class MainWindowViewModel : ViewModelBase
         StatusText = "All files saved";
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanBuild))]
     private async Task BuildSolutionAsync()
     {
-        if (_solutionService.CurrentSolution is null)
-        {
-            StatusText = "No solution loaded";
-            return;
-        }
-
         await SaveAllDirtyDocumentsAsync();
         await _buildService.BuildSolutionAsync();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanBuild))]
     private async Task RebuildSolutionAsync()
     {
-        if (_solutionService.CurrentSolution is null)
-        {
-            StatusText = "No solution loaded";
-            return;
-        }
-
         await SaveAllDirtyDocumentsAsync();
         await _buildService.RebuildSolutionAsync();
     }
@@ -318,15 +314,9 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanBuild))]
     private async Task CleanSolutionAsync()
     {
-        if (_solutionService.CurrentSolution is null)
-        {
-            StatusText = "No solution loaded";
-            return;
-        }
-
         await _buildService.CleanSolutionAsync();
     }
 

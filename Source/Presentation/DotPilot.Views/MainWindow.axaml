@@ -244,6 +244,12 @@
                             <mi:MaterialIcon Kind="DebugStepOut" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
+                    <Separator />
+                    <MenuItem x:Name="ToggleBreakpointMenuItem" Header="Toggle _Breakpoint" Command="{Binding ToggleBreakpointCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="CircleSlice8" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                 </MenuItem>
 
                 <MenuItem Header="_Help">

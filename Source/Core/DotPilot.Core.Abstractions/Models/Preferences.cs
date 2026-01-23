@@ -22,6 +22,7 @@ public sealed class KeyboardShortcutsPreferences
     // Debug
     public string StartDebugging { get; set; } = "F5";
     public string StopDebugging { get; set; } = "Shift+F5";
+    public string ToggleBreakpoint { get; set; } = "F9";
     public string StepOver { get; set; } = "F10";
     public string StepInto { get; set; } = "F11";
     public string StepOut { get; set; } = "Shift+F11";

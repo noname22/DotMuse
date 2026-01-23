@@ -18,6 +18,7 @@ public partial class CodeEditorDocumentView : UserControl
     private IDebugService? _debugService;
     private IDiagnosticsService? _diagnosticsService;
     private INavigationService? _navigationService;
+    private IBreakpointService? _breakpointService;
     private IMessenger? _messenger;
     private WorkspaceManager? _workspaceManager;
     private CodeEditor? _editor;
@@ -94,6 +95,12 @@ public partial class CodeEditorDocumentView : UserControl
                 _diagnosticsService.InvalidateDocument(_editorFilePath);
             }
         }
+
+        _breakpointService = ServiceLocator.Services?.GetService<IBreakpointService>();
+        if (_breakpointService is not null)
+        {
+            _breakpointService.BreakpointChanged += OnBreakpointChanged;
+        }
     }
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
@@ -123,12 +130,29 @@ public partial class CodeEditorDocumentView : UserControl
             _diagnosticsService.DiagnosticAdded -= OnDiagnosticAdded;
             _diagnosticsService.DiagnosticsCleared -= OnDiagnosticsCleared;
         }
+
+        if (_breakpointService is not null)
+        {
+            _breakpointService.BreakpointChanged -= OnBreakpointChanged;
+        }
     }
 
     private void OnBreakpointToggled(object? sender, BreakpointToggledEventArgs e)
     {
-        var breakpointService = ServiceLocator.Services?.GetService<IBreakpointService>();
-        breakpointService?.ToggleBreakpoint(e.FilePath, e.Line);
+        _breakpointService?.ToggleBreakpoint(e.FilePath, e.Line);
+    }
+
+    private void OnBreakpointChanged(object? sender, BreakpointChangedEventArgs e)
+    {
+        if (_editor is null || _editorFilePath is null) return;
+        if (!string.Equals(e.Breakpoint.FilePath, _editorFilePath, StringComparison.OrdinalIgnoreCase)) return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            var enabled = e.ChangeKind is BreakpointChangeKind.Added or BreakpointChangeKind.Verified
+                          || (e.ChangeKind == BreakpointChangeKind.Modified && e.Breakpoint.IsEnabled);
+            _editor.SetBreakpoint(e.Breakpoint.Line, enabled);
+        });
     }
 
     private void OnZoomRequested(object? sender, ZoomRequestedEventArgs e)

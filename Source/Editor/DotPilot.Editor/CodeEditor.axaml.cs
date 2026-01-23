@@ -434,6 +434,16 @@ public partial class CodeEditor : UserControl
             RaiseNavigationEvent(GoToImplementationRequested);
             e.Handled = true;
         }
+        else if (MatchesShortcut(e, shortcuts.ToggleBreakpoint))
+        {
+            var line = _editor.Document.GetLineByOffset(_editor.CaretOffset).LineNumber;
+            if (_editor.TextArea.LeftMargins.OfType<BreakpointMargin>().FirstOrDefault() is { } margin)
+            {
+                margin.ToggleBreakpoint(line);
+            }
+            ToggleBreakpoint(line);
+            e.Handled = true;
+        }
     }
 
     private void RaiseNavigationEvent(EventHandler<NavigationRequestedEventArgs>? handler)

@@ -52,6 +52,7 @@ public partial class MainWindow : Window
         StepOverMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StepOver);
         StepIntoMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StepInto);
         StepOutMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StepOut);
+        ToggleBreakpointMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.ToggleBreakpoint);
     }
 
     private void UpdateToolbarTooltips(KeyboardShortcutsPreferences shortcuts)

@@ -17,6 +17,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IDocumentService _documentService;
     private readonly IBuildService _buildService;
     private readonly IDebugService _debugService;
+    private readonly IBreakpointService _breakpointService;
     private readonly IToolDownloadService _toolDownloadService;
     private readonly IFileDialogService _fileDialogService;
     private readonly IMessenger _messenger;
@@ -94,6 +95,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IDocumentService documentService,
         IBuildService buildService,
         IDebugService debugService,
+        IBreakpointService breakpointService,
         IToolDownloadService toolDownloadService,
         IFileDialogService fileDialogService,
         IMessenger messenger,
@@ -103,6 +105,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _documentService = documentService;
         _buildService = buildService;
         _debugService = debugService;
+        _breakpointService = breakpointService;
         _toolDownloadService = toolDownloadService;
         _fileDialogService = fileDialogService;
         _messenger = messenger;
@@ -555,6 +558,13 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             _messenger.Send(new StatusBarUpdateMessage(ex.Message, StatusBarSeverity.Error));
         }
+    }
+
+    [RelayCommand]
+    private void ToggleBreakpoint()
+    {
+        if (_trackedDocument is null) return;
+        _breakpointService.ToggleBreakpoint(_trackedDocument.FilePath, _trackedDocument.CaretLine);
     }
 
     [RelayCommand]

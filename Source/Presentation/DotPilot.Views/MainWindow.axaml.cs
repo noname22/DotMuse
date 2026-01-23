@@ -1,6 +1,8 @@
 using System;
 using System.Windows.Input;
 using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
@@ -32,6 +34,7 @@ public partial class MainWindow : Window
 
         RegisterKeyboardShortcuts(preferencesService);
         UpdateMenuInputGestures(preferencesService.Current.KeyboardShortcuts);
+        UpdateToolbarTooltips(preferencesService.Current.KeyboardShortcuts);
     }
 
     private void UpdateMenuInputGestures(KeyboardShortcutsPreferences shortcuts)
@@ -49,6 +52,27 @@ public partial class MainWindow : Window
         StepOverMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StepOver);
         StepIntoMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StepInto);
         StepOutMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StepOut);
+    }
+
+    private void UpdateToolbarTooltips(KeyboardShortcutsPreferences shortcuts)
+    {
+        var converter = new FuncValueConverter<DebugState, string>(state => state switch
+        {
+            DebugState.Running or DebugState.Starting => "Pause",
+            DebugState.Paused => $"Continue ({shortcuts.StartDebugging})",
+            _ => $"Start Debugging ({shortcuts.StartDebugging})"
+        });
+
+        StartDebuggingButton.Bind(
+            ToolTip.TipProperty,
+            new Binding(nameof(MainWindowViewModel.DebugState)) { Converter = converter });
+
+        StopDebuggingButton.SetValue(ToolTip.TipProperty, $"Stop Debugging ({shortcuts.StopDebugging})");
+        StepOverButton.SetValue(ToolTip.TipProperty, $"Step Over ({shortcuts.StepOver})");
+        StepIntoButton.SetValue(ToolTip.TipProperty, $"Step Into ({shortcuts.StepInto})");
+        StepOutButton.SetValue(ToolTip.TipProperty, $"Step Out ({shortcuts.StepOut})");
+        BuildSolutionButton.SetValue(ToolTip.TipProperty, $"Build Solution ({shortcuts.BuildSolution})");
+        BuildProjectButton.SetValue(ToolTip.TipProperty, $"Build Project ({shortcuts.BuildProject})");
     }
 
     private void RegisterKeyboardShortcuts(IPreferencesService preferencesService)

@@ -58,11 +58,16 @@ public sealed class SolutionService : ISolutionService
             }
         }
 
+        var buildTypes = solutionModel?.BuildTypes.ToList() ?? ["Debug", "Release"];
+        var platforms = solutionModel?.Platforms.ToList() ?? ["Any CPU"];
+
         _currentSolution = new SolutionInfo(
             filePath,
             Path.GetFileNameWithoutExtension(filePath),
             projects,
-            folders);
+            folders,
+            buildTypes,
+            platforms);
 
         SolutionOpened?.Invoke(this, new SolutionOpenedEventArgs(_currentSolution));
 
@@ -366,7 +371,7 @@ public sealed class SolutionService : ISolutionService
         var projects = solution.Projects.Where(p => p.Id != projectId).ToList();
         var folders = solution.Folders.Select(f => RebuildFolderWithoutProject(f, projectId)).ToList();
 
-        return new SolutionInfo(solution.FilePath, solution.Name, projects, folders);
+        return new SolutionInfo(solution.FilePath, solution.Name, projects, folders, solution.BuildTypes, solution.Platforms);
     }
 
     private static SolutionFolder RebuildFolderWithoutProject(SolutionFolder folder, Guid projectId)

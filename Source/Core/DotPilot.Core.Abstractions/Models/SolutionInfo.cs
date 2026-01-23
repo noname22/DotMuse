@@ -4,7 +4,9 @@ public sealed record SolutionInfo(
     string FilePath,
     string Name,
     IReadOnlyList<ProjectInfo> Projects,
-    IReadOnlyList<SolutionFolder> Folders);
+    IReadOnlyList<SolutionFolder> Folders,
+    IReadOnlyList<string> BuildTypes,
+    IReadOnlyList<string> Platforms);
 
 public sealed record SolutionFolder(
     string Name,

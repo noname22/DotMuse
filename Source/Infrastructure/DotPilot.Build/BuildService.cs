@@ -27,24 +27,24 @@ public class BuildService : IBuildService
         _logger = logger;
     }
 
-    public Task<BuildResult> BuildSolutionAsync(CancellationToken cancellationToken = default)
+    public Task<BuildResult> BuildSolutionAsync(string? configuration = null, string? platform = null, CancellationToken cancellationToken = default)
     {
-        return ExecuteBuildAsync("build", cancellationToken);
+        return ExecuteBuildAsync("build", configuration, platform, cancellationToken);
     }
 
-    public Task<BuildResult> BuildProjectAsync(string projectPath, CancellationToken cancellationToken = default)
+    public Task<BuildResult> BuildProjectAsync(string projectPath, string? configuration = null, string? platform = null, CancellationToken cancellationToken = default)
     {
-        return ExecuteBuildAsync("build", cancellationToken, projectPath);
+        return ExecuteBuildAsync("build", configuration, platform, cancellationToken, projectPath);
     }
 
-    public Task<BuildResult> RebuildSolutionAsync(CancellationToken cancellationToken = default)
+    public Task<BuildResult> RebuildSolutionAsync(string? configuration = null, string? platform = null, CancellationToken cancellationToken = default)
     {
-        return ExecuteBuildAsync("build --no-incremental", cancellationToken);
+        return ExecuteBuildAsync("build --no-incremental", configuration, platform, cancellationToken);
     }
 
-    public Task<BuildResult> CleanSolutionAsync(CancellationToken cancellationToken = default)
+    public Task<BuildResult> CleanSolutionAsync(string? configuration = null, string? platform = null, CancellationToken cancellationToken = default)
     {
-        return ExecuteBuildAsync("clean", cancellationToken);
+        return ExecuteBuildAsync("clean", configuration, platform, cancellationToken);
     }
 
     public void CancelBuild()
@@ -62,6 +62,8 @@ public class BuildService : IBuildService
 
     private async Task<BuildResult> ExecuteBuildAsync(
         string command,
+        string? configuration,
+        string? platform,
         CancellationToken cancellationToken,
         string? projectPath = null)
     {
@@ -83,12 +85,14 @@ public class BuildService : IBuildService
         var sarifPath = isBuildCommand ? Path.GetTempFileName() : null;
         // Comma must be percent-encoded as %2C to prevent MSBuild from treating version as a separate property
         var errorLogArg = sarifPath is not null ? $" -p:ErrorLog={sarifPath}%2Cversion=2.1" : "";
+        var configArg = !string.IsNullOrEmpty(configuration) ? $" -c {configuration}" : "";
+        var platformArg = !string.IsNullOrEmpty(platform) ? $" -p:Platform=\"{platform}\"" : "";
         var workingDirectory = Path.GetDirectoryName(solutionPath);
 
         var startInfo = new ProcessStartInfo
         {
             FileName = "dotnet",
-            Arguments = $"{command} \"{solutionPath}\" --nologo{errorLogArg}",
+            Arguments = $"{command} \"{solutionPath}\" --nologo{configArg}{platformArg}{errorLogArg}",
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,

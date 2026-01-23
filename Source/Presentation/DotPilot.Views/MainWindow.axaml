@@ -22,6 +22,15 @@
         <Style Selector="MenuItem">
             <Setter Property="Foreground" Value="#CCCCCC" />
         </Style>
+        <Style Selector="ComboBox.toolbar">
+            <Setter Property="Background" Value="#2D2D2D" />
+            <Setter Property="BorderBrush" Value="#555555" />
+            <Setter Property="Foreground" Value="#CCCCCC" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Padding" Value="4,0" />
+        </Style>
     </Window.Styles>
 
     <DockPanel>
@@ -128,6 +137,22 @@
                         Width="24" Height="24">
                     <mi:MaterialIcon Kind="DebugStepOut" Width="12" Height="12" />
                 </Button>
+                <Separator Width="1" Height="18" Background="#555555" Margin="4,0" />
+                <!-- Configuration dropdown -->
+                <ComboBox Classes="toolbar"
+                          ItemsSource="{Binding AvailableConfigurations}"
+                          SelectedItem="{Binding SelectedConfiguration}"
+                          IsEnabled="{Binding CanBuild}"
+                          Width="100"
+                          ToolTip.Tip="Active configuration" />
+                <!-- Platform dropdown -->
+                <ComboBox Classes="toolbar"
+                          ItemsSource="{Binding AvailablePlatforms}"
+                          SelectedItem="{Binding SelectedPlatform}"
+                          IsEnabled="{Binding CanBuild}"
+                          Width="100"
+                          Margin="4,0,0,0"
+                          ToolTip.Tip="Active platform" />
                 <Separator Width="1" Height="18" Background="#555555" Margin="4,0" />
                 <Button ToolTip.Tip="Build Solution"
                         Command="{Binding BuildSolutionCommand}"

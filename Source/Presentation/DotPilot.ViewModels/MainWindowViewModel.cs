@@ -70,6 +70,18 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private int _zoomLevel = 100;
 
+    [ObservableProperty]
+    private IReadOnlyList<string> _availableConfigurations = [];
+
+    [ObservableProperty]
+    private IReadOnlyList<string> _availablePlatforms = [];
+
+    [ObservableProperty]
+    private string? _selectedConfiguration;
+
+    [ObservableProperty]
+    private string? _selectedPlatform;
+
     public MainWindowViewModel(
         ISolutionService solutionService,
         IDocumentService documentService,
@@ -129,6 +141,10 @@ public partial class MainWindowViewModel : ViewModelBase
         Title = $"DotPilot - {e.Solution.Name}";
         StatusText = $"Opened {e.Solution.Name}";
         CanBuild = true;
+        AvailableConfigurations = e.Solution.BuildTypes;
+        AvailablePlatforms = e.Solution.Platforms;
+        SelectedConfiguration = AvailableConfigurations.FirstOrDefault();
+        SelectedPlatform = AvailablePlatforms.FirstOrDefault();
     }
 
     private void OnSolutionClosed(object? sender, EventArgs e)
@@ -136,6 +152,10 @@ public partial class MainWindowViewModel : ViewModelBase
         Title = "DotPilot";
         StatusText = "Ready";
         CanBuild = false;
+        AvailableConfigurations = [];
+        AvailablePlatforms = [];
+        SelectedConfiguration = null;
+        SelectedPlatform = null;
     }
 
     private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
@@ -290,14 +310,14 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task BuildSolutionAsync()
     {
         await SaveAllDirtyDocumentsAsync();
-        await _buildService.BuildSolutionAsync();
+        await _buildService.BuildSolutionAsync(SelectedConfiguration, SelectedPlatform);
     }
 
     [RelayCommand(CanExecute = nameof(CanBuild))]
     private async Task RebuildSolutionAsync()
     {
         await SaveAllDirtyDocumentsAsync();
-        await _buildService.RebuildSolutionAsync();
+        await _buildService.RebuildSolutionAsync(SelectedConfiguration, SelectedPlatform);
     }
 
     private async Task SaveAllDirtyDocumentsAsync()
@@ -317,7 +337,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanBuild))]
     private async Task CleanSolutionAsync()
     {
-        await _buildService.CleanSolutionAsync();
+        await _buildService.CleanSolutionAsync(SelectedConfiguration, SelectedPlatform);
     }
 
     [RelayCommand]
@@ -359,7 +379,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
         var outputPath = Path.Combine(
             Path.GetDirectoryName(project.FilePath)!,
-            "bin", "Debug", "net10.0",
+            "bin", SelectedConfiguration ?? "Debug", "net10.0",
             $"{project.Name}.dll");
 
         var config = new DebugConfiguration(

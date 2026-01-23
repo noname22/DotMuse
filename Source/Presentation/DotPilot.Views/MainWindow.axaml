@@ -54,12 +54,12 @@
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator />
-                    <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S">
+                    <MenuItem x:Name="SaveMenuItem" Header="_Save" Command="{Binding SaveCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="ContentSave" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Save _All" Command="{Binding SaveAllCommand}" InputGesture="Ctrl+Shift+S">
+                    <MenuItem x:Name="SaveAllMenuItem" Header="Save _All" Command="{Binding SaveAllCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="ContentSaveAll" Width="16" Height="16" />
                         </MenuItem.Icon>
@@ -124,17 +124,17 @@
                 </MenuItem>
 
                 <MenuItem Header="_View">
-                    <MenuItem Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}" InputGesture="Ctrl+Alt+L">
+                    <MenuItem x:Name="SolutionExplorerMenuItem" Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="FileTree" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="_Error List" Command="{Binding ShowErrorListCommand}" InputGesture="Ctrl+Alt+E">
+                    <MenuItem x:Name="ErrorListMenuItem" Header="_Error List" Command="{Binding ShowErrorListCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="AlertCircleOutline" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="_Build Output" Command="{Binding ShowBuildOutputCommand}" InputGesture="Ctrl+Alt+O">
+                    <MenuItem x:Name="BuildOutputMenuItem" Header="_Build Output" Command="{Binding ShowBuildOutputCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="Console" Width="16" Height="16" />
                         </MenuItem.Icon>
@@ -168,12 +168,12 @@
                 </MenuItem>
 
                 <MenuItem Header="_Build">
-                    <MenuItem Header="_Build Solution" Command="{Binding BuildSolutionCommand}" InputGesture="Ctrl+Shift+B">
+                    <MenuItem x:Name="BuildSolutionMenuItem" Header="_Build Solution" Command="{Binding BuildSolutionCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="Hammer" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Build _Project" Command="{Binding BuildProjectCommand}" InputGesture="Ctrl+B">
+                    <MenuItem x:Name="BuildProjectMenuItem" Header="Build _Project" Command="{Binding BuildProjectCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="FileDocumentOutline" Width="16" Height="16" />
                         </MenuItem.Icon>
@@ -202,7 +202,7 @@
                 </MenuItem>
 
                 <MenuItem Header="_Debug">
-                    <MenuItem Header="_Start Debugging" Command="{Binding StartDebuggingCommand}" InputGesture="F5">
+                    <MenuItem x:Name="StartDebuggingMenuItem" Header="_Start Debugging" Command="{Binding StartDebuggingCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="Play" Width="16" Height="16" />
                         </MenuItem.Icon>
@@ -212,13 +212,13 @@
                             <mi:MaterialIcon Kind="PlayOutline" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="S_top Debugging" Command="{Binding StopDebuggingCommand}" InputGesture="Shift+F5">
+                    <MenuItem x:Name="StopDebuggingMenuItem" Header="S_top Debugging" Command="{Binding StopDebuggingCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="Stop" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator />
-                    <MenuItem Header="_Continue" Command="{Binding ContinueCommand}" InputGesture="F5">
+                    <MenuItem x:Name="ContinueMenuItem" Header="_Continue" Command="{Binding ContinueCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="PlayPause" Width="16" Height="16" />
                         </MenuItem.Icon>
@@ -229,17 +229,17 @@
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator />
-                    <MenuItem Header="Step _Over" Command="{Binding StepOverCommand}" InputGesture="F10">
+                    <MenuItem x:Name="StepOverMenuItem" Header="Step _Over" Command="{Binding StepOverCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="DebugStepOver" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Step _Into" Command="{Binding StepIntoCommand}" InputGesture="F11">
+                    <MenuItem x:Name="StepIntoMenuItem" Header="Step _Into" Command="{Binding StepIntoCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="DebugStepInto" Width="16" Height="16" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Step O_ut" Command="{Binding StepOutCommand}" InputGesture="Shift+F11">
+                    <MenuItem x:Name="StepOutMenuItem" Header="Step O_ut" Command="{Binding StepOutCommand}">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="DebugStepOut" Width="16" Height="16" />
                         </MenuItem.Icon>

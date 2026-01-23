@@ -2,6 +2,7 @@ using System;
 using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
+using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.ViewModels;
 using DotPilot.Views.Dialogs;
@@ -30,6 +31,24 @@ public partial class MainWindow : Window
         }
 
         RegisterKeyboardShortcuts(preferencesService);
+        UpdateMenuInputGestures(preferencesService.Current.KeyboardShortcuts);
+    }
+
+    private void UpdateMenuInputGestures(KeyboardShortcutsPreferences shortcuts)
+    {
+        SaveMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.Save);
+        SaveAllMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.SaveAll);
+        SolutionExplorerMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.ShowSolutionExplorer);
+        ErrorListMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.ShowErrorList);
+        BuildOutputMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.ShowBuildOutput);
+        BuildSolutionMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.BuildSolution);
+        BuildProjectMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.BuildProject);
+        StartDebuggingMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StartDebugging);
+        StopDebuggingMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StopDebugging);
+        ContinueMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StartDebugging);
+        StepOverMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StepOver);
+        StepIntoMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StepInto);
+        StepOutMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.StepOut);
     }
 
     private void RegisterKeyboardShortcuts(IPreferencesService preferencesService)

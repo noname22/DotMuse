@@ -150,10 +150,8 @@ public class CompletionWindow : CompletionWindowBase
         item?.Complete(TextArea, new AnchorSegment(TextArea.Document, StartOffset, EndOffset - StartOffset), e);
     }
 
-    private void CompletionList_SizeChanged(object? sender, SizeChangedEventArgs e)
-    {
+    private void CompletionList_SizeChanged(object? sender, SizeChangedEventArgs e) =>
         MinWidth = Math.Max(MinWidth, CompletionList.Bounds.Width);
-    }
 
     private void AttachEvents()
     {
@@ -199,10 +197,8 @@ public class CompletionWindow : CompletionWindowBase
                                    null, PointerWheelChangedEvent, e);
     }
 
-    private Control GetScrollEventTarget()
-    {
-        return CompletionList.ScrollViewer ?? CompletionList.ListBox ?? (Control)CompletionList;
-    }
+    private Control GetScrollEventTarget() =>
+        CompletionList.ScrollViewer ?? CompletionList.ListBox ?? (Control)CompletionList;
 
     /// <summary>
     /// Gets/Sets whether the completion window should close automatically.

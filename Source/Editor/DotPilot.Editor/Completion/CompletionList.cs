@@ -59,10 +59,7 @@ public class CompletionList : TemplatedControl
     /// <summary>
     /// Raises the InsertionRequested event.
     /// </summary>
-    public void RequestInsertion(EventArgs e)
-    {
-        InsertionRequested?.Invoke(this, e);
-    }
+    public void RequestInsertion(EventArgs e) => InsertionRequested?.Invoke(this, e);
 
     private CompletionListBox? _listBox;
 
@@ -260,10 +257,7 @@ public class CompletionList : TemplatedControl
         RequestInsertion(e);
     }
 
-    private void OnDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        RequestInsertion(e);
-    }
+    private void OnDoubleTapped(object? sender, TappedEventArgs e) => RequestInsertion(e);
 
     /// <summary>
     /// Gets/Sets the selected item.
@@ -346,8 +340,5 @@ public class CompletionList : TemplatedControl
     /// <summary>
     /// Clears the selection.
     /// </summary>
-    public void ClearSelection()
-    {
-        _listBox?.ClearSelection();
-    }
+    public void ClearSelection() => _listBox?.ClearSelection();
 }

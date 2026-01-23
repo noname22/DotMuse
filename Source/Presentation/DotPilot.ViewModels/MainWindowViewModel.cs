@@ -56,6 +56,10 @@ public partial class MainWindowViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(CleanSolutionCommand))]
     private bool _canBuild;
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BuildProjectCommand))]
+    private bool _canBuildProject;
+
     private CodeEditorDocumentViewModel? _trackedDocument;
 
     [ObservableProperty]
@@ -141,6 +145,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Title = $"DotPilot - {e.Solution.Name}";
         StatusText = $"Opened {e.Solution.Name}";
         CanBuild = true;
+        CanBuildProject = _trackedDocument is not null;
         AvailableConfigurations = e.Solution.BuildTypes;
         AvailablePlatforms = e.Solution.Platforms;
         SelectedConfiguration = AvailableConfigurations.FirstOrDefault();
@@ -152,6 +157,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Title = "DotPilot";
         StatusText = "Ready";
         CanBuild = false;
+        CanBuildProject = false;
         AvailableConfigurations = [];
         AvailablePlatforms = [];
         SelectedConfiguration = null;
@@ -212,6 +218,8 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             ShowCursorPosition = false;
         }
+
+        CanBuildProject = CanBuild && _trackedDocument is not null;
     }
 
     private void OnTrackedDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -338,6 +346,55 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task CleanSolutionAsync()
     {
         await _buildService.CleanSolutionAsync(SelectedConfiguration, SelectedPlatform);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanBuildProject))]
+    private async Task BuildProjectAsync()
+    {
+        var filePath = _trackedDocument?.FilePath;
+        if (filePath is null) return;
+
+        var project = FindProjectContainingFile(filePath);
+        if (project is null) return;
+
+        await SaveAllDirtyDocumentsAsync();
+        await _buildService.BuildProjectAsync(project.FilePath, SelectedConfiguration, SelectedPlatform);
+    }
+
+    private ProjectInfo? FindProjectContainingFile(string filePath)
+    {
+        if (_solutionService.CurrentSolution is null) return null;
+
+        foreach (var project in _solutionService.CurrentSolution.Projects)
+        {
+            if (project.Documents.Any(d => string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase)))
+                return project;
+        }
+
+        foreach (var folder in _solutionService.CurrentSolution.Folders)
+        {
+            var found = FindProjectContainingFileInFolder(folder, filePath);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
+    private static ProjectInfo? FindProjectContainingFileInFolder(SolutionFolder folder, string filePath)
+    {
+        foreach (var project in folder.Projects)
+        {
+            if (project.Documents.Any(d => string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase)))
+                return project;
+        }
+
+        foreach (var subFolder in folder.SubFolders)
+        {
+            var found = FindProjectContainingFileInFolder(subFolder, filePath);
+            if (found is not null) return found;
+        }
+
+        return null;
     }
 
     [RelayCommand]

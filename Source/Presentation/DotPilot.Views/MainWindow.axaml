@@ -38,40 +38,123 @@
         <Grid DockPanel.Dock="Top" Background="#3C3C3C" ColumnDefinitions="Auto,*">
             <Menu Grid.Column="0">
                 <MenuItem Header="_File">
-                    <MenuItem Header="_New File" InputGesture="Ctrl+N" />
-                    <MenuItem Header="_Open File..." InputGesture="Ctrl+O" />
-                    <MenuItem Header="Open _Solution..." Command="{Binding OpenSolutionCommand}" />
+                    <MenuItem Header="_New File" InputGesture="Ctrl+N">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FilePlus" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Open File..." InputGesture="Ctrl+O">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FileOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Open _Solution..." Command="{Binding OpenSolutionCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FolderOpenOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
-                    <MenuItem Header="Save _All" Command="{Binding SaveAllCommand}" InputGesture="Ctrl+Shift+S" />
+                    <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentSave" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Save _All" Command="{Binding SaveAllCommand}" InputGesture="Ctrl+Shift+S">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentSaveAll" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="Close Solution" Command="{Binding CloseSolutionCommand}" />
+                    <MenuItem Header="Close Solution" Command="{Binding CloseSolutionCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FolderRemove" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="E_xit" Command="{Binding ExitCommand}" />
+                    <MenuItem Header="E_xit" Command="{Binding ExitCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ExitToApp" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                 </MenuItem>
 
                 <MenuItem Header="_Edit">
-                    <MenuItem Header="_Undo" InputGesture="Ctrl+Z" />
-                    <MenuItem Header="_Redo" InputGesture="Ctrl+Y" />
+                    <MenuItem Header="_Undo" InputGesture="Ctrl+Z">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Undo" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Redo" InputGesture="Ctrl+Y">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Redo" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="Cu_t" InputGesture="Ctrl+X" />
-                    <MenuItem Header="_Copy" InputGesture="Ctrl+C" />
-                    <MenuItem Header="_Paste" InputGesture="Ctrl+V" />
+                    <MenuItem Header="Cu_t" InputGesture="Ctrl+X">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentCut" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Copy" InputGesture="Ctrl+C">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentCopy" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Paste" InputGesture="Ctrl+V">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentPaste" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="_Find..." InputGesture="Ctrl+F" />
-                    <MenuItem Header="Find and _Replace..." InputGesture="Ctrl+H" />
-                    <MenuItem Header="_Go to Line..." InputGesture="Ctrl+G" />
+                    <MenuItem Header="_Find..." InputGesture="Ctrl+F">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Magnify" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Find and _Replace..." InputGesture="Ctrl+H">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FindReplace" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Go to Line..." InputGesture="Ctrl+G">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FormatListNumbered" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                 </MenuItem>
 
                 <MenuItem Header="_View">
-                    <MenuItem Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}" />
-                    <MenuItem Header="_Error List" Command="{Binding ShowErrorListCommand}" />
-                    <MenuItem Header="_Build Output" Command="{Binding ShowBuildOutputCommand}" />
-                    <MenuItem Header="_Debug Output" Command="{Binding ShowDebugOutputCommand}" />
+                    <MenuItem Header="Solution _Explorer" Command="{Binding ShowSolutionExplorerCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FileTree" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Error List" Command="{Binding ShowErrorListCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="AlertCircleOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Build Output" Command="{Binding ShowBuildOutputCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Console" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Debug Output" Command="{Binding ShowDebugOutputCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ConsoleLine" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="Toggle _Dark Theme" Command="{Binding ToggleThemeCommand}" />
+                    <MenuItem Header="Toggle _Dark Theme" Command="{Binding ToggleThemeCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Brightness6" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
                     <MenuItem Header="_Zoom">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="MagnifyPlusOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
                         <MenuItem Header="25%" Command="{Binding SetZoomCommand}" CommandParameter="25" />
                         <MenuItem Header="50%" Command="{Binding SetZoomCommand}" CommandParameter="50" />
                         <MenuItem Header="75%" Command="{Binding SetZoomCommand}" CommandParameter="75" />
@@ -85,30 +168,90 @@
                 </MenuItem>
 
                 <MenuItem Header="_Build">
-                    <MenuItem Header="_Build Solution" Command="{Binding BuildSolutionCommand}" InputGesture="Ctrl+Shift+B" />
-                    <MenuItem Header="Build _Project" Command="{Binding BuildProjectCommand}" />
-                    <MenuItem Header="_Rebuild Solution" Command="{Binding RebuildSolutionCommand}" />
-                    <MenuItem Header="_Clean Solution" Command="{Binding CleanSolutionCommand}" />
-                    <MenuItem Header="_Publish Solution" Command="{Binding PublishSolutionCommand}" />
+                    <MenuItem Header="_Build Solution" Command="{Binding BuildSolutionCommand}" InputGesture="Ctrl+Shift+B">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Hammer" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Build _Project" Command="{Binding BuildProjectCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FileDocumentOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Rebuild Solution" Command="{Binding RebuildSolutionCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Autorenew" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Clean Solution" Command="{Binding CleanSolutionCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Broom" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Publish Solution" Command="{Binding PublishSolutionCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="CloudUpload" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="Cancel Build" Command="{Binding CancelBuildCommand}" />
+                    <MenuItem Header="Cancel Build" Command="{Binding CancelBuildCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Cancel" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                 </MenuItem>
 
                 <MenuItem Header="_Debug">
-                    <MenuItem Header="_Start Debugging" Command="{Binding StartDebuggingCommand}" InputGesture="F5" />
-                    <MenuItem Header="Start _Without Debugging" InputGesture="Ctrl+F5" />
-                    <MenuItem Header="S_top Debugging" Command="{Binding StopDebuggingCommand}" InputGesture="Shift+F5" />
+                    <MenuItem Header="_Start Debugging" Command="{Binding StartDebuggingCommand}" InputGesture="F5">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Play" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Start _Without Debugging" InputGesture="Ctrl+F5">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="PlayOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="S_top Debugging" Command="{Binding StopDebuggingCommand}" InputGesture="Shift+F5">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Stop" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="_Continue" Command="{Binding ContinueCommand}" InputGesture="F5" />
-                    <MenuItem Header="_Pause" Command="{Binding PauseCommand}" />
+                    <MenuItem Header="_Continue" Command="{Binding ContinueCommand}" InputGesture="F5">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="PlayPause" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Pause" Command="{Binding PauseCommand}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Pause" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="Step _Over" Command="{Binding StepOverCommand}" InputGesture="F10" />
-                    <MenuItem Header="Step _Into" Command="{Binding StepIntoCommand}" InputGesture="F11" />
-                    <MenuItem Header="Step O_ut" Command="{Binding StepOutCommand}" InputGesture="Shift+F11" />
+                    <MenuItem Header="Step _Over" Command="{Binding StepOverCommand}" InputGesture="F10">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="DebugStepOver" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Step _Into" Command="{Binding StepIntoCommand}" InputGesture="F11">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="DebugStepInto" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Step O_ut" Command="{Binding StepOutCommand}" InputGesture="Shift+F11">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="DebugStepOut" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                 </MenuItem>
 
                 <MenuItem Header="_Help">
-                    <MenuItem Header="_About DotPilot" />
+                    <MenuItem Header="_About DotPilot">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="InformationOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                 </MenuItem>
             </Menu>
 

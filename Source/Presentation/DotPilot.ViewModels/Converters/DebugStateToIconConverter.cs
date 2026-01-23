@@ -17,6 +17,7 @@ public class DebugStateToIconConverter : IValueConverter
         return state switch
         {
             DebugState.Running or DebugState.Starting => MaterialIconKind.Pause,
+            DebugState.Paused => MaterialIconKind.PlayPause,
             _ => MaterialIconKind.Play
         };
     }

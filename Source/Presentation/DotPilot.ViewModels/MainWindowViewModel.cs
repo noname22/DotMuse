@@ -35,6 +35,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private bool _isDarkTheme = true;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelBuildCommand))]
     private bool _isBuildInProgress;
 
     [ObservableProperty]
@@ -397,7 +398,7 @@ public partial class MainWindowViewModel : ViewModelBase
         return null;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(IsBuildInProgress))]
     private void CancelBuild()
     {
         _buildService.CancelBuild();

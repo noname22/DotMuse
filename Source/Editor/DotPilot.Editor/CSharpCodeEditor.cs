@@ -21,6 +21,9 @@ public class CSharpCodeEditor : TextEditorBase
     private UnusedCodeDimmer? _unusedCodeDimmer;
     private CompletionHandler? _completionHandler;
     private SignatureHelpHandler? _signatureHelpHandler;
+    private SymbolHighlightRenderer? _highlightRenderer;
+    private Timer? _highlightDebounceTimer;
+    private Guid _lastHighlightRequestId;
 
     public SignatureHelpProviderDelegate? SignatureHelpProvider { get; set; }
     public CompletionProviderDelegate? CompletionProvider { get; set; }
@@ -36,6 +39,7 @@ public class CSharpCodeEditor : TextEditorBase
             {
                 _roslynQueueService.CompletionReceived -= OnCompletionReceived;
                 _roslynQueueService.SignatureHelpReceived -= OnSignatureHelpReceived;
+                _roslynQueueService.DocumentHighlightsReceived -= OnDocumentHighlightsReceived;
             }
 
             _roslynQueueService = value;
@@ -49,6 +53,7 @@ public class CSharpCodeEditor : TextEditorBase
             {
                 _roslynQueueService.CompletionReceived += OnCompletionReceived;
                 _roslynQueueService.SignatureHelpReceived += OnSignatureHelpReceived;
+                _roslynQueueService.DocumentHighlightsReceived += OnDocumentHighlightsReceived;
             }
         }
     }
@@ -73,6 +78,10 @@ public class CSharpCodeEditor : TextEditorBase
         _completionHandler = new CompletionHandler(InternalEditor) { QueueService = _roslynQueueService };
         _signatureHelpHandler = new SignatureHelpHandler(InternalEditor);
 
+        _highlightRenderer = new SymbolHighlightRenderer(InternalEditor.TextArea.TextView, InternalEditor);
+        InternalEditor.TextArea.TextView.BackgroundRenderers.Add(_highlightRenderer);
+        InternalEditor.TextArea.Caret.PositionChanged += OnCaretPositionChangedForHighlight;
+
         if (ShortcutManager is not null)
         {
             ShortcutManager.GoToDefinitionRequested += OnGoToDefinitionRequested;
@@ -84,6 +93,14 @@ public class CSharpCodeEditor : TextEditorBase
     {
         base.OnEditorUnloaded();
 
+        _highlightDebounceTimer?.Dispose();
+        _highlightDebounceTimer = null;
+
+        if (InternalEditor is not null)
+        {
+            InternalEditor.TextArea.Caret.PositionChanged -= OnCaretPositionChangedForHighlight;
+        }
+
         if (ShortcutManager is not null)
         {
             ShortcutManager.GoToDefinitionRequested -= OnGoToDefinitionRequested;
@@ -94,6 +111,7 @@ public class CSharpCodeEditor : TextEditorBase
         {
             _roslynQueueService.CompletionReceived -= OnCompletionReceived;
             _roslynQueueService.SignatureHelpReceived -= OnSignatureHelpReceived;
+            _roslynQueueService.DocumentHighlightsReceived -= OnDocumentHighlightsReceived;
         }
     }
 
@@ -128,6 +146,7 @@ public class CSharpCodeEditor : TextEditorBase
         }
 
         _completionHandler?.OnDocumentChanged(e.RemovalLength, e.InsertionLength);
+        _highlightRenderer?.ClearHighlights();
     }
 
     protected override void OnTextEntered(TextInputEventArgs e)
@@ -206,6 +225,75 @@ public class CSharpCodeEditor : TextEditorBase
 
     private void OnSignatureHelpReceived(object? sender, SignatureHelpResult result) =>
         _signatureHelpHandler?.OnResultReceived(result);
+
+    private void OnCaretPositionChangedForHighlight(object? sender, EventArgs e)
+    {
+        _highlightDebounceTimer?.Dispose();
+        _highlightDebounceTimer = new Timer(_ => RequestHighlights(), null, 150, Timeout.Infinite);
+    }
+
+    private void RequestHighlights()
+    {
+        if (InternalEditor is null || RoslynQueueService is null) return;
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (InternalEditor is null) return;
+
+            if (!IsOnIdentifier())
+            {
+                _highlightRenderer?.ClearHighlights();
+                return;
+            }
+
+            var location = InternalEditor.Document.GetLocation(InternalEditor.CaretOffset);
+            var request = new DocumentHighlightRequest(FilePath, location.Line, location.Column);
+            _lastHighlightRequestId = request.Id;
+            RoslynQueueService?.Request(request);
+        });
+    }
+
+    private void OnDocumentHighlightsReceived(object? sender, DocumentHighlightResult result)
+    {
+        if (result.RequestId != _lastHighlightRequestId) return;
+        if (InternalEditor is null) return;
+
+        if (result.Success && result.Highlights is { Count: > 0 })
+        {
+            _highlightRenderer?.SetHighlights(result.Highlights, InternalEditor.Document);
+        }
+        else
+        {
+            _highlightRenderer?.ClearHighlights();
+        }
+    }
+
+    private bool IsOnIdentifier()
+    {
+        try
+        {
+            if (InternalEditor is null) return false;
+
+            var offset = InternalEditor.CaretOffset;
+            if (offset >= InternalEditor.Document.TextLength) return false;
+
+            var ch = InternalEditor.Document.GetCharAt(offset);
+            if (char.IsLetterOrDigit(ch) || ch == '_') return true;
+
+            // Also check character before caret (for when caret is at end of identifier)
+            if (offset > 0)
+            {
+                ch = InternalEditor.Document.GetCharAt(offset - 1);
+                return char.IsLetterOrDigit(ch) || ch == '_';
+            }
+
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     public void SetDiagnostics(IReadOnlyList<DiagnosticInfo> diagnostics)
     {

@@ -13,4 +13,5 @@ public interface IRoslynQueueService
     event EventHandler<GoToDefinitionResult>? GoToDefinitionReceived;
     event EventHandler<FindReferencesResult>? FindReferencesReceived;
     event EventHandler<FindImplementationsResult>? FindImplementationsReceived;
+    event EventHandler<DocumentHighlightResult>? DocumentHighlightsReceived;
 }

@@ -17,6 +17,7 @@ public sealed class RoslynQueueService : IRoslynQueueService, IDisposable
     public event EventHandler<GoToDefinitionResult>? GoToDefinitionReceived;
     public event EventHandler<FindReferencesResult>? FindReferencesReceived;
     public event EventHandler<FindImplementationsResult>? FindImplementationsReceived;
+    public event EventHandler<DocumentHighlightResult>? DocumentHighlightsReceived;
 
     public RoslynQueueService(RoslynWorkQueue workQueue, ILogger<RoslynQueueService> logger)
     {
@@ -67,6 +68,10 @@ public sealed class RoslynQueueService : IRoslynQueueService, IDisposable
 
                         case FindImplementationsResult r:
                             Dispatcher.UIThread.Post(() => FindImplementationsReceived?.Invoke(this, r));
+                            break;
+
+                        case DocumentHighlightResult r:
+                            Dispatcher.UIThread.Post(() => DocumentHighlightsReceived?.Invoke(this, r));
                             break;
                     }
                 }

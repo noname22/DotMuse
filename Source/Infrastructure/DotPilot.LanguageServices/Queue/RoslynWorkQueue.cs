@@ -68,6 +68,7 @@ public sealed class RoslynWorkQueue : IDisposable
                         GoToDefinitionRequest r => ProcessGoToDefinition(r),
                         FindReferencesRequest r => ProcessFindReferences(r),
                         FindImplementationsRequest r => ProcessFindImplementations(r),
+                        DocumentHighlightRequest r => ProcessDocumentHighlight(r),
                         _ => throw new InvalidOperationException($"Unknown request type: {request.GetType().Name}")
                     };
 
@@ -338,6 +339,29 @@ public sealed class RoslynWorkQueue : IDisposable
         {
             _logger.LogError(ex, "Error finding implementations");
             return new FindImplementationsResult(request.Id, false, null, ex.Message);
+        }
+    }
+
+    private DocumentHighlightResult ProcessDocumentHighlight(DocumentHighlightRequest request)
+    {
+        try
+        {
+            var locations = _navigationService.GetDocumentHighlightsAsync(
+                request.FilePath,
+                request.Line,
+                request.Column,
+                _shutdownCts.Token).GetAwaiter().GetResult();
+
+            var highlights = locations
+                .Select(l => new DocumentHighlight(l.StartLine, l.StartColumn, l.EndLine, l.EndColumn))
+                .ToList();
+
+            return new DocumentHighlightResult(request.Id, true, highlights);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting document highlights");
+            return new DocumentHighlightResult(request.Id, false, null, ex.Message);
         }
     }
 

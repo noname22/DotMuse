@@ -105,3 +105,21 @@ public sealed record FindImplementationsResult(
     bool Success,
     IReadOnlyList<Location>? Locations,
     string? Error = null) : RoslynWorkResult(RequestId, Success, Error);
+
+// DocumentHighlight - for symbol highlighting in current document
+public sealed record DocumentHighlightRequest(
+    string FilePath,
+    int Line,
+    int Column) : RoslynWorkRequest;
+
+public sealed record DocumentHighlightResult(
+    Guid RequestId,
+    bool Success,
+    IReadOnlyList<DocumentHighlight>? Highlights,
+    string? Error = null) : RoslynWorkResult(RequestId, Success, Error);
+
+public sealed record DocumentHighlight(
+    int StartLine,
+    int StartColumn,
+    int EndLine,
+    int EndColumn);

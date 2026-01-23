@@ -29,4 +29,10 @@ public interface INavigationService
     Task<IReadOnlyList<Symbol>> SearchSymbolsAsync(
         string query,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Location>> GetDocumentHighlightsAsync(
+        string filePath,
+        int line,
+        int column,
+        CancellationToken cancellationToken = default);
 }

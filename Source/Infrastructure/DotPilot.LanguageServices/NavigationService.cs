@@ -141,6 +141,96 @@ public sealed class NavigationService : INavigationService
             .ToList();
     }
 
+    public async Task<IReadOnlyList<ModelLocation>> GetDocumentHighlightsAsync(
+        string filePath,
+        int line,
+        int column,
+        CancellationToken cancellationToken = default)
+    {
+        var document = _workspaceManager.GetDocument(filePath);
+        if (document is null) return [];
+
+        var solution = _workspaceManager.CurrentSolution;
+        if (solution is null) return [];
+
+        // Use semantic model directly to handle tuple expressions correctly
+        var symbol = await FindReferencedSymbolAtPositionAsync(document, line, column, cancellationToken);
+        if (symbol is null) return [];
+
+        var results = new List<ModelLocation>();
+
+        // Include the definition location if it's in the same document
+        foreach (var definitionLocation in symbol.Locations.Where(l => l.IsInSource && l.SourceTree?.FilePath == filePath))
+        {
+            var mapped = MapLocation(definitionLocation);
+            if (mapped is not null)
+            {
+                results.Add(mapped);
+            }
+        }
+
+        // Find all references, but only in the current document
+        var documentSet = System.Collections.Immutable.ImmutableHashSet.Create(document);
+        var references = await SymbolFinder.FindReferencesAsync(symbol, solution, documentSet, cancellationToken);
+
+        foreach (var referenceGroup in references)
+        {
+            foreach (var refLocation in referenceGroup.Locations)
+            {
+                var mapped = MapReferenceLocation(refLocation);
+                if (mapped is not null && mapped.FilePath == filePath)
+                {
+                    // Avoid duplicates (definition might also be in references)
+                    if (!results.Any(r =>
+                        r.StartLine == mapped.StartLine &&
+                        r.StartColumn == mapped.StartColumn &&
+                        r.EndLine == mapped.EndLine &&
+                        r.EndColumn == mapped.EndColumn))
+                    {
+                        results.Add(mapped);
+                    }
+                }
+            }
+        }
+
+        return results;
+    }
+
+    private static async Task<ISymbol?> FindReferencedSymbolAtPositionAsync(
+        Document document,
+        int line,
+        int column,
+        CancellationToken cancellationToken)
+    {
+        var text = await document.GetTextAsync(cancellationToken);
+        var position = text.Lines.GetPosition(new Microsoft.CodeAnalysis.Text.LinePosition(line - 1, column - 1));
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        if (root is null) return null;
+
+        var token = root.FindToken(position);
+        if (token.Span.Length == 0) return null;
+
+        // Find the identifier node
+        var node = token.Parent;
+        if (node is null) return null;
+
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (semanticModel is null) return null;
+
+        // GetSymbolInfo gives us the actual referenced symbol, not inferred tuple elements
+        var symbolInfo = semanticModel.GetSymbolInfo(node, cancellationToken);
+        var symbol = symbolInfo.Symbol;
+
+        // If no direct symbol, check if it's a declaration
+        symbol ??= semanticModel.GetDeclaredSymbol(node, cancellationToken);
+
+        // Fall back to SymbolFinder if needed
+        symbol ??= await SymbolFinder.FindSymbolAtPositionAsync(document, position, cancellationToken);
+
+        return symbol;
+    }
+
     private async Task<ISymbol?> FindSymbolAtPositionAsync(
         string filePath,
         int line,

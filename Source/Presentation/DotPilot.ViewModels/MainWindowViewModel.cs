@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Controls;
@@ -184,26 +185,32 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void OnSolutionOpened(object? sender, SolutionOpenedEventArgs e)
     {
-        Title = $"DotPilot - {e.Solution.Name}";
-        StatusText = $"Opened {e.Solution.Name}";
-        CanBuild = true;
-        CanBuildProject = _trackedDocument is not null;
-        AvailableConfigurations = e.Solution.BuildTypes;
-        AvailablePlatforms = e.Solution.Platforms;
-        SelectedConfiguration = AvailableConfigurations.FirstOrDefault();
-        SelectedPlatform = AvailablePlatforms.FirstOrDefault();
+        Dispatcher.UIThread.Post(() =>
+        {
+            Title = $"DotPilot - {e.Solution.Name}";
+            StatusText = $"Opened {e.Solution.Name}";
+            CanBuild = true;
+            CanBuildProject = _trackedDocument is not null;
+            AvailableConfigurations = e.Solution.BuildTypes;
+            AvailablePlatforms = e.Solution.Platforms;
+            SelectedConfiguration = AvailableConfigurations.FirstOrDefault();
+            SelectedPlatform = AvailablePlatforms.FirstOrDefault();
+        });
     }
 
     private void OnSolutionClosed(object? sender, EventArgs e)
     {
-        Title = "DotPilot";
-        StatusText = "Ready";
-        CanBuild = false;
-        CanBuildProject = false;
-        AvailableConfigurations = [];
-        AvailablePlatforms = [];
-        SelectedConfiguration = null;
-        SelectedPlatform = null;
+        Dispatcher.UIThread.Post(() =>
+        {
+            Title = "DotPilot";
+            StatusText = "Ready";
+            CanBuild = false;
+            CanBuildProject = false;
+            AvailableConfigurations = [];
+            AvailablePlatforms = [];
+            SelectedConfiguration = null;
+            SelectedPlatform = null;
+        });
     }
 
     private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
@@ -369,7 +376,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task OpenSolutionByPathAsync(string filePath)
     {
         StatusText = "Opening solution...";
-        await _solutionService.OpenSolutionAsync(filePath);
+        await Task.Run(() => _solutionService.OpenSolutionAsync(filePath));
         _recentSolutionsService.AddRecent(filePath);
     }
 

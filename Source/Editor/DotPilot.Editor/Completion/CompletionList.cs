@@ -314,7 +314,8 @@ public class CompletionList : TemplatedControl
     /// </summary>
     public void ReplaceItems(IEnumerable<ICompletionData> items)
     {
-        // Materialize the enumerable first to avoid issues with lazy evaluation
+        // Materialize into a NEW list - important to avoid binding/render issues
+        // The original AvaloniaEdit creates a fresh list for each filter operation
         var newItems = items.ToList();
 
         _completionData.Clear();
@@ -322,9 +323,9 @@ public class CompletionList : TemplatedControl
 
         if (_listBox != null)
         {
-            // Clear and reassign to force refresh
-            _listBox.ItemsSource = null;
-            _listBox.ItemsSource = _completionData;
+            // Bind to the new list instance, not _completionData
+            // This avoids issues with modifying a bound collection during render
+            _listBox.ItemsSource = newItems;
         }
     }
 
@@ -339,7 +340,7 @@ public class CompletionList : TemplatedControl
         {
             if (_listBox != null && _listBox.ItemCount > 0)
                 _listBox.SelectIndex(0);
-        }, DispatcherPriority.Background);
+        }, DispatcherPriority.Loaded);
     }
 
     /// <summary>

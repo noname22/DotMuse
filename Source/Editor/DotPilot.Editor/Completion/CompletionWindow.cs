@@ -221,12 +221,6 @@ public class CompletionWindow : CompletionWindowBase
     /// </summary>
     public bool CloseWhenCaretAtBeginning { get; set; }
 
-    /// <summary>
-    /// Raised when the filter text changes due to caret movement.
-    /// CodeEditor subscribes to this to request background filtering.
-    /// </summary>
-    public event EventHandler<string>? FilterTextChanged;
-
     private void CaretPositionChanged(object? sender, EventArgs e)
     {
         var offset = TextArea.Caret.Offset;
@@ -236,10 +230,6 @@ public class CompletionWindow : CompletionWindowBase
             {
                 Hide();
             }
-            else
-            {
-                FilterTextChanged?.Invoke(this, string.Empty);
-            }
             return;
         }
         if (offset < StartOffset || offset > EndOffset)
@@ -247,15 +237,6 @@ public class CompletionWindow : CompletionWindowBase
             if (CloseAutomatically)
             {
                 Hide();
-            }
-        }
-        else
-        {
-            var document = TextArea.Document;
-            if (document != null)
-            {
-                var filterText = document.GetText(StartOffset, offset - StartOffset);
-                FilterTextChanged?.Invoke(this, filterText);
             }
         }
     }

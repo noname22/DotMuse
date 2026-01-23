@@ -16,6 +16,8 @@
         <dock:DockFluentTheme />
         <!-- AvaloniaEdit styles (required for TextEditor to render) -->
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+        <!-- Custom CompletionList style for our forked version -->
+        <StyleInclude Source="avares://DotPilot.Editor/Completion/CompletionList.axaml" />
         <!-- Larger up/down buttons in signature help -->
         <Style Selector="cc|OverloadViewer Button">
             <Setter Property="Width" Value="16" />

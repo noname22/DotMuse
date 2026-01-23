@@ -457,8 +457,6 @@ public partial class CodeEditor : UserControl
 
         try
         {
-            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-
             var completionInfo = await provider(
                 filePath,
                 line,
@@ -468,20 +466,13 @@ public partial class CodeEditor : UserControl
                 triggerChar,
                 token).ConfigureAwait(false);
 
-            var providerMs = stopwatch.ElapsedMilliseconds;
-
             if (completionInfo.Items.Count == 0)
             {
                 return;
             }
 
-            // Measure time waiting for UI thread
-            stopwatch.Restart();
-
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                var uiQueueMs = stopwatch.ElapsedMilliseconds;
-
                 if (_editor is null) return;
 
                 // Skip if completion is already visible
@@ -489,9 +480,6 @@ public partial class CodeEditor : UserControl
                 {
                     return;
                 }
-
-                stopwatch.Restart();
-                var createWindowMs = 0L;
 
                 // Create completion window (cannot reuse after close - Avalonia disposes it)
                 if (_completionWindow is null)
@@ -502,11 +490,6 @@ public partial class CodeEditor : UserControl
                         _completionWindowVisible = false;
                         _completionWindow = null;
                     };
-                    createWindowMs = stopwatch.ElapsedMilliseconds;
-                }
-                else
-                {
-                    // Window still exists (shouldn't happen normally)
                 }
 
                 var startOffset = _completionWindow.StartOffset;
@@ -520,14 +503,11 @@ public partial class CodeEditor : UserControl
                     _completionWindow.StartOffset = startOffset;
                 }
 
-                stopwatch.Restart();
                 var completionDataItems = completionInfo.Items.Select(item => (ICompletionData)new CompletionData(item));
                 _completionWindow.CompletionList.ReplaceItems(completionDataItems);
                 _completionWindow.CompletionList.SelectFirst();
                 _completionWindow.UpdateVisibility();
-                var populateMs = stopwatch.ElapsedMilliseconds;
 
-                stopwatch.Restart();
                 _completionWindowVisible = true;
                 _completionWindow.Show();
             });
@@ -655,7 +635,6 @@ public partial class CodeEditor : UserControl
         if (_completionWindow is null)
         {
             _completionWindow = new CompletionWindow(_editor.TextArea);
-            _completionWindow.FilterTextChanged += OnCompletionFilterTextChanged;
             _completionWindow.Closed += (_, _) =>
             {
                 _completionWindowVisible = false;
@@ -673,7 +652,7 @@ public partial class CodeEditor : UserControl
         // Use startOffset from the result (stored in _completionStartOffset)
         _completionWindow.StartOffset = _completionStartOffset;
 
-        // Replace items and select first
+        // Populate items before showing
         var completionDataItems = items.Select(item => (ICompletionData)new CompletionData(item));
         _completionWindow.CompletionList.ReplaceItems(completionDataItems);
         _completionWindow.CompletionList.SelectFirst();
@@ -681,17 +660,6 @@ public partial class CodeEditor : UserControl
 
         _completionWindowVisible = true;
         _completionWindow.Show();
-    }
-
-    private void OnCompletionFilterTextChanged(object? sender, string filterText)
-    {
-        if (_currentCompletionSessionId is null || RoslynQueueService is null) return;
-
-        if (filterText == _lastFilterText) return;
-
-        _lastFilterText = filterText;
-        var request = new CompletionFilterRequest(_currentCompletionSessionId.Value, filterText);
-        _pendingCompletionRequestId = RoslynQueueService.Request(request);
     }
 
     private void ReplaceCompletionItems(IReadOnlyList<CompletionItem> items)

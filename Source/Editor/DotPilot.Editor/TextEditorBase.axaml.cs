@@ -18,6 +18,7 @@ public partial class TextEditorBase : UserControl
     private TextEditor? _editor;
     private TextMate.Installation? _textMateInstallation;
     private CurrentLineHighlighter? _currentLineHighlighter;
+    private BracketMatchingRenderer? _bracketHighlighter;
     private readonly RegistryOptions _registryOptions;
     private bool _suppressCaretPropertyChange;
 
@@ -116,6 +117,9 @@ public partial class TextEditorBase : UserControl
 
         _currentLineHighlighter = new CurrentLineHighlighter(_editor.TextArea.TextView);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_currentLineHighlighter);
+
+        _bracketHighlighter = new BracketMatchingRenderer(_editor.TextArea.TextView, _editor);
+        _editor.TextArea.TextView.BackgroundRenderers.Add(_bracketHighlighter);
 
         _editor.AddHandler(PointerWheelChangedEvent, OnEditorPointerWheelChanged, RoutingStrategies.Tunnel);
         _editor.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
@@ -374,6 +378,7 @@ public partial class TextEditorBase : UserControl
         }
 
         CaretPositionChanged?.Invoke(this, new CaretPositionChangedEventArgs(location.Line, location.Column));
+        _bracketHighlighter?.UpdateHighlight();
     }
 
     private void OnTextEnteredInternal(object? sender, TextInputEventArgs e)

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -78,6 +79,8 @@ public partial class CodeEditor : UserControl
     public SignatureHelpProviderDelegate? SignatureHelpProvider { get; set; }
     public CompletionProviderDelegate? CompletionProvider { get; set; }
 
+    public static Preferences? ApplicationPreferences { get; set; }
+
     private IRoslynQueueService? _roslynQueueService;
 
     public IRoslynQueueService? RoslynQueueService
@@ -113,8 +116,21 @@ public partial class CodeEditor : UserControl
 
     public CodeEditor()
     {
-        _registryOptions = new RegistryOptions(ThemeName.DarkPlus);
+        var themeName = ParseThemeName(ApplicationPreferences?.CodeEditor.CodeEditorTheme);
+        _registryOptions = new RegistryOptions(themeName);
         InitializeComponent();
+    }
+
+    private static ThemeName ParseThemeName(string? themeName)
+    {
+        if (string.IsNullOrEmpty(themeName))
+            return ThemeName.DarkPlus;
+
+        var field = typeof(ThemeName).GetField(themeName, BindingFlags.Public | BindingFlags.Static | BindingFlags.IgnoreCase);
+        if (field is not null && field.GetValue(null) is ThemeName parsed)
+            return parsed;
+
+        return ThemeName.DarkPlus;
     }
 
     protected override void OnLoaded(Avalonia.Interactivity.RoutedEventArgs e)
@@ -124,10 +140,11 @@ public partial class CodeEditor : UserControl
         _editor = this.FindControl<TextEditor>("Editor");
         if (_editor is null) return;
 
-        _editor.Options.ConvertTabsToSpaces = true;
-        _editor.Options.ShowColumnRulers = true;
-        _editor.Options.ColumnRulerPositions = [150];
-        _editor.Options.HighlightCurrentLine = true;
+        var editorPreferences = ApplicationPreferences?.CodeEditor;
+        _editor.Options.ConvertTabsToSpaces = editorPreferences?.ConvertTabsToSpaces ?? true;
+        _editor.Options.ShowColumnRulers = editorPreferences?.ShowColumnRuler ?? true;
+        _editor.Options.ColumnRulerPositions = [editorPreferences?.ColumnRulerPosition ?? 150];
+        _editor.Options.HighlightCurrentLine = editorPreferences?.HighlightCurrentLine ?? true;
 
         _textMateInstallation = _editor.InstallTextMate(_registryOptions);
 

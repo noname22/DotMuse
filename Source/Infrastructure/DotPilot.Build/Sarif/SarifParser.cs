@@ -15,7 +15,7 @@ internal static class SarifParser
         var log = SarifLog.Load(sarifPath);
         var diagnostics = new List<DiagnosticInfo>();
 
-        if (log.Runs is null || log.Runs.Count == 0)
+        if (log?.Runs is null || log.Runs.Count == 0)
         {
             return Task.FromResult(diagnostics);
         }

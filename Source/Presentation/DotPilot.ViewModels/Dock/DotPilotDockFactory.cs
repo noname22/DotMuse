@@ -3,6 +3,7 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using Dock.Model.Mvvm;
 using Dock.Model.Mvvm.Controls;
+using DotPilot.Core.Abstractions.Services;
 using DotPilot.ViewModels.Tools;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,12 +12,14 @@ namespace DotPilot.ViewModels.Dock;
 public class DotPilotDockFactory : Factory
 {
     private readonly IServiceProvider _services;
+    private readonly IDocumentService _documentService;
     private IRootDock? _rootDock;
     private IDocumentDock? _documentDock;
 
-    public DotPilotDockFactory(IServiceProvider services)
+    public DotPilotDockFactory(IServiceProvider services, IDocumentService documentService)
     {
         _services = services;
+        _documentService = documentService;
     }
 
     public IDocumentDock? DocumentDock => _documentDock;
@@ -142,6 +145,16 @@ public class DotPilotDockFactory : Factory
         };
 
         base.InitLayout(layout);
+    }
+
+    public override void RemoveDockable(IDockable dockable, bool collapse)
+    {
+        if (dockable is CodeEditorDocumentViewModel doc)
+        {
+            _ = _documentService.CloseDocumentAsync(doc.FilePath);
+        }
+
+        base.RemoveDockable(dockable, collapse);
     }
 
     public void OpenDocument(CodeEditorDocumentViewModel document)

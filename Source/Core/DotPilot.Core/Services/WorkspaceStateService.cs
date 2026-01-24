@@ -9,11 +9,12 @@ namespace DotPilot.Core.Services;
 
 public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
 {
-    private const int DebounceDelayMs = 3000;
+    private const int SaveIntervalMinutes = 5;
     private const string OpenDocumentsFileName = "openDocuments.json";
 
-    private readonly Lock _lock = new();
-    private CancellationTokenSource? _debounceCts;
+    private string? _currentSolutionPath;
+    private Func<IEnumerable<string>>? _getOpenDocumentPaths;
+    private CancellationTokenSource? _timerCts;
 
     public string GetWorkspaceDirectory(string solutionPath)
     {
@@ -53,19 +54,31 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         }
     }
 
-    public void ScheduleSave(string solutionPath, IEnumerable<string> openDocumentPaths)
+    public void StartTracking(string solutionPath, Func<IEnumerable<string>> getOpenDocumentPaths)
     {
-        var paths = openDocumentPaths.ToList();
+        _ = StopTrackingAsync();
 
-        lock (_lock)
-        {
-            _debounceCts?.Cancel();
-            _debounceCts?.Dispose();
-            _debounceCts = new CancellationTokenSource();
-            var token = _debounceCts.Token;
+        _currentSolutionPath = solutionPath;
+        _getOpenDocumentPaths = getOpenDocumentPaths;
+        _timerCts = new CancellationTokenSource();
 
-            _ = DebounceAndSaveAsync(solutionPath, paths, token);
-        }
+        _ = RunPeriodicSaveAsync(_timerCts.Token);
+    }
+
+    public async Task StopTrackingAsync()
+    {
+        if (_currentSolutionPath is null)
+            return;
+
+        _timerCts?.Cancel();
+
+        var paths = _getOpenDocumentPaths?.Invoke() ?? [];
+        await SaveImmediateAsync(_currentSolutionPath, paths);
+
+        _timerCts?.Dispose();
+        _timerCts = null;
+        _currentSolutionPath = null;
+        _getOpenDocumentPaths = null;
     }
 
     public async Task SaveImmediateAsync(string solutionPath, IEnumerable<string> openDocumentPaths, CancellationToken cancellationToken = default)
@@ -92,20 +105,21 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
 
     public void Dispose()
     {
-        lock (_lock)
-        {
-            _debounceCts?.Cancel();
-            _debounceCts?.Dispose();
-            _debounceCts = null;
-        }
+        _ = StopTrackingAsync();
     }
 
-    private async Task DebounceAndSaveAsync(string solutionPath, List<string> openDocumentPaths, CancellationToken cancellationToken)
+    private async Task RunPeriodicSaveAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await Task.Delay(DebounceDelayMs, cancellationToken);
-            await SaveImmediateAsync(solutionPath, openDocumentPaths, cancellationToken);
+            using var timer = new PeriodicTimer(TimeSpan.FromMinutes(SaveIntervalMinutes));
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                if (_currentSolutionPath is not null && _getOpenDocumentPaths is not null)
+                {
+                    await SaveImmediateAsync(_currentSolutionPath, _getOpenDocumentPaths());
+                }
+            }
         }
         catch (OperationCanceledException)
         {

@@ -160,26 +160,11 @@ public partial class MainWindowViewModel : ViewModelBase
         _buildService.BuildCompleted += OnBuildCompleted;
         _debugService.StateChanged += OnDebugStateChanged;
         _toolDownloadService.DownloadProgress += OnToolDownloadProgress;
-        _documentService.DocumentClosed += OnDocumentChanged;
         ((INotifyPropertyChanged)_dockFactory.DocumentDock!).PropertyChanged += OnDocumentDockPropertyChanged;
     }
 
-    private void OnDocumentChanged(object? sender, EventArgs e)
-    {
-        ScheduleWorkspaceStateSave();
-    }
-
-    private void ScheduleWorkspaceStateSave()
-    {
-        if (_solutionService.CurrentSolution is null)
-            return;
-
-        var openDocumentPaths = _dockFactory.GetAllDocumentViewModels()
-            .Select(vm => vm.FilePath)
-            .ToList();
-
-        _workspaceStateService.ScheduleSave(_solutionService.CurrentSolution.FilePath, openDocumentPaths);
-    }
+    private IEnumerable<string> GetOpenDocumentPaths()
+        => _dockFactory.GetAllDocumentViewModels().Select(vm => vm.FilePath);
 
     private void OnToolDownloadProgress(object? sender, ToolDownloadProgressEventArgs e)
     {
@@ -368,7 +353,6 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         _dockFactory.OpenDocument(viewModel);
-        ScheduleWorkspaceStateSave();
         return viewModel;
     }
 
@@ -406,11 +390,14 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             await OpenDocumentAsync(docPath);
         }
+
+        _workspaceStateService.StartTracking(filePath, GetOpenDocumentPaths);
     }
 
     [RelayCommand]
     private async Task CloseSolutionAsync()
     {
+        await _workspaceStateService.StopTrackingAsync();
         await _solutionService.CloseSolutionAsync();
     }
 
@@ -700,8 +687,9 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void Exit()
+    private async Task ExitAsync()
     {
+        await _workspaceStateService.StopTrackingAsync();
         Environment.Exit(0);
     }
 

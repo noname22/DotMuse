@@ -5,6 +5,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Input;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
+using DotPilot.Core.Messaging;
 using DotPilot.ViewModels;
 using DotPilot.Views.Dialogs;
 using DotPilot.Views.Utilities;
@@ -15,6 +16,8 @@ namespace DotPilot.Views;
 public partial class MainWindow : Window
 {
     private IShortcutManager? _shortcutManager;
+    private IWorkspaceStateService? _workspaceStateService;
+    private IMessenger? _messenger;
 
     public MainWindow()
     {
@@ -34,10 +37,23 @@ public partial class MainWindow : Window
         }
 
         _shortcutManager = ServiceLocator.Services!.GetRequiredService<IShortcutManager>();
+        _workspaceStateService = ServiceLocator.Services!.GetRequiredService<IWorkspaceStateService>();
+        _messenger = ServiceLocator.Services!.GetRequiredService<IMessenger>();
+        _messenger.Register<CloseWindowRequestedMessage>(this, _ => Close());
         SubscribeToShortcutEvents();
 
         UpdateMenuInputGestures(preferencesService.Current.KeyboardShortcuts);
         UpdateToolbarTooltips(preferencesService.Current.KeyboardShortcuts);
+    }
+
+    protected override async void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+
+        if (_workspaceStateService is not null)
+        {
+            await _workspaceStateService.StopTrackingAsync();
+        }
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

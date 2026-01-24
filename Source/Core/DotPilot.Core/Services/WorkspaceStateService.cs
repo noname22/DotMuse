@@ -13,7 +13,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
     private const string OpenDocumentsFileName = "openDocuments.json";
 
     private string? _currentSolutionPath;
-    private Func<IEnumerable<string>>? _getOpenDocumentPaths;
+    private Func<IEnumerable<DocumentState>>? _getDocumentStates;
     private CancellationTokenSource? _timerCts;
 
     public string GetWorkspaceDirectory(string solutionPath)
@@ -41,12 +41,17 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
                 return new WorkspaceState([]);
 
             var solutionDir = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
-            var absolutePaths = data.OpenDocuments
-                .Select(relativePath => ToAbsolutePath(relativePath, solutionDir))
-                .Where(File.Exists)
+            var documentStates = data.OpenDocuments
+                .Select(docData => new DocumentState(
+                    ToAbsolutePath(docData.FilePath, solutionDir),
+                    docData.CaretLine,
+                    docData.CaretColumn,
+                    docData.ScrollVerticalOffset,
+                    docData.ScrollHorizontalOffset))
+                .Where(ds => File.Exists(ds.FilePath))
                 .ToList();
 
-            return new WorkspaceState(absolutePaths);
+            return new WorkspaceState(documentStates);
         }
         catch (JsonException)
         {
@@ -54,12 +59,12 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         }
     }
 
-    public void StartTracking(string solutionPath, Func<IEnumerable<string>> getOpenDocumentPaths)
+    public void StartTracking(string solutionPath, Func<IEnumerable<DocumentState>> getDocumentStates)
     {
         _ = StopTrackingAsync();
 
         _currentSolutionPath = solutionPath;
-        _getOpenDocumentPaths = getOpenDocumentPaths;
+        _getDocumentStates = getDocumentStates;
         _timerCts = new CancellationTokenSource();
 
         _ = RunPeriodicSaveAsync(_timerCts.Token);
@@ -72,29 +77,36 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
 
         _timerCts?.Cancel();
 
-        var paths = _getOpenDocumentPaths?.Invoke() ?? [];
-        await SaveImmediateAsync(_currentSolutionPath, paths);
+        var states = _getDocumentStates?.Invoke() ?? [];
+        await SaveImmediateAsync(_currentSolutionPath, states);
 
         _timerCts?.Dispose();
         _timerCts = null;
         _currentSolutionPath = null;
-        _getOpenDocumentPaths = null;
+        _getDocumentStates = null;
     }
 
-    public async Task SaveImmediateAsync(string solutionPath, IEnumerable<string> openDocumentPaths, CancellationToken cancellationToken = default)
+    public async Task SaveImmediateAsync(string solutionPath, IEnumerable<DocumentState> documentStates, CancellationToken cancellationToken = default)
     {
         var workspaceDir = GetWorkspaceDirectory(solutionPath);
         Directory.CreateDirectory(workspaceDir);
 
         var solutionDir = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
-        var relativePaths = openDocumentPaths
-            .Select(absolutePath => ToRelativePath(absolutePath, solutionDir))
+        var documentDataList = documentStates
+            .Select(ds => new DocumentStateData
+            {
+                FilePath = ToRelativePath(ds.FilePath, solutionDir),
+                CaretLine = ds.CaretLine,
+                CaretColumn = ds.CaretColumn,
+                ScrollVerticalOffset = ds.ScrollVerticalOffset,
+                ScrollHorizontalOffset = ds.ScrollHorizontalOffset
+            })
             .ToList();
 
         var data = new OpenDocumentsData
         {
             Version = 1,
-            OpenDocuments = relativePaths,
+            OpenDocuments = documentDataList,
             LastModified = DateTime.UtcNow
         };
 
@@ -115,9 +127,9 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
             using var timer = new PeriodicTimer(TimeSpan.FromMinutes(SaveIntervalMinutes));
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
-                if (_currentSolutionPath is not null && _getOpenDocumentPaths is not null)
+                if (_currentSolutionPath is not null && _getDocumentStates is not null)
                 {
-                    await SaveImmediateAsync(_currentSolutionPath, _getOpenDocumentPaths());
+                    await SaveImmediateAsync(_currentSolutionPath, _getDocumentStates());
                 }
             }
         }
@@ -157,9 +169,27 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         public int Version { get; set; }
 
         [JsonPropertyName("openDocuments")]
-        public List<string> OpenDocuments { get; set; } = [];
+        public List<DocumentStateData> OpenDocuments { get; set; } = [];
 
         [JsonPropertyName("lastModified")]
         public DateTime LastModified { get; set; }
+    }
+
+    private sealed class DocumentStateData
+    {
+        [JsonPropertyName("filePath")]
+        public string FilePath { get; set; } = "";
+
+        [JsonPropertyName("caretLine")]
+        public int CaretLine { get; set; }
+
+        [JsonPropertyName("caretColumn")]
+        public int CaretColumn { get; set; }
+
+        [JsonPropertyName("scrollVerticalOffset")]
+        public double ScrollVerticalOffset { get; set; }
+
+        [JsonPropertyName("scrollHorizontalOffset")]
+        public double ScrollHorizontalOffset { get; set; }
     }
 }

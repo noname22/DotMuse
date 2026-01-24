@@ -163,8 +163,13 @@ public partial class MainWindowViewModel : ViewModelBase
         ((INotifyPropertyChanged)_dockFactory.DocumentDock!).PropertyChanged += OnDocumentDockPropertyChanged;
     }
 
-    private IEnumerable<string> GetOpenDocumentPaths()
-        => _dockFactory.GetAllDocumentViewModels().Select(vm => vm.FilePath);
+    private IEnumerable<DocumentState> GetDocumentStates()
+        => _dockFactory.GetAllDocumentViewModels().Select(vm => new DocumentState(
+            vm.FilePath,
+            vm.CaretLine,
+            vm.CaretColumn,
+            vm.ScrollVerticalOffset,
+            vm.ScrollHorizontalOffset));
 
     private void OnToolDownloadProgress(object? sender, ToolDownloadProgressEventArgs e)
     {
@@ -386,12 +391,19 @@ public partial class MainWindowViewModel : ViewModelBase
         _recentSolutionsService.AddRecent(filePath);
 
         var state = await _workspaceStateService.LoadStateAsync(filePath);
-        foreach (var docPath in state.OpenDocuments)
+        foreach (var docState in state.OpenDocuments)
         {
-            await OpenDocumentAsync(docPath);
+            var vm = await OpenDocumentAsync(docState.FilePath);
+            if (vm is not null)
+            {
+                vm.CaretLine = docState.CaretLine;
+                vm.CaretColumn = docState.CaretColumn;
+                vm.ScrollVerticalOffset = docState.ScrollVerticalOffset;
+                vm.ScrollHorizontalOffset = docState.ScrollHorizontalOffset;
+            }
         }
 
-        _workspaceStateService.StartTracking(filePath, GetOpenDocumentPaths);
+        _workspaceStateService.StartTracking(filePath, GetDocumentStates);
     }
 
     [RelayCommand]
@@ -687,10 +699,9 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task ExitAsync()
+    private void Exit()
     {
-        await _workspaceStateService.StopTrackingAsync();
-        Environment.Exit(0);
+        _messenger.Send(new CloseWindowRequestedMessage());
     }
 
     partial void OnZoomLevelChanged(int value)

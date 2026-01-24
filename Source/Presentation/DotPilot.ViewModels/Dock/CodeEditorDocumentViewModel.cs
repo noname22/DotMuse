@@ -13,6 +13,12 @@ public partial class CodeEditorDocumentViewModel : DocumentViewModelBase
     private int _caretColumn = 1;
 
     [ObservableProperty]
+    private double _scrollVerticalOffset;
+
+    [ObservableProperty]
+    private double _scrollHorizontalOffset;
+
+    [ObservableProperty]
     private DocumentKind _documentKind = DocumentKind.Unknown;
 
     [ObservableProperty]

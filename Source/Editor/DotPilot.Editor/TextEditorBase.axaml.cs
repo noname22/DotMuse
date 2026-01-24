@@ -21,6 +21,7 @@ public partial class TextEditorBase : UserControl
     private BracketMatchingRenderer? _bracketHighlighter;
     private readonly RegistryOptions _registryOptions;
     private bool _suppressCaretPropertyChange;
+    private bool _suppressScrollPropertyChange;
 
     public static readonly StyledProperty<TextDocument?> DocumentProperty =
         AvaloniaProperty.Register<TextEditorBase, TextDocument?>(nameof(Document));
@@ -36,6 +37,12 @@ public partial class TextEditorBase : UserControl
 
     public static readonly StyledProperty<bool> IsModifiedProperty =
         AvaloniaProperty.Register<TextEditorBase, bool>(nameof(IsModified), defaultValue: false);
+
+    public static readonly StyledProperty<double> ScrollVerticalOffsetProperty =
+        AvaloniaProperty.Register<TextEditorBase, double>(nameof(ScrollVerticalOffset));
+
+    public static readonly StyledProperty<double> ScrollHorizontalOffsetProperty =
+        AvaloniaProperty.Register<TextEditorBase, double>(nameof(ScrollHorizontalOffset));
 
     public TextDocument? Document
     {
@@ -65,6 +72,18 @@ public partial class TextEditorBase : UserControl
     {
         get => GetValue(IsModifiedProperty);
         set => SetValue(IsModifiedProperty, value);
+    }
+
+    public double ScrollVerticalOffset
+    {
+        get => GetValue(ScrollVerticalOffsetProperty);
+        set => SetValue(ScrollVerticalOffsetProperty, value);
+    }
+
+    public double ScrollHorizontalOffset
+    {
+        get => GetValue(ScrollHorizontalOffsetProperty);
+        set => SetValue(ScrollHorizontalOffsetProperty, value);
     }
 
     public static Preferences? ApplicationPreferences { get; set; }
@@ -112,6 +131,7 @@ public partial class TextEditorBase : UserControl
         _textMateInstallation = _editor.InstallTextMate(_registryOptions);
 
         _editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
+        _editor.TextArea.TextView.ScrollOffsetChanged += OnScrollOffsetChanged;
         _editor.TextArea.TextEntered += OnTextEnteredInternal;
         _editor.TextArea.LeftMargins.Insert(0, new BreakpointMargin(this));
 
@@ -284,6 +304,13 @@ public partial class TextEditorBase : UserControl
                 ApplyCaretPosition();
             }
         }
+        else if (change.Property == ScrollVerticalOffsetProperty || change.Property == ScrollHorizontalOffsetProperty)
+        {
+            if (!_suppressScrollPropertyChange)
+            {
+                ApplyScrollPosition();
+            }
+        }
     }
 
     private void SetEditorDocument(TextDocument document)
@@ -379,6 +406,38 @@ public partial class TextEditorBase : UserControl
 
         CaretPositionChanged?.Invoke(this, new CaretPositionChangedEventArgs(location.Line, location.Column));
         _bracketHighlighter?.UpdateHighlight();
+    }
+
+    private void OnScrollOffsetChanged(object? sender, EventArgs e)
+    {
+        if (_editor is null || _suppressScrollPropertyChange) return;
+
+        _suppressScrollPropertyChange = true;
+        try
+        {
+            ScrollVerticalOffset = _editor.VerticalOffset;
+            ScrollHorizontalOffset = _editor.HorizontalOffset;
+        }
+        finally
+        {
+            _suppressScrollPropertyChange = false;
+        }
+    }
+
+    private void ApplyScrollPosition()
+    {
+        if (_editor is null || _suppressScrollPropertyChange) return;
+
+        _suppressScrollPropertyChange = true;
+        try
+        {
+            _editor.ScrollToVerticalOffset(ScrollVerticalOffset);
+            _editor.ScrollToHorizontalOffset(ScrollHorizontalOffset);
+        }
+        finally
+        {
+            _suppressScrollPropertyChange = false;
+        }
     }
 
     private void OnTextEnteredInternal(object? sender, TextInputEventArgs e)

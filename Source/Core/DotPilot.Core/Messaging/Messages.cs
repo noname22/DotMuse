@@ -43,3 +43,5 @@ public sealed record OpenSolutionRequestedMessage;
 public sealed record OpenRecentSolutionMessage(string FilePath);
 
 public sealed record ZoomRequestedMessage(int Delta);
+
+public sealed record CloseWindowRequestedMessage;

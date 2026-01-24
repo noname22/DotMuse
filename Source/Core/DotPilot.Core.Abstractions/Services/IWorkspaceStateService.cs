@@ -4,9 +4,16 @@ public interface IWorkspaceStateService
 {
     string GetWorkspaceDirectory(string solutionPath);
     Task<WorkspaceState> LoadStateAsync(string solutionPath, CancellationToken cancellationToken = default);
-    void StartTracking(string solutionPath, Func<IEnumerable<string>> getOpenDocumentPaths);
+    void StartTracking(string solutionPath, Func<IEnumerable<DocumentState>> getDocumentStates);
     Task StopTrackingAsync();
-    Task SaveImmediateAsync(string solutionPath, IEnumerable<string> openDocumentPaths, CancellationToken cancellationToken = default);
+    Task SaveImmediateAsync(string solutionPath, IEnumerable<DocumentState> documentStates, CancellationToken cancellationToken = default);
 }
 
-public sealed record WorkspaceState(IReadOnlyList<string> OpenDocuments);
+public sealed record DocumentState(
+    string FilePath,
+    int CaretLine,
+    int CaretColumn,
+    double ScrollVerticalOffset,
+    double ScrollHorizontalOffset);
+
+public sealed record WorkspaceState(IReadOnlyList<DocumentState> OpenDocuments);

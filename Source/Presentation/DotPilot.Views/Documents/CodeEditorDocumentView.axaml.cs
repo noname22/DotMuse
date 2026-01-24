@@ -48,6 +48,8 @@ public partial class CodeEditorDocumentView : UserControl
         _editor.Bind(TextEditorBase.FilePathProperty, new Binding("FilePath"));
         _editor.Bind(TextEditorBase.CaretLineProperty, new Binding("CaretLine") { Mode = BindingMode.TwoWay });
         _editor.Bind(TextEditorBase.CaretColumnProperty, new Binding("CaretColumn") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.ScrollVerticalOffsetProperty, new Binding("ScrollVerticalOffset") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.ScrollHorizontalOffsetProperty, new Binding("ScrollHorizontalOffset") { Mode = BindingMode.TwoWay });
         _editor.Bind(TextEditorBase.IsModifiedProperty, new Binding("IsDirty") { Mode = BindingMode.TwoWay });
         _editor.Bind(TextEditorBase.FontSizeProperty, new Binding("FontSize"));
         _editor.DataContext = vm;

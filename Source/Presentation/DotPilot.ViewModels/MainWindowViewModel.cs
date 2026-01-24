@@ -23,6 +23,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IToolDownloadService _toolDownloadService;
     private readonly IFileDialogService _fileDialogService;
     private readonly IRecentSolutionsService _recentSolutionsService;
+    private readonly IWorkspaceStateService _workspaceStateService;
     private readonly IMessenger _messenger;
     private readonly DotPilotDockFactory _dockFactory;
 
@@ -107,6 +108,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IToolDownloadService toolDownloadService,
         IFileDialogService fileDialogService,
         IRecentSolutionsService recentSolutionsService,
+        IWorkspaceStateService workspaceStateService,
         IMessenger messenger,
         DotPilotDockFactory dockFactory)
     {
@@ -118,6 +120,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _toolDownloadService = toolDownloadService;
         _fileDialogService = fileDialogService;
         _recentSolutionsService = recentSolutionsService;
+        _workspaceStateService = workspaceStateService;
         _messenger = messenger;
         _dockFactory = dockFactory;
 
@@ -157,7 +160,25 @@ public partial class MainWindowViewModel : ViewModelBase
         _buildService.BuildCompleted += OnBuildCompleted;
         _debugService.StateChanged += OnDebugStateChanged;
         _toolDownloadService.DownloadProgress += OnToolDownloadProgress;
+        _documentService.DocumentClosed += OnDocumentChanged;
         ((INotifyPropertyChanged)_dockFactory.DocumentDock!).PropertyChanged += OnDocumentDockPropertyChanged;
+    }
+
+    private void OnDocumentChanged(object? sender, EventArgs e)
+    {
+        ScheduleWorkspaceStateSave();
+    }
+
+    private void ScheduleWorkspaceStateSave()
+    {
+        if (_solutionService.CurrentSolution is null)
+            return;
+
+        var openDocumentPaths = _dockFactory.GetAllDocumentViewModels()
+            .Select(vm => vm.FilePath)
+            .ToList();
+
+        _workspaceStateService.ScheduleSave(_solutionService.CurrentSolution.FilePath, openDocumentPaths);
     }
 
     private void OnToolDownloadProgress(object? sender, ToolDownloadProgressEventArgs e)
@@ -347,6 +368,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         _dockFactory.OpenDocument(viewModel);
+        ScheduleWorkspaceStateSave();
         return viewModel;
     }
 
@@ -378,6 +400,12 @@ public partial class MainWindowViewModel : ViewModelBase
         StatusText = "Opening solution...";
         await Task.Run(() => _solutionService.OpenSolutionAsync(filePath));
         _recentSolutionsService.AddRecent(filePath);
+
+        var state = await _workspaceStateService.LoadStateAsync(filePath);
+        foreach (var docPath in state.OpenDocuments)
+        {
+            await OpenDocumentAsync(docPath);
+        }
     }
 
     [RelayCommand]

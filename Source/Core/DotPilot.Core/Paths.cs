@@ -10,6 +10,8 @@ public static class Paths
 
     public static string RecentSolutionsFile => Path.Combine(Home, "recentSolutions.json");
 
+    public static string WorkspacesDirectory => Path.Combine(Home, "workspaces");
+
     public static void EnsureHomeExists()
     {
         if (!Directory.Exists(Home))

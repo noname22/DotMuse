@@ -118,14 +118,18 @@ public class CSharpCodeEditor : TextEditorBase
     private void OnGoToDefinitionRequested(object? sender, EventArgs e)
     {
         if (InternalEditor is null || !IsEditorFocused()) return;
-        RaiseNavigationEvent(GoToDefinitionRequested);
+        NavigateToDefinition();
     }
 
     private void OnGoToImplementationRequested(object? sender, EventArgs e)
     {
         if (InternalEditor is null || !IsEditorFocused()) return;
-        RaiseNavigationEvent(GoToImplementationRequested);
+        NavigateToImplementation();
     }
+
+    public void NavigateToDefinition() => RaiseNavigationEvent(GoToDefinitionRequested);
+
+    public void NavigateToImplementation() => RaiseNavigationEvent(GoToImplementationRequested);
 
     protected override void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
     {

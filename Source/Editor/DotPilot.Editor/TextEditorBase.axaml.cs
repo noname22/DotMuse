@@ -529,4 +529,16 @@ public partial class TextEditorBase : UserControl
         if (_editor is null) return;
         ApplicationCommands.Paste.Execute(null, _editor.TextArea);
     }
+
+    private void GoToDefinition_Click(object? sender, RoutedEventArgs e)
+    {
+        if (this is CSharpCodeEditor csharpEditor)
+            csharpEditor.NavigateToDefinition();
+    }
+
+    private void GoToImplementation_Click(object? sender, RoutedEventArgs e)
+    {
+        if (this is CSharpCodeEditor csharpEditor)
+            csharpEditor.NavigateToImplementation();
+    }
 }

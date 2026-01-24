@@ -21,6 +21,17 @@
                           VerticalScrollBarVisibility="Auto">
             <aedit:TextEditor.ContextFlyout>
                 <MenuFlyout>
+                    <MenuItem Header="Go to Definition" InputGesture="F12" Click="GoToDefinition_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ArrowRightBold" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Go to Implementation" InputGesture="Ctrl+F12" Click="GoToImplementation_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="CodeBraces" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
                     <MenuItem Header="Cut" InputGesture="Ctrl+X" Click="Cut_Click">
                         <MenuItem.Icon>
                             <mi:MaterialIcon Kind="ContentCut" Width="16" Height="16" />

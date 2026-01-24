@@ -411,6 +411,7 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         await _workspaceStateService.StopTrackingAsync();
         await _solutionService.CloseSolutionAsync();
+        _dockFactory.CloseAllDocuments();
     }
 
     [RelayCommand]

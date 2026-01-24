@@ -208,6 +208,20 @@ public class DotPilotDockFactory : Factory
         }
     }
 
+    public void CloseAllDocuments()
+    {
+        if (_documentDock is null) return;
+
+        var documents = _documentDock.VisibleDockables?
+            .OfType<CodeEditorDocumentViewModel>()
+            .ToList() ?? [];
+
+        foreach (var doc in documents)
+        {
+            CloseDockable(doc);
+        }
+    }
+
     public void ActivateDockable(string id)
     {
         if (_rootDock is null) return;

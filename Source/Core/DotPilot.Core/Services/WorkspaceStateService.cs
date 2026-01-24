@@ -10,7 +10,7 @@ namespace DotPilot.Core.Services;
 public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
 {
     private const int SaveIntervalMinutes = 5;
-    private const string OpenDocumentsFileName = "openDocuments.json";
+    private const string OpenDocumentsFileName = "open-documents.json";
 
     private string? _currentSolutionPath;
     private Func<IEnumerable<DocumentState>>? _getDocumentStates;

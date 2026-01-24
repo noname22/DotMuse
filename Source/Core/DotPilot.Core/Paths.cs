@@ -8,7 +8,7 @@ public static class Paths
 
     public static string PreferencesFile => Path.Combine(Home, "preferences.toml");
 
-    public static string RecentSolutionsFile => Path.Combine(Home, "recentSolutions.json");
+    public static string RecentSolutionsFile => Path.Combine(Home, "recent-solutions.json");
 
     public static string WorkspacesDirectory => Path.Combine(Home, "workspaces");
 

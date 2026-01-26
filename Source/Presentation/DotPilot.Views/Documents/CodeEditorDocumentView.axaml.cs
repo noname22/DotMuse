@@ -19,7 +19,7 @@ public partial class CodeEditorDocumentView : UserControl
 {
     private IDebugService? _debugService;
     private IDiagnosticsService? _diagnosticsService;
-    private INavigationService? _navigationService;
+    private IRoslynBackgroundWorkService? _roslynBackgroundWorkService;
     private IBreakpointService? _breakpointService;
     private IMessenger? _messenger;
     private WorkspaceManager? _workspaceManager;
@@ -68,10 +68,12 @@ public partial class CodeEditorDocumentView : UserControl
             csharpEditor.GoToDefinitionRequested += OnGoToDefinitionRequested;
             csharpEditor.GoToImplementationRequested += OnGoToImplementationRequested;
 
-            var roslynBackgroundWorkService = ServiceLocator.Services?.GetService<IRoslynBackgroundWorkService>();
-            if (roslynBackgroundWorkService is not null)
+            _roslynBackgroundWorkService = ServiceLocator.Services?.GetService<IRoslynBackgroundWorkService>();
+            if (_roslynBackgroundWorkService is not null)
             {
-                csharpEditor.RoslynBackgroundWorkService = roslynBackgroundWorkService;
+                csharpEditor.RoslynBackgroundWorkService = _roslynBackgroundWorkService;
+                _roslynBackgroundWorkService.GoToDefinitionReceived += OnGoToDefinitionReceived;
+                _roslynBackgroundWorkService.FindImplementationsReceived += OnFindImplementationsReceived;
             }
             else
             {
@@ -85,7 +87,6 @@ public partial class CodeEditorDocumentView : UserControl
         }
 
         _workspaceManager = ServiceLocator.Services?.GetService<WorkspaceManager>();
-        _navigationService = ServiceLocator.Services?.GetService<INavigationService>();
         _messenger = ServiceLocator.Services?.GetService<IMessenger>();
 
         _debugService = ServiceLocator.Services?.GetService<IDebugService>();
@@ -140,6 +141,12 @@ public partial class CodeEditorDocumentView : UserControl
             }
         }
 
+        if (_roslynBackgroundWorkService is not null)
+        {
+            _roslynBackgroundWorkService.GoToDefinitionReceived -= OnGoToDefinitionReceived;
+            _roslynBackgroundWorkService.FindImplementationsReceived -= OnFindImplementationsReceived;
+        }
+
         if (_debugService is not null)
         {
             _debugService.Stopped -= OnDebugStopped;
@@ -185,33 +192,27 @@ public partial class CodeEditorDocumentView : UserControl
 
     private void OnGoToDefinitionRequested(object? sender, NavigationRequestedEventArgs e)
     {
-        _ = GoToDefinitionAsync(e);
-    }
-
-    private async Task GoToDefinitionAsync(NavigationRequestedEventArgs e)
-    {
-        if (_navigationService is null || _messenger is null) return;
-
-        var location = await _navigationService.GoToDefinitionAsync(e.FilePath, e.Line, e.Column);
-        if (location is not null)
-        {
-            _messenger.Send(new NavigateToLocationMessage(location));
-        }
+        _roslynBackgroundWorkService?.Request(new GoToDefinitionRequest(e.FilePath, e.Line, e.Column));
     }
 
     private void OnGoToImplementationRequested(object? sender, NavigationRequestedEventArgs e)
     {
-        _ = GoToImplementationAsync(e);
+        _roslynBackgroundWorkService?.Request(new FindImplementationsRequest(e.FilePath, e.Line, e.Column));
     }
 
-    private async Task GoToImplementationAsync(NavigationRequestedEventArgs e)
+    private void OnGoToDefinitionReceived(object? sender, GoToDefinitionResult e)
     {
-        if (_navigationService is null || _messenger is null) return;
-
-        var implementations = await _navigationService.FindImplementationsAsync(e.FilePath, e.Line, e.Column);
-        if (implementations.Count > 0)
+        if (e.Success && e.Location is not null)
         {
-            _messenger.Send(new NavigateToLocationMessage(implementations[0]));
+            _messenger?.Send(new NavigateToLocationMessage(e.Location));
+        }
+    }
+
+    private void OnFindImplementationsReceived(object? sender, FindImplementationsResult e)
+    {
+        if (e.Success && e.Locations is { Count: > 0 })
+        {
+            _messenger?.Send(new NavigateToLocationMessage(e.Locations[0]));
         }
     }
 

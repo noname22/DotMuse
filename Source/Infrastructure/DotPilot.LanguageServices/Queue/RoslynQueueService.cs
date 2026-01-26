@@ -3,10 +3,10 @@ using Microsoft.Extensions.Logging;
 
 namespace DotPilot.LanguageServices.Queue;
 
-public sealed class RoslynQueueService : IRoslynQueueService, IDisposable
+public sealed class RoslynQueueService : IRoslynQueueService, IAsyncDisposable
 {
     private readonly RoslynWorkQueue _workQueue;
-    private readonly Thread _dispatcherThread;
+    private readonly Task _dispatcherTask;
     private readonly CancellationTokenSource _shutdownCts = new();
     private readonly ILogger<RoslynQueueService> _logger;
 
@@ -24,19 +24,14 @@ public sealed class RoslynQueueService : IRoslynQueueService, IDisposable
         _workQueue = workQueue;
         _logger = logger;
 
-        _dispatcherThread = new Thread(DispatcherLoop)
-        {
-            Name = "RoslynResultDispatcher",
-            IsBackground = true
-        };
-        _dispatcherThread.Start();
+        _dispatcherTask = Task.Run(DispatcherLoopAsync);
     }
 
-    private void DispatcherLoop()
+    private async Task DispatcherLoopAsync()
     {
         try
         {
-            foreach (var result in _workQueue.CompletedResults.GetConsumingEnumerable(_shutdownCts.Token))
+            await foreach (var result in _workQueue.CompletedResults.ReadAllAsync(_shutdownCts.Token))
             {
                 try
                 {
@@ -98,16 +93,20 @@ public sealed class RoslynQueueService : IRoslynQueueService, IDisposable
         _workQueue.InvalidateCompletionSession(sessionId);
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         _shutdownCts.Cancel();
 
-        if (!_dispatcherThread.Join(TimeSpan.FromSeconds(5)))
+        try
         {
-            _logger.LogWarning("RoslynQueueService dispatcher thread did not terminate in time");
+            await _dispatcherTask.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        catch (TimeoutException)
+        {
+            _logger.LogWarning("RoslynQueueService dispatcher task did not terminate in time");
         }
 
         _shutdownCts.Dispose();
-        _workQueue.Dispose();
+        await _workQueue.DisposeAsync();
     }
 }

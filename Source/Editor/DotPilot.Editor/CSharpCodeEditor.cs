@@ -65,6 +65,7 @@ public class CSharpCodeEditor : TextEditorBase
 
     public event EventHandler<NavigationRequestedEventArgs>? GoToDefinitionRequested;
     public event EventHandler<NavigationRequestedEventArgs>? GoToImplementationRequested;
+    public event EventHandler<NavigationRequestedEventArgs>? FindReferencesRequested;
     public event EventHandler<Location>? NavigationLocationSelected;
 
     protected override void OnEditorLoaded()
@@ -92,6 +93,7 @@ public class CSharpCodeEditor : TextEditorBase
         {
             ShortcutManager.GoToDefinitionRequested += OnGoToDefinitionRequested;
             ShortcutManager.GoToImplementationRequested += OnGoToImplementationRequested;
+            ShortcutManager.FindReferencesRequested += OnFindReferencesRequested;
         }
     }
 
@@ -111,6 +113,7 @@ public class CSharpCodeEditor : TextEditorBase
         {
             ShortcutManager.GoToDefinitionRequested -= OnGoToDefinitionRequested;
             ShortcutManager.GoToImplementationRequested -= OnGoToImplementationRequested;
+            ShortcutManager.FindReferencesRequested -= OnFindReferencesRequested;
         }
 
         if (_roslynBackgroundWorkService is not null)
@@ -133,9 +136,17 @@ public class CSharpCodeEditor : TextEditorBase
         NavigateToImplementation();
     }
 
+    private void OnFindReferencesRequested(object? sender, EventArgs e)
+    {
+        if (InternalEditor is null || !IsEditorFocused()) return;
+        NavigateToReferences();
+    }
+
     public void NavigateToDefinition() => RaiseNavigationEvent(GoToDefinitionRequested);
 
     public void NavigateToImplementation() => RaiseNavigationEvent(GoToImplementationRequested);
+
+    public void NavigateToReferences() => RaiseNavigationEvent(FindReferencesRequested);
 
     protected override void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
     {

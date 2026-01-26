@@ -541,4 +541,10 @@ public partial class TextEditorBase : UserControl
         if (this is CSharpCodeEditor csharpEditor)
             csharpEditor.NavigateToImplementation();
     }
+
+    private void FindReferences_Click(object? sender, RoutedEventArgs e)
+    {
+        if (this is CSharpCodeEditor csharpEditor)
+            csharpEditor.NavigateToReferences();
+    }
 }

@@ -54,8 +54,11 @@ public sealed class NavigationService : INavigationService
         var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
 
         return references
-            .SelectMany(r => r.Locations)
-            .Select(l => MapReferenceLocation(l))
+            .SelectMany(r =>
+            {
+                var symbolName = r.Definition.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+                return r.Locations.Select(l => MapReferenceLocation(l, symbolName));
+            })
             .Where(l => l is not null)
             .Cast<ModelLocation>()
             .ToList();
@@ -331,9 +334,9 @@ public sealed class NavigationService : INavigationService
             symbolName);
     }
 
-    private static ModelLocation? MapReferenceLocation(ReferenceLocation referenceLocation)
+    private static ModelLocation? MapReferenceLocation(ReferenceLocation referenceLocation, string? symbolName = null)
     {
-        return MapLocation(referenceLocation.Location);
+        return MapLocation(referenceLocation.Location, symbolName);
     }
 
     private static ModelSymbolKind MapSymbolKind(ISymbol symbol)

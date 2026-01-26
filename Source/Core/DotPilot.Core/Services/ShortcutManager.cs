@@ -36,6 +36,7 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
     // Editor shortcuts
     public event EventHandler? GoToDefinitionRequested;
     public event EventHandler? GoToImplementationRequested;
+    public event EventHandler? FindReferencesRequested;
     public event EventHandler? ToggleBreakpointRequested;
     public event EventHandler? CommentSelectionRequested;
     public event EventHandler? UncommentSelectionRequested;
@@ -73,6 +74,7 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
         // Editor shortcuts (can also be triggered from global context)
         RegisterShortcut(shortcuts.GoToDefinition, ShortcutContext.Editor, ShortcutAction.GoToDefinition);
         RegisterShortcut(shortcuts.GoToImplementation, ShortcutContext.Editor, ShortcutAction.GoToImplementation);
+        RegisterShortcut(shortcuts.FindReferences, ShortcutContext.Editor, ShortcutAction.FindReferences);
         RegisterShortcut(shortcuts.ToggleBreakpoint, ShortcutContext.Editor, ShortcutAction.ToggleBreakpoint);
         RegisterShortcut(shortcuts.CommentSelection, ShortcutContext.Editor, ShortcutAction.CommentSelection);
         RegisterShortcut(shortcuts.UncommentSelection, ShortcutContext.Editor, ShortcutAction.UncommentSelection);
@@ -258,6 +260,9 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
                 case ShortcutAction.GoToImplementation:
                     GoToImplementationRequested?.Invoke(this, EventArgs.Empty);
                     break;
+                case ShortcutAction.FindReferences:
+                    FindReferencesRequested?.Invoke(this, EventArgs.Empty);
+                    break;
                 case ShortcutAction.ToggleBreakpoint:
                     ToggleBreakpointRequested?.Invoke(this, EventArgs.Empty);
                     break;
@@ -298,6 +303,7 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
         ZoomOut,
         GoToDefinition,
         GoToImplementation,
+        FindReferences,
         ToggleBreakpoint,
         CommentSelection,
         UncommentSelection

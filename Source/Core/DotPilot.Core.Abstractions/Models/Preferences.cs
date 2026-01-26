@@ -14,6 +14,7 @@ public sealed class KeyboardShortcutsPreferences
     // Navigation
     public string GoToDefinition { get; set; } = "F12";
     public string GoToImplementation { get; set; } = "Ctrl+F12";
+    public string FindReferences { get; set; } = "Shift+F12";
 
     // Editing
     public string CommentSelection { get; set; } = "Ctrl+K, Ctrl+C";

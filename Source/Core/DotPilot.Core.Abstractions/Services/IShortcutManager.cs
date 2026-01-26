@@ -26,6 +26,7 @@ public interface IShortcutManager
     // Editor shortcuts
     event EventHandler? GoToDefinitionRequested;
     event EventHandler? GoToImplementationRequested;
+    event EventHandler? FindReferencesRequested;
     event EventHandler? ToggleBreakpointRequested;
     event EventHandler? CommentSelectionRequested;
     event EventHandler? UncommentSelectionRequested;

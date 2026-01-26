@@ -231,13 +231,13 @@ public partial class CodeEditorDocumentView : UserControl
     {
         if (e.Success && e.Locations is { Count: > 0 })
         {
-            NavigateToLocations(e.Locations);
+            NavigateToLocations(e.Locations, alwaysShowPopup: true);
         }
     }
 
-    private void NavigateToLocations(IReadOnlyList<Location> locations)
+    private void NavigateToLocations(IReadOnlyList<Location> locations, bool alwaysShowPopup = false)
     {
-        if (locations.Count == 1)
+        if (locations.Count == 1 && !alwaysShowPopup)
         {
             _messenger?.Send(new NavigateToLocationMessage(locations[0]));
         }

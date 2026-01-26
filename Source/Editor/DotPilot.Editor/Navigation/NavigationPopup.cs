@@ -36,16 +36,22 @@ public sealed class NavigationPopup : IDisposable
         _dataGrid!.ItemsSource = locations.Select(ToDisplayItem).ToList();
         _dataGrid.SelectedIndex = 0;
 
-        // Get the visual position below the current line (in TextView coordinates)
+        // Get the visual position below the current line (in document coordinates)
         var visualPosition = _textArea.TextView.GetVisualPosition(
             _textArea.Caret.Position,
             AvaloniaEdit.Rendering.VisualYPosition.LineBottom);
+
+        // Subtract scroll offset to get position relative to the visible viewport
+        var scrollOffset = _textArea.TextView.ScrollOffset;
+        var viewportPosition = new Point(
+            visualPosition.X - scrollOffset.X,
+            visualPosition.Y - scrollOffset.Y);
 
         // Transform from TextView coordinates to TextArea coordinates (PlacementTarget)
         var transform = _textArea.TextView.TransformToVisual(_textArea);
         if (transform.HasValue)
         {
-            var textAreaPos = transform.Value.Transform(visualPosition);
+            var textAreaPos = transform.Value.Transform(viewportPosition);
             _popup!.PlacementRect = new Rect(textAreaPos.X, textAreaPos.Y, 1, 1);
         }
 

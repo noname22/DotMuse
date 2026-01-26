@@ -2,7 +2,7 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using DotPilot.Core.Abstractions;
 using DotPilot.Core.Abstractions.Services;
 
 namespace DotPilot.Core.Services;
@@ -35,19 +35,21 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         try
         {
             await using var stream = File.OpenRead(filePath);
-            var data = await JsonSerializer.DeserializeAsync<OpenDocumentsData>(stream, cancellationToken: cancellationToken);
+            var urls = await JsonSerializer.DeserializeAsync<List<string>>(stream, cancellationToken: cancellationToken);
 
-            if (data?.OpenDocuments is null)
+            if (urls is null)
                 return new WorkspaceState([]);
 
             var solutionDir = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
-            var documentStates = data.OpenDocuments
-                .Select(docData => new DocumentState(
-                    ToAbsolutePath(docData.FilePath, solutionDir),
-                    docData.CaretLine,
-                    docData.CaretColumn,
-                    docData.ScrollVerticalOffset,
-                    docData.ScrollHorizontalOffset))
+            var documentStates = urls
+                .Select(url => DotPilotUri.TryParse(url, out var uri) ? uri : null)
+                .Where(uri => uri?.Kind == DotPilotUriKind.SolutionFile)
+                .Select(uri => new DocumentState(
+                    ToAbsolutePath(uri!.Path, solutionDir),
+                    uri.CaretLine,
+                    uri.CaretColumn,
+                    uri.ScrollVerticalOffset,
+                    uri.ScrollHorizontalOffset))
                 .Where(ds => File.Exists(ds.FilePath))
                 .ToList();
 
@@ -92,27 +94,18 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         Directory.CreateDirectory(workspaceDir);
 
         var solutionDir = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
-        var documentDataList = documentStates
-            .Select(ds => new DocumentStateData
-            {
-                FilePath = ToRelativePath(ds.FilePath, solutionDir),
-                CaretLine = ds.CaretLine,
-                CaretColumn = ds.CaretColumn,
-                ScrollVerticalOffset = ds.ScrollVerticalOffset,
-                ScrollHorizontalOffset = ds.ScrollHorizontalOffset
-            })
+        var urls = documentStates
+            .Select(ds => DotPilotUri.SolutionFile(
+                ToRelativePath(ds.FilePath, solutionDir),
+                ds.CaretLine,
+                ds.CaretColumn,
+                ds.ScrollVerticalOffset,
+                ds.ScrollHorizontalOffset).ToString())
             .ToList();
-
-        var data = new OpenDocumentsData
-        {
-            Version = 1,
-            OpenDocuments = documentDataList,
-            LastModified = DateTime.UtcNow
-        };
 
         var filePath = Path.Combine(workspaceDir, OpenDocumentsFileName);
         await using var stream = File.Create(filePath);
-        await JsonSerializer.SerializeAsync(stream, data, JsonOptions, cancellationToken);
+        await JsonSerializer.SerializeAsync(stream, urls, JsonOptions, cancellationToken);
     }
 
     public void Dispose()
@@ -159,37 +152,6 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        WriteIndented = true
     };
-
-    private sealed class OpenDocumentsData
-    {
-        [JsonPropertyName("version")]
-        public int Version { get; set; }
-
-        [JsonPropertyName("openDocuments")]
-        public List<DocumentStateData> OpenDocuments { get; set; } = [];
-
-        [JsonPropertyName("lastModified")]
-        public DateTime LastModified { get; set; }
-    }
-
-    private sealed class DocumentStateData
-    {
-        [JsonPropertyName("filePath")]
-        public string FilePath { get; set; } = "";
-
-        [JsonPropertyName("caretLine")]
-        public int CaretLine { get; set; }
-
-        [JsonPropertyName("caretColumn")]
-        public int CaretColumn { get; set; }
-
-        [JsonPropertyName("scrollVerticalOffset")]
-        public double ScrollVerticalOffset { get; set; }
-
-        [JsonPropertyName("scrollHorizontalOffset")]
-        public double ScrollHorizontalOffset { get; set; }
-    }
 }

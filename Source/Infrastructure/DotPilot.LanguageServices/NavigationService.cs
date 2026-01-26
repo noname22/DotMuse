@@ -31,9 +31,10 @@ public sealed class NavigationService : INavigationService
         var symbol = await FindSymbolAtPositionAsync(filePath, line, column, cancellationToken);
         if (symbol is null) return [];
 
+        var symbolName = symbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
         return symbol.Locations
             .Where(l => l.IsInSource)
-            .Select(MapLocation)
+            .Select(l => MapLocation(l, symbolName))
             .OfType<ModelLocation>()
             .ToList();
     }
@@ -82,9 +83,9 @@ public sealed class NavigationService : INavigationService
         };
 
         return implementations
-            .SelectMany(s => s.Locations)
-            .Where(l => l.IsInSource)
-            .Select(MapLocation)
+            .SelectMany(s => s.Locations
+                .Where(l => l.IsInSource)
+                .Select(l => MapLocation(l, s.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat))))
             .Where(l => l is not null)
             .Cast<ModelLocation>()
             .ToList();
@@ -316,7 +317,7 @@ public sealed class NavigationService : INavigationService
         };
     }
 
-    private static ModelLocation? MapLocation(RoslynLocation location)
+    private static ModelLocation? MapLocation(RoslynLocation location, string? symbolName = null)
     {
         if (!location.IsInSource) return null;
 
@@ -326,7 +327,8 @@ public sealed class NavigationService : INavigationService
             lineSpan.StartLinePosition.Line + 1,
             lineSpan.StartLinePosition.Character + 1,
             lineSpan.EndLinePosition.Line + 1,
-            lineSpan.EndLinePosition.Character + 1);
+            lineSpan.EndLinePosition.Character + 1,
+            symbolName);
     }
 
     private static ModelLocation? MapReferenceLocation(ReferenceLocation referenceLocation)

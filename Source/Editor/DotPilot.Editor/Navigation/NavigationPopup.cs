@@ -172,6 +172,10 @@ public sealed class NavigationPopup : IDisposable
     private static string FormatLocation(Location location)
     {
         var fileName = Path.GetFileName(location.FilePath);
+        if (!string.IsNullOrEmpty(location.SymbolName))
+        {
+            return $"{location.SymbolName} - {fileName}:{location.StartLine}";
+        }
         return $"{fileName}:{location.StartLine}";
     }
 }

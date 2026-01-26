@@ -5,7 +5,8 @@ public sealed record Location(
     int StartLine,
     int StartColumn,
     int EndLine,
-    int EndColumn);
+    int EndColumn,
+    string? SymbolName = null);
 
 public sealed record Symbol(
     string Name,

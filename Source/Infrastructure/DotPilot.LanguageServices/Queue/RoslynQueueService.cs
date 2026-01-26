@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.LanguageServices.Queue;
@@ -6,8 +5,6 @@ namespace DotPilot.LanguageServices.Queue;
 public sealed class RoslynQueueService : IRoslynQueueService, IAsyncDisposable
 {
     private readonly RoslynWorkQueue _workQueue;
-    private readonly Task _dispatcherTask;
-    private readonly CancellationTokenSource _shutdownCts = new();
     private readonly ILogger<RoslynQueueService> _logger;
 
     public event EventHandler<CompletionResult>? CompletionReceived;
@@ -23,62 +20,53 @@ public sealed class RoslynQueueService : IRoslynQueueService, IAsyncDisposable
     {
         _workQueue = workQueue;
         _logger = logger;
-
-        _dispatcherTask = Task.Run(DispatcherLoopAsync);
     }
 
-    private async Task DispatcherLoopAsync()
+    public void PumpEvents()
     {
-        try
+        while (_workQueue.CompletedResults.TryRead(out var result))
         {
-            await foreach (var result in _workQueue.CompletedResults.ReadAllAsync(_shutdownCts.Token))
+            try
             {
-                try
+                switch (result)
                 {
-                    switch (result)
-                    {
-                        case CompletionResult r:
-                            Dispatcher.UIThread.Post(() => CompletionReceived?.Invoke(this, r));
-                            break;
+                    case CompletionResult r:
+                        CompletionReceived?.Invoke(this, r);
+                        break;
 
-                        case SignatureHelpResult r:
-                            Dispatcher.UIThread.Post(() => SignatureHelpReceived?.Invoke(this, r));
-                            break;
+                    case SignatureHelpResult r:
+                        SignatureHelpReceived?.Invoke(this, r);
+                        break;
 
-                        case HoverInfoResult r:
-                            Dispatcher.UIThread.Post(() => HoverInfoReceived?.Invoke(this, r));
-                            break;
+                    case HoverInfoResult r:
+                        HoverInfoReceived?.Invoke(this, r);
+                        break;
 
-                        case DiagnosticsResult r:
-                            Dispatcher.UIThread.Post(() => DiagnosticsReceived?.Invoke(this, r));
-                            break;
+                    case DiagnosticsResult r:
+                        DiagnosticsReceived?.Invoke(this, r);
+                        break;
 
-                        case GoToDefinitionResult r:
-                            Dispatcher.UIThread.Post(() => GoToDefinitionReceived?.Invoke(this, r));
-                            break;
+                    case GoToDefinitionResult r:
+                        GoToDefinitionReceived?.Invoke(this, r);
+                        break;
 
-                        case FindReferencesResult r:
-                            Dispatcher.UIThread.Post(() => FindReferencesReceived?.Invoke(this, r));
-                            break;
+                    case FindReferencesResult r:
+                        FindReferencesReceived?.Invoke(this, r);
+                        break;
 
-                        case FindImplementationsResult r:
-                            Dispatcher.UIThread.Post(() => FindImplementationsReceived?.Invoke(this, r));
-                            break;
+                    case FindImplementationsResult r:
+                        FindImplementationsReceived?.Invoke(this, r);
+                        break;
 
-                        case DocumentHighlightResult r:
-                            Dispatcher.UIThread.Post(() => DocumentHighlightsReceived?.Invoke(this, r));
-                            break;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error dispatching Roslyn result {ResultType}", result.GetType().Name);
+                    case DocumentHighlightResult r:
+                        DocumentHighlightsReceived?.Invoke(this, r);
+                        break;
                 }
             }
-        }
-        catch (OperationCanceledException)
-        {
-            // Shutdown requested
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error dispatching Roslyn result {ResultType}", result.GetType().Name);
+            }
         }
     }
 
@@ -95,18 +83,6 @@ public sealed class RoslynQueueService : IRoslynQueueService, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        _shutdownCts.Cancel();
-
-        try
-        {
-            await _dispatcherTask.WaitAsync(TimeSpan.FromSeconds(5));
-        }
-        catch (TimeoutException)
-        {
-            _logger.LogWarning("RoslynQueueService dispatcher task did not terminate in time");
-        }
-
-        _shutdownCts.Dispose();
         await _workQueue.DisposeAsync();
     }
 }

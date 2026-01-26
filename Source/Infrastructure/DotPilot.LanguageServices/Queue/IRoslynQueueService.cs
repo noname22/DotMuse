@@ -6,6 +6,8 @@ public interface IRoslynQueueService
 
     void InvalidateCompletionSession(Guid sessionId);
 
+    void PumpEvents();
+
     event EventHandler<CompletionResult>? CompletionReceived;
     event EventHandler<SignatureHelpResult>? SignatureHelpReceived;
     event EventHandler<HoverInfoResult>? HoverInfoReceived;

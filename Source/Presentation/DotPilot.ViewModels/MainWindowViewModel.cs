@@ -171,6 +171,9 @@ public partial class MainWindowViewModel : ViewModelBase
             vm.ScrollVerticalOffset,
             vm.ScrollHorizontalOffset));
 
+    private IEnumerable<string> GetOpenWindows()
+        => _dockFactory.GetOpenWindowNames();
+
     private void OnToolDownloadProgress(object? sender, ToolDownloadProgressEventArgs e)
     {
         if (e.Message is not null)
@@ -391,6 +394,15 @@ public partial class MainWindowViewModel : ViewModelBase
         _recentSolutionsService.AddRecent(filePath);
 
         var state = await _workspaceStateService.LoadStateAsync(filePath);
+
+        // Close welcome if user had closed it (state exists but welcome not in saved windows)
+        if (state.OpenDocuments.Count > 0 || state.OpenWindows.Count > 0)
+        {
+            if (!state.OpenWindows.Contains("welcome"))
+                _dockFactory.CloseWindow("welcome");
+        }
+
+        // Restore documents
         foreach (var docState in state.OpenDocuments)
         {
             var vm = await OpenDocumentAsync(docState.FilePath);
@@ -403,7 +415,11 @@ public partial class MainWindowViewModel : ViewModelBase
             }
         }
 
-        _workspaceStateService.StartTracking(filePath, GetDocumentStates);
+        // Restore windows
+        foreach (var windowName in state.OpenWindows)
+            _dockFactory.OpenWindow(windowName);
+
+        _workspaceStateService.StartTracking(filePath, GetDocumentStates, GetOpenWindows);
     }
 
     [RelayCommand]

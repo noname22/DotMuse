@@ -258,4 +258,43 @@ public class DotPilotDockFactory : Factory
 
         return null;
     }
+
+    public IEnumerable<string> GetOpenWindowNames()
+    {
+        if (_documentDock?.VisibleDockables is null) yield break;
+        foreach (var dockable in _documentDock.VisibleDockables)
+        {
+            if (dockable is WelcomeDocumentViewModel)
+                yield return "welcome";
+        }
+    }
+
+    public void OpenWindow(string windowName)
+    {
+        if (windowName == "welcome")
+        {
+            var existing = _documentDock?.VisibleDockables?.OfType<WelcomeDocumentViewModel>().FirstOrDefault();
+            if (existing is not null)
+            {
+                _documentDock!.ActiveDockable = existing;
+                return;
+            }
+
+            var welcome = _services.GetRequiredService<WelcomeDocumentViewModel>();
+            welcome.Id = "Welcome";
+            welcome.Title = "Welcome";
+            AddDockable(_documentDock!, welcome);
+            SetActiveDockable(welcome);
+        }
+    }
+
+    public void CloseWindow(string windowName)
+    {
+        if (windowName == "welcome")
+        {
+            var toClose = _documentDock?.VisibleDockables?.OfType<WelcomeDocumentViewModel>().FirstOrDefault();
+            if (toClose is not null)
+                CloseDockable(toClose);
+        }
+    }
 }

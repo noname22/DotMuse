@@ -1,19 +1,13 @@
-using System.Threading.Channels;
-using Avalonia.Threading;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
+using DotPilot.Core.Services;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.LanguageServices.Queue;
 
-public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, IAsyncDisposable
+public sealed class RoslynBackgroundWorkService : BackgroundWorkService<RoslynWorkRequest, RoslynWorkResult>, IRoslynBackgroundWorkService
 {
     private const int MaxCompletionItems = 100;
-
-    private readonly Channel<RoslynWorkRequest> _inputChannel = Channel.CreateUnbounded<RoslynWorkRequest>();
-    private readonly Channel<RoslynWorkResult> _outputChannel = Channel.CreateUnbounded<RoslynWorkResult>();
-    private readonly Task _workerTask;
-    private readonly CancellationTokenSource _shutdownCts = new();
 
     private readonly Dictionary<Guid, CachedCompletionSession> _completionCache = new();
 
@@ -42,66 +36,17 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
         IDiagnosticsService diagnosticsService,
         INavigationService navigationService,
         ILogger<RoslynBackgroundWorkService> logger)
+        : base(logger)
     {
         _completionService = completionService;
         _diagnosticsService = diagnosticsService;
         _navigationService = navigationService;
         _logger = logger;
-
-        _workerTask = Task.Run(WorkerLoopAsync);
-    }
-
-    public void PumpEvents()
-    {
-        while (_outputChannel.Reader.TryRead(out var result))
-        {
-            try
-            {
-                switch (result)
-                {
-                    case CompletionResult r:
-                        CompletionReceived?.Invoke(this, r);
-                        break;
-
-                    case SignatureHelpResult r:
-                        SignatureHelpReceived?.Invoke(this, r);
-                        break;
-
-                    case HoverInfoResult r:
-                        HoverInfoReceived?.Invoke(this, r);
-                        break;
-
-                    case DiagnosticsResult r:
-                        DiagnosticsReceived?.Invoke(this, r);
-                        break;
-
-                    case GoToDefinitionResult r:
-                        GoToDefinitionReceived?.Invoke(this, r);
-                        break;
-
-                    case FindReferencesResult r:
-                        FindReferencesReceived?.Invoke(this, r);
-                        break;
-
-                    case FindImplementationsResult r:
-                        FindImplementationsReceived?.Invoke(this, r);
-                        break;
-
-                    case DocumentHighlightResult r:
-                        DocumentHighlightsReceived?.Invoke(this, r);
-                        break;
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error dispatching Roslyn result {ResultType}", result.GetType().Name);
-            }
-        }
     }
 
     public Guid Request(RoslynWorkRequest request)
     {
-        _inputChannel.Writer.TryWrite(request);
+        EnqueueRequest(request);
         return request.Id;
     }
 
@@ -110,44 +55,58 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
         _completionCache.Remove(sessionId);
     }
 
-    private async Task WorkerLoopAsync()
+    protected override async Task<RoslynWorkResult> ProcessRequestAsync(RoslynWorkRequest request, CancellationToken cancellationToken)
     {
-        try
+        return request switch
         {
-            await foreach (var request in _inputChannel.Reader.ReadAllAsync(_shutdownCts.Token))
-            {
-                try
-                {
-                    RoslynWorkResult result = request switch
-                    {
-                        CompletionRequest r => await ProcessCompletionAsync(r),
-                        CompletionFilterRequest r => ProcessCompletionFilter(r),
-                        SignatureHelpRequest r => await ProcessSignatureHelpAsync(r),
-                        HoverInfoRequest r => await ProcessHoverInfoAsync(r),
-                        DiagnosticsRequest r => await ProcessDiagnosticsAsync(r),
-                        GoToDefinitionRequest r => await ProcessGoToDefinitionAsync(r),
-                        FindReferencesRequest r => await ProcessFindReferencesAsync(r),
-                        FindImplementationsRequest r => await ProcessFindImplementationsAsync(r),
-                        DocumentHighlightRequest r => await ProcessDocumentHighlightAsync(r),
-                        _ => throw new InvalidOperationException($"Unknown request type: {request.GetType().Name}")
-                    };
+            CompletionRequest r => await ProcessCompletionAsync(r),
+            CompletionFilterRequest r => ProcessCompletionFilter(r),
+            SignatureHelpRequest r => await ProcessSignatureHelpAsync(r),
+            HoverInfoRequest r => await ProcessHoverInfoAsync(r),
+            DiagnosticsRequest r => await ProcessDiagnosticsAsync(r),
+            GoToDefinitionRequest r => await ProcessGoToDefinitionAsync(r),
+            FindReferencesRequest r => await ProcessFindReferencesAsync(r),
+            FindImplementationsRequest r => await ProcessFindImplementationsAsync(r),
+            DocumentHighlightRequest r => await ProcessDocumentHighlightAsync(r),
+            _ => throw new InvalidOperationException($"Unknown request type: {request.GetType().Name}")
+        };
+    }
 
-                    await _outputChannel.Writer.WriteAsync(result, _shutdownCts.Token);
-                    Dispatcher.UIThread.Post(PumpEvents, DispatcherPriority.Default);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error processing Roslyn work request {RequestType}", request.GetType().Name);
-                }
-            }
-        }
-        catch (OperationCanceledException)
+    protected override void DispatchResult(RoslynWorkResult result)
+    {
+        switch (result)
         {
-            // Shutdown requested
-        }
-        finally
-        {
-            _outputChannel.Writer.Complete();
+            case CompletionResult r:
+                CompletionReceived?.Invoke(this, r);
+                break;
+
+            case SignatureHelpResult r:
+                SignatureHelpReceived?.Invoke(this, r);
+                break;
+
+            case HoverInfoResult r:
+                HoverInfoReceived?.Invoke(this, r);
+                break;
+
+            case DiagnosticsResult r:
+                DiagnosticsReceived?.Invoke(this, r);
+                break;
+
+            case GoToDefinitionResult r:
+                GoToDefinitionReceived?.Invoke(this, r);
+                break;
+
+            case FindReferencesResult r:
+                FindReferencesReceived?.Invoke(this, r);
+                break;
+
+            case FindImplementationsResult r:
+                FindImplementationsReceived?.Invoke(this, r);
+                break;
+
+            case DocumentHighlightResult r:
+                DocumentHighlightsReceived?.Invoke(this, r);
+                break;
         }
     }
 
@@ -162,7 +121,7 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
                 request.DocumentText,
                 request.TriggerKind,
                 request.TriggerCharacter,
-                _shutdownCts.Token);
+                ShutdownToken);
 
             if (completions.Items.Count == 0)
             {
@@ -298,7 +257,7 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
                 request.Line,
                 request.Column,
                 request.DocumentText,
-                _shutdownCts.Token);
+                ShutdownToken);
 
             return new SignatureHelpResult(request.Id, true, signatureHelp);
         }
@@ -317,7 +276,7 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
                 request.FilePath,
                 request.Line,
                 request.Column,
-                _shutdownCts.Token);
+                ShutdownToken);
 
             return new HoverInfoResult(request.Id, true, hoverInfo);
         }
@@ -334,7 +293,7 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
         {
             var diagnostics = await _diagnosticsService.GetDiagnosticsAsync(
                 request.FilePath,
-                _shutdownCts.Token);
+                ShutdownToken);
 
             return new DiagnosticsResult(request.Id, true, diagnostics);
         }
@@ -353,7 +312,7 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
                 request.FilePath,
                 request.Line,
                 request.Column,
-                _shutdownCts.Token);
+                ShutdownToken);
 
             return new GoToDefinitionResult(request.Id, true, location);
         }
@@ -372,7 +331,7 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
                 request.FilePath,
                 request.Line,
                 request.Column,
-                _shutdownCts.Token);
+                ShutdownToken);
 
             return new FindReferencesResult(request.Id, true, locations);
         }
@@ -391,7 +350,7 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
                 request.FilePath,
                 request.Line,
                 request.Column,
-                _shutdownCts.Token);
+                ShutdownToken);
 
             return new FindImplementationsResult(request.Id, true, locations);
         }
@@ -410,7 +369,7 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
                 request.FilePath,
                 request.Line,
                 request.Column,
-                _shutdownCts.Token);
+                ShutdownToken);
 
             var highlights = locations
                 .Select(l => new DocumentHighlight(l.StartLine, l.StartColumn, l.EndLine, l.EndColumn))
@@ -423,22 +382,5 @@ public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, 
             _logger.LogError(ex, "Error getting document highlights");
             return new DocumentHighlightResult(request.Id, false, null, ex.Message);
         }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        _shutdownCts.Cancel();
-        _inputChannel.Writer.Complete();
-
-        try
-        {
-            await _workerTask.WaitAsync(TimeSpan.FromSeconds(5));
-        }
-        catch (TimeoutException)
-        {
-            _logger.LogWarning("RoslynBackgroundWorkService worker task did not terminate in time");
-        }
-
-        _shutdownCts.Dispose();
     }
 }

@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using AvaloniaEdit;
 using AvaloniaEdit.Editing;
@@ -14,8 +16,7 @@ public sealed class NavigationPopup : IDisposable
     private readonly TextEditor _editor;
     private readonly TextArea _textArea;
     private Popup? _popup;
-    private ListBox? _listBox;
-    private IReadOnlyList<Location>? _locations;
+    private DataGrid? _dataGrid;
     private bool _disposed;
 
     public event EventHandler<Location>? LocationSelected;
@@ -30,11 +31,10 @@ public sealed class NavigationPopup : IDisposable
     {
         if (locations.Count == 0) return;
 
-        _locations = locations;
         EnsurePopupCreated();
 
-        _listBox!.ItemsSource = locations.Select(FormatLocation).ToList();
-        _listBox.SelectedIndex = 0;
+        _dataGrid!.ItemsSource = locations.Select(ToDisplayItem).ToList();
+        _dataGrid.SelectedIndex = 0;
 
         // Get the visual position below the current line (in TextView coordinates)
         var visualPosition = _textArea.TextView.GetVisualPosition(
@@ -81,11 +81,11 @@ public sealed class NavigationPopup : IDisposable
             _popup = null;
         }
 
-        if (_listBox is not null)
+        if (_dataGrid is not null)
         {
-            _listBox.KeyDown -= OnListBoxKeyDown;
-            _listBox.DoubleTapped -= OnListBoxDoubleTapped;
-            _listBox = null;
+            _dataGrid.RemoveHandler(InputElement.KeyDownEvent, OnDataGridKeyDown);
+            _dataGrid.DoubleTapped -= OnDataGridDoubleTapped;
+            _dataGrid = null;
         }
     }
 
@@ -93,25 +93,50 @@ public sealed class NavigationPopup : IDisposable
     {
         if (_popup is not null) return;
 
-        _listBox = new ListBox
+        _dataGrid = new DataGrid
         {
             MaxHeight = 200,
-            MinWidth = 300,
-            MaxWidth = 600,
+            MinWidth = 400,
+            MaxWidth = 700,
             Background = new SolidColorBrush(Color.FromRgb(30, 30, 30)),
             Foreground = new SolidColorBrush(Color.FromRgb(220, 220, 220)),
             BorderBrush = new SolidColorBrush(Color.FromRgb(60, 60, 60)),
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(2),
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            CanUserResizeColumns = true,
+            GridLinesVisibility = DataGridGridLinesVisibility.None,
+            HeadersVisibility = DataGridHeadersVisibility.Column,
+            SelectionMode = DataGridSelectionMode.Single,
+            RowBackground = new SolidColorBrush(Color.FromRgb(30, 30, 30)),
             Focusable = true
         };
 
-        _listBox.KeyDown += OnListBoxKeyDown;
-        _listBox.DoubleTapped += OnListBoxDoubleTapped;
+        _dataGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Symbol",
+            Binding = new Binding("SymbolName"),
+            Width = new DataGridLength(1, DataGridLengthUnitType.Star)
+        });
+        _dataGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "File",
+            Binding = new Binding("FileName"),
+            Width = new DataGridLength(150)
+        });
+        _dataGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = "Line",
+            Binding = new Binding("StartLine"),
+            Width = new DataGridLength(50)
+        });
+
+        _dataGrid.AddHandler(InputElement.KeyDownEvent, OnDataGridKeyDown, RoutingStrategies.Tunnel);
+        _dataGrid.DoubleTapped += OnDataGridDoubleTapped;
 
         _popup = new Popup
         {
-            Child = _listBox,
+            Child = _dataGrid,
             PlacementTarget = _textArea,
             Placement = PlacementMode.BottomEdgeAlignedLeft,
             IsLightDismissEnabled = true,
@@ -127,16 +152,16 @@ public sealed class NavigationPopup : IDisposable
 
     private void OnPopupClosed(object? sender, EventArgs e)
     {
-        _locations = null;
+        // Popup closed
     }
 
     private void OnPopupOpened(object? sender, EventArgs e)
     {
-        // Focus the listbox when popup opens
-        _listBox?.Focus();
+        // Focus the DataGrid when popup opens
+        _dataGrid?.Focus();
     }
 
-    private void OnListBoxKeyDown(object? sender, KeyEventArgs e)
+    private void OnDataGridKeyDown(object? sender, KeyEventArgs e)
     {
         switch (e.Key)
         {
@@ -151,31 +176,32 @@ public sealed class NavigationPopup : IDisposable
         }
     }
 
-    private void OnListBoxDoubleTapped(object? sender, TappedEventArgs e)
+    private void OnDataGridDoubleTapped(object? sender, TappedEventArgs e)
     {
         SelectCurrentItem();
     }
 
     private void SelectCurrentItem()
     {
-        if (_listBox is null || _locations is null) return;
-
-        var index = _listBox.SelectedIndex;
-        if (index >= 0 && index < _locations.Count)
+        if (_dataGrid?.SelectedItem is LocationDisplayItem item)
         {
-            var location = _locations[index];
             Close();
-            LocationSelected?.Invoke(this, location);
+            LocationSelected?.Invoke(this, item.Location);
         }
     }
 
-    private static string FormatLocation(Location location)
+    private static LocationDisplayItem ToDisplayItem(Location location)
     {
-        var fileName = Path.GetFileName(location.FilePath);
-        if (!string.IsNullOrEmpty(location.SymbolName))
-        {
-            return $"{location.SymbolName} - {fileName}:{location.StartLine}";
-        }
-        return $"{fileName}:{location.StartLine}";
+        return new LocationDisplayItem(
+            location.SymbolName,
+            Path.GetFileName(location.FilePath),
+            location.StartLine,
+            location);
     }
+
+    private sealed record LocationDisplayItem(
+        string? SymbolName,
+        string FileName,
+        int StartLine,
+        Location Location);
 }

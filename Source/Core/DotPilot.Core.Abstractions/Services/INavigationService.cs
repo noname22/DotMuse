@@ -4,7 +4,7 @@ namespace DotPilot.Core.Abstractions.Services;
 
 public interface INavigationService
 {
-    Task<Location?> GoToDefinitionAsync(
+    Task<IReadOnlyList<Location>> GoToDefinitionAsync(
         string filePath,
         int line,
         int column,

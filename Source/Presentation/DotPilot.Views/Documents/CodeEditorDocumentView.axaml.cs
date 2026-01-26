@@ -67,6 +67,7 @@ public partial class CodeEditorDocumentView : UserControl
         {
             csharpEditor.GoToDefinitionRequested += OnGoToDefinitionRequested;
             csharpEditor.GoToImplementationRequested += OnGoToImplementationRequested;
+            csharpEditor.NavigationLocationSelected += OnNavigationLocationSelected;
 
             _roslynBackgroundWorkService = ServiceLocator.Services?.GetService<IRoslynBackgroundWorkService>();
             if (_roslynBackgroundWorkService is not null)
@@ -137,6 +138,7 @@ public partial class CodeEditorDocumentView : UserControl
             {
                 csharpEditor.GoToDefinitionRequested -= OnGoToDefinitionRequested;
                 csharpEditor.GoToImplementationRequested -= OnGoToImplementationRequested;
+                csharpEditor.NavigationLocationSelected -= OnNavigationLocationSelected;
                 csharpEditor.RoslynBackgroundWorkService = null;
             }
         }
@@ -202,9 +204,9 @@ public partial class CodeEditorDocumentView : UserControl
 
     private void OnGoToDefinitionReceived(object? sender, GoToDefinitionResult e)
     {
-        if (e.Success && e.Location is not null)
+        if (e.Success && e.Locations is { Count: > 0 })
         {
-            _messenger?.Send(new NavigateToLocationMessage(e.Location));
+            NavigateToLocations(e.Locations);
         }
     }
 
@@ -212,8 +214,25 @@ public partial class CodeEditorDocumentView : UserControl
     {
         if (e.Success && e.Locations is { Count: > 0 })
         {
-            _messenger?.Send(new NavigateToLocationMessage(e.Locations[0]));
+            NavigateToLocations(e.Locations);
         }
+    }
+
+    private void NavigateToLocations(IReadOnlyList<Location> locations)
+    {
+        if (locations.Count == 1)
+        {
+            _messenger?.Send(new NavigateToLocationMessage(locations[0]));
+        }
+        else if (_editor is CSharpCodeEditor csharpEditor)
+        {
+            csharpEditor.ShowNavigationPopup(locations);
+        }
+    }
+
+    private void OnNavigationLocationSelected(object? sender, Location location)
+    {
+        _messenger?.Send(new NavigateToLocationMessage(location));
     }
 
     private void OnTextContentChanged(object? sender, TextContentChangedEventArgs e)

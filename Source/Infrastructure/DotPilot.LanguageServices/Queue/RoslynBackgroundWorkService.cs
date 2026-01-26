@@ -308,13 +308,13 @@ public sealed class RoslynBackgroundWorkService : BackgroundWorkService<RoslynWo
     {
         try
         {
-            var location = await _navigationService.GoToDefinitionAsync(
+            var locations = await _navigationService.GoToDefinitionAsync(
                 request.FilePath,
                 request.Line,
                 request.Column,
                 ShutdownToken);
 
-            return new GoToDefinitionResult(request.Id, true, location);
+            return new GoToDefinitionResult(request.Id, true, locations);
         }
         catch (Exception ex)
         {

@@ -7,9 +7,13 @@ using Avalonia.Media;
 using Material.Icons;
 using Material.Icons.Avalonia;
 using AvaloniaEdit.Document;
-using DotPilot.Core.Abstractions.Models;
+using Avalonia.Threading;
 using DotPilot.Core.Abstractions.Services;
+using DiagnosticInfo = DotPilot.Core.Abstractions.Models.DiagnosticInfo;
+using DiagnosticSeverity = DotPilot.Core.Abstractions.Models.DiagnosticSeverity;
+using Location = DotPilot.Core.Abstractions.Models.Location;
 using DotPilot.Editor.Completion;
+using DotPilot.Editor.Navigation;
 using DotPilot.Editor.SignatureHelp;
 using DotPilot.LanguageServices.Queue;
 
@@ -22,6 +26,7 @@ public class CSharpCodeEditor : TextEditorBase
     private CompletionHandler? _completionHandler;
     private SignatureHelpHandler? _signatureHelpHandler;
     private SymbolHighlightRenderer? _highlightRenderer;
+    private NavigationPopup? _navigationPopup;
     private Timer? _highlightDebounceTimer;
     private Guid _lastHighlightRequestId;
 
@@ -60,6 +65,7 @@ public class CSharpCodeEditor : TextEditorBase
 
     public event EventHandler<NavigationRequestedEventArgs>? GoToDefinitionRequested;
     public event EventHandler<NavigationRequestedEventArgs>? GoToImplementationRequested;
+    public event EventHandler<Location>? NavigationLocationSelected;
 
     protected override void OnEditorLoaded()
     {
@@ -304,6 +310,24 @@ public class CSharpCodeEditor : TextEditorBase
         _squiggleRenderer?.SetDiagnostics(diagnostics);
         _unusedCodeDimmer?.SetDiagnostics(diagnostics);
         InternalEditor?.TextArea.TextView.Redraw();
+    }
+
+    public void ShowNavigationPopup(IReadOnlyList<Location> locations)
+    {
+        if (InternalEditor is null) return;
+
+        if (_navigationPopup is null)
+        {
+            _navigationPopup = new NavigationPopup(InternalEditor);
+            _navigationPopup.LocationSelected += OnNavigationPopupLocationSelected;
+        }
+
+        Dispatcher.UIThread.Post(() => _navigationPopup.Show(locations));
+    }
+
+    private void OnNavigationPopupLocationSelected(object? sender, Location location)
+    {
+        NavigationLocationSelected?.Invoke(this, location);
     }
 
     private void RaiseNavigationEvent(EventHandler<NavigationRequestedEventArgs>? handler)

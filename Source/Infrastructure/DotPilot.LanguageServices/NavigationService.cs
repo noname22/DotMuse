@@ -22,19 +22,20 @@ public sealed class NavigationService : INavigationService
         _logger = logger;
     }
 
-    public async Task<ModelLocation?> GoToDefinitionAsync(
+    public async Task<IReadOnlyList<ModelLocation>> GoToDefinitionAsync(
         string filePath,
         int line,
         int column,
         CancellationToken cancellationToken = default)
     {
         var symbol = await FindSymbolAtPositionAsync(filePath, line, column, cancellationToken);
-        if (symbol is null) return null;
+        if (symbol is null) return [];
 
-        var definition = symbol.Locations.FirstOrDefault(l => l.IsInSource);
-        if (definition is null) return null;
-
-        return MapLocation(definition);
+        return symbol.Locations
+            .Where(l => l.IsInSource)
+            .Select(MapLocation)
+            .OfType<ModelLocation>()
+            .ToList();
     }
 
     public async Task<IReadOnlyList<ModelLocation>> FindReferencesAsync(

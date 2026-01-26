@@ -79,7 +79,7 @@ public sealed record GoToDefinitionRequest(
 public sealed record GoToDefinitionResult(
     Guid RequestId,
     bool Success,
-    Location? Location,
+    IReadOnlyList<Location>? Locations,
     string? Error = null) : RoslynWorkResult(RequestId, Success, Error);
 
 // FindReferences

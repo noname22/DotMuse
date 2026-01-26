@@ -22,6 +22,7 @@ public partial class TextEditorBase : UserControl
     private readonly RegistryOptions _registryOptions;
     private bool _suppressCaretPropertyChange;
     private bool _suppressScrollPropertyChange;
+    private AvaloniaEdit.TextViewPosition? _contextMenuPosition;
 
     public static readonly StyledProperty<TextDocument?> DocumentProperty =
         AvaloniaProperty.Register<TextEditorBase, TextDocument?>(nameof(Document));
@@ -89,6 +90,8 @@ public partial class TextEditorBase : UserControl
     public static Preferences? ApplicationPreferences { get; set; }
     public static IShortcutManager? ShortcutManager { get; set; }
 
+    protected AvaloniaEdit.TextViewPosition? ContextMenuPosition => _contextMenuPosition;
+
     public event EventHandler<CaretPositionChangedEventArgs>? CaretPositionChanged;
     public event EventHandler<BreakpointToggledEventArgs>? BreakpointToggled;
     public event EventHandler<ZoomRequestedEventArgs>? ZoomRequested;
@@ -143,6 +146,8 @@ public partial class TextEditorBase : UserControl
 
         _editor.AddHandler(PointerWheelChangedEvent, OnEditorPointerWheelChanged, RoutingStrategies.Tunnel);
         _editor.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
+
+        _editor.ContextRequested += OnContextRequested;
 
         _editor.Bind(TextEditor.FontSizeProperty, this.GetObservable(TemplatedControl.FontSizeProperty));
 
@@ -509,6 +514,20 @@ public partial class TextEditorBase : UserControl
         if (ShortcutManager.ProcessKeyDown(e.Key, e.KeyModifiers, ShortcutContext.Editor))
         {
             e.Handled = true;
+        }
+    }
+
+    private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (_editor is null) return;
+
+        _contextMenuPosition = null;
+
+        if (e.TryGetPosition(_editor.TextArea.TextView, out var point))
+        {
+            var textView = _editor.TextArea.TextView;
+            var pos = textView.GetPosition(point + textView.ScrollOffset);
+            _contextMenuPosition = pos;
         }
     }
 

@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using AvaloniaEdit;
 using AvaloniaEdit.Editing;
+using AvaloniaEdit.Document;
 using Location = DotPilot.Core.Abstractions.Models.Location;
 
 namespace DotPilot.Editor.Navigation;
@@ -27,7 +28,7 @@ public sealed class NavigationPopup : IDisposable
         _textArea = editor.TextArea;
     }
 
-    public void Show(IReadOnlyList<Location> locations)
+    public void Show(IReadOnlyList<Location> locations, TextViewPosition position)
     {
         if (locations.Count == 0) return;
 
@@ -36,9 +37,9 @@ public sealed class NavigationPopup : IDisposable
         _dataGrid!.ItemsSource = locations.Select(ToDisplayItem).ToList();
         _dataGrid.SelectedIndex = 0;
 
-        // Get the visual position below the current line (in document coordinates)
+        // Get the visual position below the provided position (in document coordinates)
         var visualPosition = _textArea.TextView.GetVisualPosition(
-            _textArea.Caret.Position,
+            position,
             AvaloniaEdit.Rendering.VisualYPosition.LineBottom);
 
         // Subtract scroll offset to get position relative to the visible viewport

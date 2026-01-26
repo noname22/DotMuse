@@ -29,6 +29,7 @@ public class CSharpCodeEditor : TextEditorBase
     private NavigationPopup? _navigationPopup;
     private Timer? _highlightDebounceTimer;
     private Guid _lastHighlightRequestId;
+    private AvaloniaEdit.TextViewPosition? _navigationSourcePosition;
 
     public SignatureHelpProviderDelegate? SignatureHelpProvider { get; set; }
     public CompletionProviderDelegate? CompletionProvider { get; set; }
@@ -333,7 +334,8 @@ public class CSharpCodeEditor : TextEditorBase
             _navigationPopup.LocationSelected += OnNavigationPopupLocationSelected;
         }
 
-        Dispatcher.UIThread.Post(() => _navigationPopup.Show(locations));
+        var position = _navigationSourcePosition ?? InternalEditor.TextArea.Caret.Position;
+        Dispatcher.UIThread.Post(() => _navigationPopup.Show(locations, position));
     }
 
     private void OnNavigationPopupLocationSelected(object? sender, Location location)
@@ -345,8 +347,19 @@ public class CSharpCodeEditor : TextEditorBase
     {
         if (InternalEditor is null || handler is null) return;
 
-        var location = InternalEditor.Document.GetLocation(InternalEditor.CaretOffset);
-        handler.Invoke(this, new NavigationRequestedEventArgs(FilePath, location.Line, location.Column));
+        AvaloniaEdit.TextViewPosition position;
+        if (ContextMenuPosition is { } contextPos)
+        {
+            position = contextPos;
+        }
+        else
+        {
+            var location = InternalEditor.Document.GetLocation(InternalEditor.CaretOffset);
+            position = new AvaloniaEdit.TextViewPosition(location.Line, location.Column);
+        }
+
+        _navigationSourcePosition = position;
+        handler.Invoke(this, new NavigationRequestedEventArgs(FilePath, position.Line, position.Column));
     }
 
     private void OnTextViewPointerMoved(object? sender, PointerEventArgs e)

@@ -59,8 +59,8 @@ public static class ServiceConfiguration
         services.AddSingleton<IDebugService, DebugService>();
         services.AddSingleton<IBreakpointService, BreakpointService>();
 
-        // Roslyn work queue service
-        services.AddSingleton<IRoslynQueueService, RoslynQueueService>();
+        // Roslyn background work service
+        services.AddSingleton<IRoslynBackgroundWorkService, RoslynBackgroundWorkService>();
 
         // Editor factory
         services.AddSingleton<ICodeEditorFactory, CodeEditorFactory>();

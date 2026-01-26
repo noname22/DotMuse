@@ -28,32 +28,32 @@ public class CSharpCodeEditor : TextEditorBase
     public SignatureHelpProviderDelegate? SignatureHelpProvider { get; set; }
     public CompletionProviderDelegate? CompletionProvider { get; set; }
 
-    private IRoslynQueueService? _roslynQueueService;
+    private IRoslynBackgroundWorkService? _roslynBackgroundWorkService;
 
-    public IRoslynQueueService? RoslynQueueService
+    public IRoslynBackgroundWorkService? RoslynBackgroundWorkService
     {
-        get => _roslynQueueService;
+        get => _roslynBackgroundWorkService;
         set
         {
-            if (_roslynQueueService is not null)
+            if (_roslynBackgroundWorkService is not null)
             {
-                _roslynQueueService.CompletionReceived -= OnCompletionReceived;
-                _roslynQueueService.SignatureHelpReceived -= OnSignatureHelpReceived;
-                _roslynQueueService.DocumentHighlightsReceived -= OnDocumentHighlightsReceived;
+                _roslynBackgroundWorkService.CompletionReceived -= OnCompletionReceived;
+                _roslynBackgroundWorkService.SignatureHelpReceived -= OnSignatureHelpReceived;
+                _roslynBackgroundWorkService.DocumentHighlightsReceived -= OnDocumentHighlightsReceived;
             }
 
-            _roslynQueueService = value;
+            _roslynBackgroundWorkService = value;
 
             if (_completionHandler is not null)
             {
-                _completionHandler.QueueService = value;
+                _completionHandler.BackgroundWorkService = value;
             }
 
-            if (_roslynQueueService is not null)
+            if (_roslynBackgroundWorkService is not null)
             {
-                _roslynQueueService.CompletionReceived += OnCompletionReceived;
-                _roslynQueueService.SignatureHelpReceived += OnSignatureHelpReceived;
-                _roslynQueueService.DocumentHighlightsReceived += OnDocumentHighlightsReceived;
+                _roslynBackgroundWorkService.CompletionReceived += OnCompletionReceived;
+                _roslynBackgroundWorkService.SignatureHelpReceived += OnSignatureHelpReceived;
+                _roslynBackgroundWorkService.DocumentHighlightsReceived += OnDocumentHighlightsReceived;
             }
         }
     }
@@ -75,7 +75,7 @@ public class CSharpCodeEditor : TextEditorBase
 
         InternalEditor.TextArea.TextView.PointerMoved += OnTextViewPointerMoved;
 
-        _completionHandler = new CompletionHandler(InternalEditor) { QueueService = _roslynQueueService };
+        _completionHandler = new CompletionHandler(InternalEditor) { BackgroundWorkService = _roslynBackgroundWorkService };
         _signatureHelpHandler = new SignatureHelpHandler(InternalEditor);
 
         _highlightRenderer = new SymbolHighlightRenderer(InternalEditor.TextArea.TextView, InternalEditor);
@@ -107,11 +107,11 @@ public class CSharpCodeEditor : TextEditorBase
             ShortcutManager.GoToImplementationRequested -= OnGoToImplementationRequested;
         }
 
-        if (_roslynQueueService is not null)
+        if (_roslynBackgroundWorkService is not null)
         {
-            _roslynQueueService.CompletionReceived -= OnCompletionReceived;
-            _roslynQueueService.SignatureHelpReceived -= OnSignatureHelpReceived;
-            _roslynQueueService.DocumentHighlightsReceived -= OnDocumentHighlightsReceived;
+            _roslynBackgroundWorkService.CompletionReceived -= OnCompletionReceived;
+            _roslynBackgroundWorkService.SignatureHelpReceived -= OnSignatureHelpReceived;
+            _roslynBackgroundWorkService.DocumentHighlightsReceived -= OnDocumentHighlightsReceived;
         }
     }
 
@@ -162,7 +162,7 @@ public class CSharpCodeEditor : TextEditorBase
 
         var ch = text[0];
 
-        if (RoslynQueueService is not null && _completionHandler is not null && _signatureHelpHandler is not null)
+        if (RoslynBackgroundWorkService is not null && _completionHandler is not null && _signatureHelpHandler is not null)
         {
             if (ch == '.')
             {
@@ -178,7 +178,7 @@ public class CSharpCodeEditor : TextEditorBase
             {
                 case '(':
                 case ',':
-                    _signatureHelpHandler.RequestViaQueue(RoslynQueueService, FilePath);
+                    _signatureHelpHandler.RequestViaQueue(RoslynBackgroundWorkService, FilePath);
                     break;
                 case ')':
                     _signatureHelpHandler.Close();
@@ -238,7 +238,7 @@ public class CSharpCodeEditor : TextEditorBase
 
     private void RequestHighlights()
     {
-        if (InternalEditor is null || RoslynQueueService is null) return;
+        if (InternalEditor is null || RoslynBackgroundWorkService is null) return;
 
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
@@ -253,7 +253,7 @@ public class CSharpCodeEditor : TextEditorBase
             var location = InternalEditor.Document.GetLocation(InternalEditor.CaretOffset);
             var request = new DocumentHighlightRequest(FilePath, location.Line, location.Column);
             _lastHighlightRequestId = request.Id;
-            RoslynQueueService?.Request(request);
+            RoslynBackgroundWorkService?.Request(request);
         });
     }
 

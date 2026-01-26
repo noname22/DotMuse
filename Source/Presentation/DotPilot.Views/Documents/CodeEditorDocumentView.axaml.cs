@@ -68,10 +68,10 @@ public partial class CodeEditorDocumentView : UserControl
             csharpEditor.GoToDefinitionRequested += OnGoToDefinitionRequested;
             csharpEditor.GoToImplementationRequested += OnGoToImplementationRequested;
 
-            var roslynQueueService = ServiceLocator.Services?.GetService<IRoslynQueueService>();
-            if (roslynQueueService is not null)
+            var roslynBackgroundWorkService = ServiceLocator.Services?.GetService<IRoslynBackgroundWorkService>();
+            if (roslynBackgroundWorkService is not null)
             {
-                csharpEditor.RoslynQueueService = roslynQueueService;
+                csharpEditor.RoslynBackgroundWorkService = roslynBackgroundWorkService;
             }
             else
             {
@@ -136,7 +136,7 @@ public partial class CodeEditorDocumentView : UserControl
             {
                 csharpEditor.GoToDefinitionRequested -= OnGoToDefinitionRequested;
                 csharpEditor.GoToImplementationRequested -= OnGoToImplementationRequested;
-                csharpEditor.RoslynQueueService = null;
+                csharpEditor.RoslynBackgroundWorkService = null;
             }
         }
 

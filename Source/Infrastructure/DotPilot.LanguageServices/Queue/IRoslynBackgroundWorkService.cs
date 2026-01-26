@@ -1,12 +1,10 @@
 namespace DotPilot.LanguageServices.Queue;
 
-public interface IRoslynQueueService
+public interface IRoslynBackgroundWorkService
 {
     Guid Request(RoslynWorkRequest request);
 
     void InvalidateCompletionSession(Guid sessionId);
-
-    void PumpEvents();
 
     event EventHandler<CompletionResult>? CompletionReceived;
     event EventHandler<SignatureHelpResult>? SignatureHelpReceived;

@@ -19,7 +19,7 @@ public sealed class SignatureHelpHandler : IDisposable
         _editor = editor;
     }
 
-    public Guid RequestViaQueue(IRoslynQueueService queueService, string filePath)
+    public Guid RequestViaQueue(IRoslynBackgroundWorkService queueService, string filePath)
     {
         var location = _editor.Document.GetLocation(_editor.CaretOffset);
         var request = new SignatureHelpRequest(filePath, location.Line, location.Column, _editor.Document.Text);

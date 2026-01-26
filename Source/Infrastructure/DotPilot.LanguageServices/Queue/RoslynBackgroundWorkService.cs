@@ -1,11 +1,12 @@
 using System.Threading.Channels;
+using Avalonia.Threading;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.LanguageServices.Queue;
 
-public sealed class RoslynQueueService : IRoslynQueueService, IAsyncDisposable
+public sealed class RoslynBackgroundWorkService : IRoslynBackgroundWorkService, IAsyncDisposable
 {
     private const int MaxCompletionItems = 100;
 
@@ -19,7 +20,7 @@ public sealed class RoslynQueueService : IRoslynQueueService, IAsyncDisposable
     private readonly ICompletionService _completionService;
     private readonly IDiagnosticsService _diagnosticsService;
     private readonly INavigationService _navigationService;
-    private readonly ILogger<RoslynQueueService> _logger;
+    private readonly ILogger<RoslynBackgroundWorkService> _logger;
 
     private sealed class CachedCompletionSession
     {
@@ -36,11 +37,11 @@ public sealed class RoslynQueueService : IRoslynQueueService, IAsyncDisposable
     public event EventHandler<FindImplementationsResult>? FindImplementationsReceived;
     public event EventHandler<DocumentHighlightResult>? DocumentHighlightsReceived;
 
-    public RoslynQueueService(
+    public RoslynBackgroundWorkService(
         ICompletionService completionService,
         IDiagnosticsService diagnosticsService,
         INavigationService navigationService,
-        ILogger<RoslynQueueService> logger)
+        ILogger<RoslynBackgroundWorkService> logger)
     {
         _completionService = completionService;
         _diagnosticsService = diagnosticsService;
@@ -132,6 +133,7 @@ public sealed class RoslynQueueService : IRoslynQueueService, IAsyncDisposable
                     };
 
                     await _outputChannel.Writer.WriteAsync(result, _shutdownCts.Token);
+                    Dispatcher.UIThread.Post(PumpEvents, DispatcherPriority.Default);
                 }
                 catch (Exception ex)
                 {
@@ -434,7 +436,7 @@ public sealed class RoslynQueueService : IRoslynQueueService, IAsyncDisposable
         }
         catch (TimeoutException)
         {
-            _logger.LogWarning("RoslynQueueService worker task did not terminate in time");
+            _logger.LogWarning("RoslynBackgroundWorkService worker task did not terminate in time");
         }
 
         _shutdownCts.Dispose();

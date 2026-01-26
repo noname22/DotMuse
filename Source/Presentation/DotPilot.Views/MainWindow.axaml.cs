@@ -6,7 +6,6 @@ using Avalonia.Input;
 using DotPilot.Core.Abstractions.Models;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
-using DotPilot.LanguageServices.Queue;
 using DotPilot.ViewModels;
 using DotPilot.Views.Dialogs;
 using DotPilot.Views.Utilities;
@@ -19,7 +18,6 @@ public partial class MainWindow : Window
     private IShortcutManager? _shortcutManager;
     private IWorkspaceStateService? _workspaceStateService;
     private IMessenger? _messenger;
-    private IRoslynQueueService? _roslynQueueService;
 
     public MainWindow()
     {
@@ -41,20 +39,11 @@ public partial class MainWindow : Window
         _shortcutManager = ServiceLocator.Services!.GetRequiredService<IShortcutManager>();
         _workspaceStateService = ServiceLocator.Services!.GetRequiredService<IWorkspaceStateService>();
         _messenger = ServiceLocator.Services!.GetRequiredService<IMessenger>();
-        _roslynQueueService = ServiceLocator.Services!.GetRequiredService<IRoslynQueueService>();
         _messenger.Register<CloseWindowRequestedMessage>(this, _ => Close());
         SubscribeToShortcutEvents();
 
         UpdateMenuInputGestures(preferencesService.Current.KeyboardShortcuts);
         UpdateToolbarTooltips(preferencesService.Current.KeyboardShortcuts);
-
-        RequestAnimationFrame(OnRenderFrame);
-    }
-
-    private void OnRenderFrame(TimeSpan elapsed)
-    {
-        _roslynQueueService?.PumpEvents();
-        RequestAnimationFrame(OnRenderFrame);
     }
 
     protected override async void OnClosing(WindowClosingEventArgs e)

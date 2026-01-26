@@ -27,7 +27,7 @@ public sealed class CompletionHandler : IDisposable
         _editor = editor;
     }
 
-    public IRoslynQueueService? QueueService { get; set; }
+    public IRoslynBackgroundWorkService? BackgroundWorkService { get; set; }
 
     public bool IsWindowVisible => _completionWindowVisible;
 
@@ -35,7 +35,7 @@ public sealed class CompletionHandler : IDisposable
 
     public void ScheduleViaQueue(string filePath, CompletionTriggerKind triggerKind, char? triggerChar, int debounceMs)
     {
-        if (QueueService is null) return;
+        if (BackgroundWorkService is null) return;
 
         _pendingTriggerKind = triggerKind;
 
@@ -55,7 +55,7 @@ public sealed class CompletionHandler : IDisposable
             var request = new CompletionRequest(
                 filePath, location.Line, location.Column, _editor.Document.Text,
                 triggerKind, triggerChar, filterText, startOffset);
-            _pendingRequestId = QueueService.Request(request);
+            _pendingRequestId = BackgroundWorkService.Request(request);
         }, debounceMs);
     }
 
@@ -103,7 +103,7 @@ public sealed class CompletionHandler : IDisposable
             // User typed more - request another filter
             _lastFilterText = currentFilterText;
             var request = new CompletionFilterRequest(_currentSessionId.Value, currentFilterText);
-            _pendingRequestId = QueueService!.Request(request);
+            _pendingRequestId = BackgroundWorkService!.Request(request);
             return;
         }
 
@@ -166,7 +166,7 @@ public sealed class CompletionHandler : IDisposable
         }
         if (_currentSessionId.HasValue)
         {
-            QueueService?.InvalidateCompletionSession(_currentSessionId.Value);
+            BackgroundWorkService?.InvalidateCompletionSession(_currentSessionId.Value);
             _currentSessionId = null;
         }
         _lastFilterText = "";
@@ -184,7 +184,7 @@ public sealed class CompletionHandler : IDisposable
 
     private void RequestCompletionFilter()
     {
-        if (QueueService is null || _currentSessionId is null) return;
+        if (BackgroundWorkService is null || _currentSessionId is null) return;
 
         var caretOffset = _editor.CaretOffset;
         if (_startOffset < 0 || _startOffset > caretOffset || caretOffset > _editor.Document.TextLength)
@@ -197,7 +197,7 @@ public sealed class CompletionHandler : IDisposable
 
         _lastFilterText = filterText;
         var request = new CompletionFilterRequest(_currentSessionId.Value, filterText);
-        _pendingRequestId = QueueService.Request(request);
+        _pendingRequestId = BackgroundWorkService.Request(request);
     }
 
     private void ShowCompletionWindow(IReadOnlyList<CompletionItem> items, int totalCount)
@@ -213,7 +213,7 @@ public sealed class CompletionHandler : IDisposable
                 // Invalidate session when window closes
                 if (_currentSessionId.HasValue)
                 {
-                    QueueService?.InvalidateCompletionSession(_currentSessionId.Value);
+                    BackgroundWorkService?.InvalidateCompletionSession(_currentSessionId.Value);
                     _currentSessionId = null;
                 }
             };

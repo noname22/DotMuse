@@ -51,8 +51,8 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
                     ToAbsolutePath(uri!.Path, solutionDir),
                     uri.CaretLine,
                     uri.CaretColumn,
-                    uri.ScrollVerticalOffset,
-                    uri.ScrollHorizontalOffset))
+                    uri.ScrollLine,
+                    uri.ScrollColumn))
                 .Where(ds => File.Exists(ds.FilePath))
                 .ToList();
 
@@ -123,8 +123,8 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
                 ToRelativePath(ds.FilePath, solutionDir),
                 ds.CaretLine,
                 ds.CaretColumn,
-                ds.ScrollVerticalOffset,
-                ds.ScrollHorizontalOffset).ToString());
+                ds.ScrollLine,
+                ds.ScrollColumn).ToString());
         var windowUrls = openWindows
             .Select(name => DotPilotUri.Window(name).ToString());
 

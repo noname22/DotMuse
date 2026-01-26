@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Avalonia.Threading;
+using AvaloniaEdit.Document;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Controls;
@@ -168,8 +169,8 @@ public partial class MainWindowViewModel : ViewModelBase
             vm.FilePath,
             vm.CaretLine,
             vm.CaretColumn,
-            vm.ScrollVerticalOffset,
-            vm.ScrollHorizontalOffset));
+            vm.ScrollLine,
+            vm.ScrollColumn));
 
     private IEnumerable<string> GetOpenWindows()
         => _dockFactory.GetOpenWindowNames();
@@ -350,8 +351,7 @@ public partial class MainWindowViewModel : ViewModelBase
             _dockFactory.OpenDocument(existing);
             if (location is not null)
             {
-                existing.CaretLine = location.StartLine;
-                existing.CaretColumn = location.StartColumn;
+                existing.NavigateTo = new TextLocation(location.StartLine, location.StartColumn);
             }
             return existing;
         }
@@ -362,8 +362,7 @@ public partial class MainWindowViewModel : ViewModelBase
         viewModel.FontSize = BaseFontSize * ZoomLevel / 100.0;
         if (location is not null)
         {
-            viewModel.CaretLine = location.StartLine;
-            viewModel.CaretColumn = location.StartColumn;
+            viewModel.NavigateTo = new TextLocation(location.StartLine, location.StartColumn);
         }
 
         _dockFactory.OpenDocument(viewModel);
@@ -416,8 +415,8 @@ public partial class MainWindowViewModel : ViewModelBase
             {
                 vm.CaretLine = docState.CaretLine;
                 vm.CaretColumn = docState.CaretColumn;
-                vm.ScrollVerticalOffset = docState.ScrollVerticalOffset;
-                vm.ScrollHorizontalOffset = docState.ScrollHorizontalOffset;
+                vm.ScrollLine = docState.ScrollLine;
+                vm.ScrollColumn = docState.ScrollColumn;
             }
         }
 

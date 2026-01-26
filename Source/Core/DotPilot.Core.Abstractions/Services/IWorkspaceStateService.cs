@@ -22,8 +22,8 @@ public sealed record DocumentState(
     string FilePath,
     int CaretLine,
     int CaretColumn,
-    double ScrollVerticalOffset,
-    double ScrollHorizontalOffset);
+    int ScrollLine,
+    int ScrollColumn);
 
 public sealed record WorkspaceState(
     IReadOnlyList<DocumentState> OpenDocuments,

@@ -39,11 +39,14 @@ public partial class TextEditorBase : UserControl
     public static readonly StyledProperty<bool> IsModifiedProperty =
         AvaloniaProperty.Register<TextEditorBase, bool>(nameof(IsModified), defaultValue: false);
 
-    public static readonly StyledProperty<double> ScrollVerticalOffsetProperty =
-        AvaloniaProperty.Register<TextEditorBase, double>(nameof(ScrollVerticalOffset));
+    public static readonly StyledProperty<int> ScrollLineProperty =
+        AvaloniaProperty.Register<TextEditorBase, int>(nameof(ScrollLine));
 
-    public static readonly StyledProperty<double> ScrollHorizontalOffsetProperty =
-        AvaloniaProperty.Register<TextEditorBase, double>(nameof(ScrollHorizontalOffset));
+    public static readonly StyledProperty<int> ScrollColumnProperty =
+        AvaloniaProperty.Register<TextEditorBase, int>(nameof(ScrollColumn));
+
+    public static readonly StyledProperty<TextLocation> NavigateToProperty =
+        AvaloniaProperty.Register<TextEditorBase, TextLocation>(nameof(NavigateTo));
 
     public TextDocument? Document
     {
@@ -75,16 +78,22 @@ public partial class TextEditorBase : UserControl
         set => SetValue(IsModifiedProperty, value);
     }
 
-    public double ScrollVerticalOffset
+    public int ScrollLine
     {
-        get => GetValue(ScrollVerticalOffsetProperty);
-        set => SetValue(ScrollVerticalOffsetProperty, value);
+        get => GetValue(ScrollLineProperty);
+        set => SetValue(ScrollLineProperty, value);
     }
 
-    public double ScrollHorizontalOffset
+    public int ScrollColumn
     {
-        get => GetValue(ScrollHorizontalOffsetProperty);
-        set => SetValue(ScrollHorizontalOffsetProperty, value);
+        get => GetValue(ScrollColumnProperty);
+        set => SetValue(ScrollColumnProperty, value);
+    }
+
+    public TextLocation NavigateTo
+    {
+        get => GetValue(NavigateToProperty);
+        set => SetValue(NavigateToProperty, value);
     }
 
     public static Preferences? ApplicationPreferences { get; set; }
@@ -159,15 +168,12 @@ public partial class TextEditorBase : UserControl
         {
             SetEditorDocument(Document);
 
-            if (CaretLine > 1 || CaretColumn > 1)
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                {
-                    ApplyCaretPosition(centerLine: false);
-                    Avalonia.Threading.Dispatcher.UIThread.Post(() => CenterOnLine(CaretLine),
-                        Avalonia.Threading.DispatcherPriority.Background);
-                }, Avalonia.Threading.DispatcherPriority.Render);
-            }
+                ApplyCaretPosition();
+                ApplyVerticalScrollPosition();
+                ApplyHorizontalScrollPosition();
+            }, Avalonia.Threading.DispatcherPriority.Render);
         }
 
         UpdateSyntaxHighlighting();
@@ -309,12 +315,23 @@ public partial class TextEditorBase : UserControl
                 ApplyCaretPosition();
             }
         }
-        else if (change.Property == ScrollVerticalOffsetProperty || change.Property == ScrollHorizontalOffsetProperty)
+        else if (change.Property == ScrollLineProperty)
         {
             if (!_suppressScrollPropertyChange)
             {
-                ApplyScrollPosition();
+                ApplyVerticalScrollPosition();
             }
+        }
+        else if (change.Property == ScrollColumnProperty)
+        {
+            if (!_suppressScrollPropertyChange)
+            {
+                ApplyHorizontalScrollPosition();
+            }
+        }
+        else if (change.Property == NavigateToProperty)
+        {
+            ApplyNavigatePosition();
         }
     }
 
@@ -326,7 +343,7 @@ public partial class TextEditorBase : UserControl
         document.Changed += OnDocumentChanged;
     }
 
-    private void ApplyCaretPosition(bool centerLine = false)
+    private void ApplyCaretPosition()
     {
         if (_editor?.Document is null) return;
 
@@ -337,28 +354,13 @@ public partial class TextEditorBase : UserControl
         {
             var offset = _editor.Document.GetOffset(line, Math.Max(1, column));
             _editor.CaretOffset = offset;
-            _editor.ScrollToLine(line);
-
-            if (centerLine)
-            {
-                CenterOnLine(line);
-            }
         }
     }
 
-    private void CenterOnLine(int line)
+    private void ApplyNavigatePosition()
     {
-        if (_editor is null) return;
-
-        var textView = _editor.TextArea.TextView;
-        var lineHeight = textView.DefaultLineHeight;
-        var viewportHeight = textView.Bounds.Height;
-
-        if (lineHeight <= 0 || viewportHeight <= 0) return;
-
-        var lineTop = (line - 1) * lineHeight;
-        var centeredOffset = lineTop - (viewportHeight / 2) + (lineHeight / 2);
-        _editor.ScrollToVerticalOffset(Math.Max(0, centeredOffset));
+        var location = NavigateTo;
+        GoToLine(location.Line, location.Column);
     }
 
     protected virtual void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
@@ -420,8 +422,17 @@ public partial class TextEditorBase : UserControl
         _suppressScrollPropertyChange = true;
         try
         {
-            ScrollVerticalOffset = _editor.VerticalOffset;
-            ScrollHorizontalOffset = _editor.HorizontalOffset;
+            var lineHeight = _editor.TextArea.TextView.DefaultLineHeight;
+            if (lineHeight > 0)
+            {
+                ScrollLine = (int)(_editor.VerticalOffset / lineHeight) + 1;
+            }
+
+            var charWidth = _editor.TextArea.TextView.WideSpaceWidth;
+            if (charWidth > 0)
+            {
+                ScrollColumn = (int)(_editor.HorizontalOffset / charWidth) + 1;
+            }
         }
         finally
         {
@@ -429,15 +440,42 @@ public partial class TextEditorBase : UserControl
         }
     }
 
-    private void ApplyScrollPosition()
+    private void ApplyVerticalScrollPosition()
     {
         if (_editor is null || _suppressScrollPropertyChange) return;
+
+        var textView = _editor.TextArea.TextView;
+        var lineHeight = textView.DefaultLineHeight;
+        if (lineHeight <= 0) return;
 
         _suppressScrollPropertyChange = true;
         try
         {
-            _editor.ScrollToVerticalOffset(ScrollVerticalOffset);
-            _editor.ScrollToHorizontalOffset(ScrollHorizontalOffset);
+            var verticalOffset = (ScrollLine - 1) * lineHeight;
+            var scrollable = (IScrollable)textView;
+            scrollable.Offset = new Vector(scrollable.Offset.X, verticalOffset);
+        }
+        finally
+        {
+            _suppressScrollPropertyChange = false;
+        }
+    }
+
+    private void ApplyHorizontalScrollPosition()
+    {
+        if (_editor is null || _suppressScrollPropertyChange) return;
+        if (ScrollColumn <= 1) return;
+
+        var textView = _editor.TextArea.TextView;
+        var charWidth = textView.WideSpaceWidth;
+        if (charWidth <= 0) return;
+
+        _suppressScrollPropertyChange = true;
+        try
+        {
+            var horizontalOffset = (ScrollColumn - 1) * charWidth;
+            var scrollable = (IScrollable)textView;
+            scrollable.Offset = new Vector(horizontalOffset, scrollable.Offset.Y);
         }
         finally
         {
@@ -509,7 +547,9 @@ public partial class TextEditorBase : UserControl
 
     private void OnEditorKeyDown(object? sender, KeyEventArgs e)
     {
-        if (_editor is null || ShortcutManager is null) return;
+        if (_editor is null) return;
+
+        if (ShortcutManager is null) return;
 
         if (ShortcutManager.ProcessKeyDown(e.Key, e.KeyModifiers, ShortcutContext.Editor))
         {

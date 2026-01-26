@@ -19,23 +19,23 @@ public sealed class DotPilotUri
     public string Path { get; }
     public int CaretLine { get; }
     public int CaretColumn { get; }
-    public double ScrollVerticalOffset { get; }
-    public double ScrollHorizontalOffset { get; }
+    public int ScrollLine { get; }
+    public int ScrollColumn { get; }
 
     private DotPilotUri(
         DotPilotUriKind kind,
         string path,
         int caretLine = 0,
         int caretColumn = 0,
-        double scrollVerticalOffset = 0,
-        double scrollHorizontalOffset = 0)
+        int scrollLine = 0,
+        int scrollColumn = 0)
     {
         Kind = kind;
         Path = path;
         CaretLine = caretLine;
         CaretColumn = caretColumn;
-        ScrollVerticalOffset = scrollVerticalOffset;
-        ScrollHorizontalOffset = scrollHorizontalOffset;
+        ScrollLine = scrollLine;
+        ScrollColumn = scrollColumn;
     }
 
     public static DotPilotUri Window(string name)
@@ -48,8 +48,8 @@ public sealed class DotPilotUri
         string path,
         int caretLine = 0,
         int caretColumn = 0,
-        double scrollVerticalOffset = 0,
-        double scrollHorizontalOffset = 0)
+        int scrollLine = 0,
+        int scrollColumn = 0)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         // Normalize path separators to forward slashes
@@ -59,8 +59,8 @@ public sealed class DotPilotUri
             normalizedPath,
             caretLine,
             caretColumn,
-            scrollVerticalOffset,
-            scrollHorizontalOffset);
+            scrollLine,
+            scrollColumn);
     }
 
     public static DotPilotUri Parse(string uriString)
@@ -101,16 +101,16 @@ public sealed class DotPilotUri
 
             var caretLine = GetIntParam(queryParams, "caret-line");
             var caretColumn = GetIntParam(queryParams, "caret-column");
-            var scrollVertical = GetDoubleParam(queryParams, "scroll-vertical-offset");
-            var scrollHorizontal = GetDoubleParam(queryParams, "scroll-horizontal-offset");
+            var scrollLine = GetIntParam(queryParams, "scroll-line");
+            var scrollColumn = GetIntParam(queryParams, "scroll-column");
 
             result = new DotPilotUri(
                 DotPilotUriKind.SolutionFile,
                 path,
                 caretLine,
                 caretColumn,
-                scrollVertical,
-                scrollHorizontal);
+                scrollLine,
+                scrollColumn);
             return true;
         }
 
@@ -143,11 +143,11 @@ public sealed class DotPilotUri
             if (CaretColumn != 0)
                 queryParams.Add($"caret-column={CaretColumn}");
 
-            if (ScrollVerticalOffset != 0)
-                queryParams.Add($"scroll-vertical-offset={ScrollVerticalOffset:G17}");
+            if (ScrollLine != 0)
+                queryParams.Add($"scroll-line={ScrollLine}");
 
-            if (ScrollHorizontalOffset != 0)
-                queryParams.Add($"scroll-horizontal-offset={ScrollHorizontalOffset:G17}");
+            if (ScrollColumn != 0)
+                queryParams.Add($"scroll-column={ScrollColumn}");
 
             if (queryParams.Count > 0)
             {
@@ -186,13 +186,6 @@ public sealed class DotPilotUri
     private static int GetIntParam(Dictionary<string, string> queryParams, string key)
     {
         if (queryParams.TryGetValue(key, out var value) && int.TryParse(value, out var result))
-            return result;
-        return 0;
-    }
-
-    private static double GetDoubleParam(Dictionary<string, string> queryParams, string key)
-    {
-        if (queryParams.TryGetValue(key, out var value) && double.TryParse(value, out var result))
             return result;
         return 0;
     }

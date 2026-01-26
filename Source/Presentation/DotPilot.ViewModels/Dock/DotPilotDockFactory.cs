@@ -3,6 +3,7 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using Dock.Model.Mvvm;
 using Dock.Model.Mvvm.Controls;
+using DotPilot.Core.Abstractions;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.ViewModels.Tools;
 using Microsoft.Extensions.DependencyInjection;
@@ -295,6 +296,36 @@ public class DotPilotDockFactory : Factory
             var toClose = _documentDock?.VisibleDockables?.OfType<WelcomeDocumentViewModel>().FirstOrDefault();
             if (toClose is not null)
                 CloseDockable(toClose);
+        }
+    }
+
+    public (string? FilePath, string? WindowName) GetActiveItem()
+    {
+        var active = _documentDock?.ActiveDockable;
+        return active switch
+        {
+            CodeEditorDocumentViewModel doc => (doc.FilePath, null),
+            WelcomeDocumentViewModel => (null, "welcome"),
+            _ => (null, null)
+        };
+    }
+
+    public void SetActiveItem(string uri, string solutionDirectory)
+    {
+        if (!DotPilotUri.TryParse(uri, out var parsed)) return;
+
+        if (parsed.Kind == DotPilotUriKind.SolutionFile)
+        {
+            var absolutePath = Path.GetFullPath(Path.Combine(solutionDirectory, parsed.Path));
+            var doc = GetDocumentViewModel(absolutePath);
+            if (doc is not null)
+                _documentDock!.ActiveDockable = doc;
+        }
+        else if (parsed.Kind == DotPilotUriKind.Window && parsed.Path == "welcome")
+        {
+            var welcome = _documentDock?.VisibleDockables?.OfType<WelcomeDocumentViewModel>().FirstOrDefault();
+            if (welcome is not null)
+                _documentDock!.ActiveDockable = welcome;
         }
     }
 }

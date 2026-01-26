@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 namespace DotPilot.Core.Abstractions;
@@ -69,7 +70,7 @@ public sealed class DotPilotUri
         return result!;
     }
 
-    public static bool TryParse(string? uriString, out DotPilotUri? result)
+    public static bool TryParse(string? uriString, [NotNullWhen(true)] out DotPilotUri? result)
     {
         result = null;
 

@@ -7,12 +7,14 @@ public interface IWorkspaceStateService
     void StartTracking(
         string solutionPath,
         Func<IEnumerable<DocumentState>> getDocumentStates,
-        Func<IEnumerable<string>> getOpenWindows);
+        Func<IEnumerable<string>> getOpenWindows,
+        Func<ActiveItemState> getActiveItem);
     Task StopTrackingAsync();
     Task SaveImmediateAsync(
         string solutionPath,
         IEnumerable<DocumentState> documentStates,
         IEnumerable<string> openWindows,
+        ActiveItemState activeItem,
         CancellationToken cancellationToken = default);
 }
 
@@ -25,4 +27,10 @@ public sealed record DocumentState(
 
 public sealed record WorkspaceState(
     IReadOnlyList<DocumentState> OpenDocuments,
-    IReadOnlyList<string> OpenWindows);
+    IReadOnlyList<string> OpenWindows,
+    string? ActiveItem);
+
+public sealed record ActiveItemState(string? FilePath, string? WindowName)
+{
+    public static ActiveItemState None => new(null, null);
+}

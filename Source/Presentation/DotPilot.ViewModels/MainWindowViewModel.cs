@@ -174,6 +174,12 @@ public partial class MainWindowViewModel : ViewModelBase
     private IEnumerable<string> GetOpenWindows()
         => _dockFactory.GetOpenWindowNames();
 
+    private ActiveItemState GetActiveItem()
+    {
+        var (filePath, windowName) = _dockFactory.GetActiveItem();
+        return new ActiveItemState(filePath, windowName);
+    }
+
     private void OnToolDownloadProgress(object? sender, ToolDownloadProgressEventArgs e)
     {
         if (e.Message is not null)
@@ -419,7 +425,12 @@ public partial class MainWindowViewModel : ViewModelBase
         foreach (var windowName in state.OpenWindows)
             _dockFactory.OpenWindow(windowName);
 
-        _workspaceStateService.StartTracking(filePath, GetDocumentStates, GetOpenWindows);
+        // Restore active item
+        var solutionDir = Path.GetDirectoryName(Path.GetFullPath(filePath))!;
+        if (state.ActiveItem is not null)
+            _dockFactory.SetActiveItem(state.ActiveItem, solutionDir);
+
+        _workspaceStateService.StartTracking(filePath, GetDocumentStates, GetOpenWindows, GetActiveItem);
     }
 
     [RelayCommand]

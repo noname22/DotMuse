@@ -15,6 +15,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
     private string? _currentSolutionPath;
     private Func<IEnumerable<DocumentState>>? _getDocumentStates;
     private Func<IEnumerable<string>>? _getOpenWindows;
+    private Func<ActiveItemState>? _getActiveItem;
     private CancellationTokenSource? _timerCts;
 
     public string GetWorkspaceDirectory(string solutionPath)
@@ -31,16 +32,17 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         var filePath = Path.Combine(workspaceDir, OpenDocumentsFileName);
 
         if (!File.Exists(filePath))
-            return new WorkspaceState([], []);
+            return new WorkspaceState([], [], null);
 
         try
         {
             await using var stream = File.OpenRead(filePath);
-            var urls = await JsonSerializer.DeserializeAsync<List<string>>(stream, cancellationToken: cancellationToken);
+            var dto = await JsonSerializer.DeserializeAsync<WorkspaceStateDto>(stream, cancellationToken: cancellationToken);
 
-            if (urls is null)
-                return new WorkspaceState([], []);
+            if (dto is null)
+                return new WorkspaceState([], [], null);
 
+            var urls = dto.OpenItems;
             var solutionDir = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
             var documentStates = urls
                 .Select(url => DotPilotUri.TryParse(url, out var uri) ? uri : null)
@@ -60,24 +62,26 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
                 .Select(uri => uri!.Path)
                 .ToList();
 
-            return new WorkspaceState(documentStates, openWindows);
+            return new WorkspaceState(documentStates, openWindows, dto.ActiveItem);
         }
         catch (JsonException)
         {
-            return new WorkspaceState([], []);
+            return new WorkspaceState([], [], null);
         }
     }
 
     public void StartTracking(
         string solutionPath,
         Func<IEnumerable<DocumentState>> getDocumentStates,
-        Func<IEnumerable<string>> getOpenWindows)
+        Func<IEnumerable<string>> getOpenWindows,
+        Func<ActiveItemState> getActiveItem)
     {
         _ = StopTrackingAsync();
 
         _currentSolutionPath = solutionPath;
         _getDocumentStates = getDocumentStates;
         _getOpenWindows = getOpenWindows;
+        _getActiveItem = getActiveItem;
         _timerCts = new CancellationTokenSource();
 
         _ = RunPeriodicSaveAsync(_timerCts.Token);
@@ -92,19 +96,22 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
 
         var states = _getDocumentStates?.Invoke() ?? [];
         var windows = _getOpenWindows?.Invoke() ?? [];
-        await SaveImmediateAsync(_currentSolutionPath, states, windows);
+        var activeItem = _getActiveItem?.Invoke() ?? ActiveItemState.None;
+        await SaveImmediateAsync(_currentSolutionPath, states, windows, activeItem);
 
         _timerCts?.Dispose();
         _timerCts = null;
         _currentSolutionPath = null;
         _getDocumentStates = null;
         _getOpenWindows = null;
+        _getActiveItem = null;
     }
 
     public async Task SaveImmediateAsync(
         string solutionPath,
         IEnumerable<DocumentState> documentStates,
         IEnumerable<string> openWindows,
+        ActiveItemState activeItem,
         CancellationToken cancellationToken = default)
     {
         var workspaceDir = GetWorkspaceDirectory(solutionPath);
@@ -120,11 +127,16 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
                 ds.ScrollHorizontalOffset).ToString());
         var windowUrls = openWindows
             .Select(name => DotPilotUri.Window(name).ToString());
-        var urls = fileUrls.Concat(windowUrls).ToList();
+
+        var dto = new WorkspaceStateDto
+        {
+            OpenItems = fileUrls.Concat(windowUrls).ToList(),
+            ActiveItem = ToActiveItemUri(activeItem, solutionDir)
+        };
 
         var filePath = Path.Combine(workspaceDir, OpenDocumentsFileName);
         await using var stream = File.Create(filePath);
-        await JsonSerializer.SerializeAsync(stream, urls, JsonOptions, cancellationToken);
+        await JsonSerializer.SerializeAsync(stream, dto, JsonOptions, cancellationToken);
     }
 
     public void Dispose()
@@ -141,7 +153,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
             {
                 if (_currentSolutionPath is not null && _getDocumentStates is not null && _getOpenWindows is not null)
                 {
-                    await SaveImmediateAsync(_currentSolutionPath, _getDocumentStates(), _getOpenWindows());
+                    await SaveImmediateAsync(_currentSolutionPath, _getDocumentStates(), _getOpenWindows(), _getActiveItem?.Invoke() ?? ActiveItemState.None);
                 }
             }
         }
@@ -169,8 +181,25 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
     private static string ToAbsolutePath(string relativePath, string solutionDir)
         => Path.GetFullPath(Path.Combine(solutionDir, relativePath));
 
+    private static string? ToActiveItemUri(ActiveItemState activeItem, string solutionDir)
+    {
+        if (activeItem.FilePath is not null)
+            return DotPilotUri.SolutionFile(ToRelativePath(activeItem.FilePath, solutionDir)).ToString();
+
+        if (activeItem.WindowName is not null)
+            return DotPilotUri.Window(activeItem.WindowName).ToString();
+
+        return null;
+    }
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true
     };
+
+    private sealed class WorkspaceStateDto
+    {
+        public List<string> OpenItems { get; set; } = [];
+        public string? ActiveItem { get; set; }
+    }
 }

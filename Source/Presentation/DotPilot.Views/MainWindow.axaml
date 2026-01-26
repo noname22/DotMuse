@@ -277,6 +277,19 @@
             </Menu>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="4,0,0,0" VerticalAlignment="Center">
+                <!-- Navigation group -->
+                <Button ToolTip.Tip="Navigate Back (Ctrl+-)"
+                        Command="{Binding NavigateBackCommand}"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="ArrowLeft" Width="12" Height="12" />
+                </Button>
+                <Button ToolTip.Tip="Navigate Forward (Ctrl+Shift+-)"
+                        Command="{Binding NavigateForwardCommand}"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="ArrowRight" Width="12" Height="12" />
+                </Button>
+                <Separator Width="1" Height="18" Background="#555555" Margin="4,0" />
+                <!-- Debug group -->
                 <Button x:Name="StartDebuggingButton"
                         Command="{Binding StartDebuggingCommand}"
                         Width="24" Height="24">

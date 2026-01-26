@@ -32,9 +32,13 @@ public sealed class KeyboardShortcutsPreferences
     public string StepInto { get; set; } = "F11";
     public string StepOut { get; set; } = "Shift+F11";
 
-    // Zoom
-    public string ZoomIn { get; set; } = "Ctrl+OemPlus";
-    public string ZoomOut { get; set; } = "Ctrl+OemMinus";
+    // Zoom (changed from Ctrl+Plus/Minus to avoid conflict with navigation)
+    public string ZoomIn { get; set; } = "Ctrl+Shift+OemPeriod";
+    public string ZoomOut { get; set; } = "Ctrl+Shift+OemComma";
+
+    // Navigation History
+    public string NavigateBack { get; set; } = "Ctrl+OemMinus";
+    public string NavigateForward { get; set; } = "Ctrl+Shift+OemMinus";
 
     // File
     public string Save { get; set; } = "Ctrl+S";

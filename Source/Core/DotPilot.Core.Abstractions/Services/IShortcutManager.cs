@@ -22,6 +22,8 @@ public interface IShortcutManager
     event EventHandler? ShowErrorListRequested;
     event EventHandler? ShowBuildOutputRequested;
     event EventHandler<ZoomEventArgs>? ZoomRequested;
+    event EventHandler? NavigateBackRequested;
+    event EventHandler? NavigateForwardRequested;
 
     // Editor shortcuts
     event EventHandler? GoToDefinitionRequested;

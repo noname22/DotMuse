@@ -25,6 +25,8 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IFileDialogService _fileDialogService;
     private readonly IRecentSolutionsService _recentSolutionsService;
     private readonly IWorkspaceStateService _workspaceStateService;
+    private readonly INavigationHistoryService _navigationHistoryService;
+    private readonly IShortcutManager _shortcutManager;
     private readonly IMessenger _messenger;
     private readonly DotPilotDockFactory _dockFactory;
 
@@ -72,6 +74,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private bool _canBuildProject;
 
     private CodeEditorDocumentViewModel? _trackedDocument;
+    private bool _isNavigating;
 
     [ObservableProperty]
     private int _cursorLine = 1;
@@ -110,6 +113,8 @@ public partial class MainWindowViewModel : ViewModelBase
         IFileDialogService fileDialogService,
         IRecentSolutionsService recentSolutionsService,
         IWorkspaceStateService workspaceStateService,
+        INavigationHistoryService navigationHistoryService,
+        IShortcutManager shortcutManager,
         IMessenger messenger,
         DotPilotDockFactory dockFactory)
     {
@@ -122,6 +127,8 @@ public partial class MainWindowViewModel : ViewModelBase
         _fileDialogService = fileDialogService;
         _recentSolutionsService = recentSolutionsService;
         _workspaceStateService = workspaceStateService;
+        _navigationHistoryService = navigationHistoryService;
+        _shortcutManager = shortcutManager;
         _messenger = messenger;
         _dockFactory = dockFactory;
 
@@ -162,6 +169,8 @@ public partial class MainWindowViewModel : ViewModelBase
         _debugService.StateChanged += OnDebugStateChanged;
         _toolDownloadService.DownloadProgress += OnToolDownloadProgress;
         ((INotifyPropertyChanged)_dockFactory.DocumentDock!).PropertyChanged += OnDocumentDockPropertyChanged;
+        _shortcutManager.NavigateBackRequested += OnNavigateBackRequested;
+        _shortcutManager.NavigateForwardRequested += OnNavigateForwardRequested;
     }
 
     private IEnumerable<DocumentState> GetDocumentStates()
@@ -283,6 +292,14 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void UpdateTrackedDocument()
     {
+        // Record navigation history before switching documents (but not if we're already navigating from another entry point)
+        if (!_isNavigating && _trackedDocument?.FilePath is not null)
+        {
+            var entry = new NavigationHistoryEntry(_trackedDocument.FilePath, _trackedDocument.CaretLine, _trackedDocument.CaretColumn);
+            _navigationHistoryService.RecordNavigation(entry);
+            RefreshNavigationCommands();
+        }
+
         if (_trackedDocument is not null)
         {
             _trackedDocument.PropertyChanged -= OnTrackedDocumentPropertyChanged;
@@ -319,12 +336,59 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private async void OnDocumentOpenRequested(DocumentOpenedMessage message)
     {
-        await OpenDocumentAsync(message.FilePath);
+        var current = GetCurrentNavigationEntry();
+        if (current is not null)
+        {
+            _navigationHistoryService.RecordNavigation(current);
+            RefreshNavigationCommands();
+        }
+        _isNavigating = true;
+        try
+        {
+            await OpenDocumentAsync(message.FilePath);
+        }
+        finally
+        {
+            _isNavigating = false;
+        }
     }
 
-    private void OnNavigateToLocation(NavigateToLocationMessage message)
+    private async void OnNavigateToLocation(NavigateToLocationMessage message)
     {
-        _ = NavigateToLocationAsync(message.Location);
+        var current = GetCurrentNavigationEntry();
+        if (current is not null)
+        {
+            _navigationHistoryService.RecordNavigation(current);
+            RefreshNavigationCommands();
+        }
+        _isNavigating = true;
+        try
+        {
+            await NavigateToLocationAsync(message.Location);
+        }
+        finally
+        {
+            _isNavigating = false;
+        }
+    }
+
+    private NavigationHistoryEntry? GetCurrentNavigationEntry()
+    {
+        var activeDoc = _dockFactory.GetActiveDocumentViewModel();
+        if (activeDoc?.FilePath is null) return null;
+        return new NavigationHistoryEntry(activeDoc.FilePath, activeDoc.CaretLine, activeDoc.CaretColumn);
+    }
+
+    private void OnNavigateBackRequested(object? sender, EventArgs e)
+    {
+        if (NavigateBackCommand.CanExecute(null))
+            NavigateBackCommand.Execute(null);
+    }
+
+    private void OnNavigateForwardRequested(object? sender, EventArgs e)
+    {
+        if (NavigateForwardCommand.CanExecute(null))
+            NavigateForwardCommand.Execute(null);
     }
 
     private async void OnOpenSolutionRequested(OpenSolutionRequestedMessage message)
@@ -752,5 +816,65 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             ZoomLevel = zoomLevel;
         }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanNavigateBack))]
+    private async Task NavigateBackAsync()
+    {
+        var current = GetCurrentNavigationEntry();
+        if (current is null) return;
+
+        var target = _navigationHistoryService.GoBack(current);
+        if (target is not null)
+        {
+            _isNavigating = true;
+            try
+            {
+                await NavigateToEntryAsync(target);
+            }
+            finally
+            {
+                _isNavigating = false;
+            }
+        }
+        RefreshNavigationCommands();
+    }
+
+    private bool CanNavigateBack() => _navigationHistoryService.CanGoBack;
+
+    [RelayCommand(CanExecute = nameof(CanNavigateForward))]
+    private async Task NavigateForwardAsync()
+    {
+        var current = GetCurrentNavigationEntry();
+        if (current is null) return;
+
+        var target = _navigationHistoryService.GoForward(current);
+        if (target is not null)
+        {
+            _isNavigating = true;
+            try
+            {
+                await NavigateToEntryAsync(target);
+            }
+            finally
+            {
+                _isNavigating = false;
+            }
+        }
+        RefreshNavigationCommands();
+    }
+
+    private bool CanNavigateForward() => _navigationHistoryService.CanGoForward;
+
+    private async Task NavigateToEntryAsync(NavigationHistoryEntry entry)
+    {
+        var location = new Location(entry.FilePath, entry.Line, entry.Column, entry.Line, entry.Column);
+        await NavigateToLocationAsync(location);
+    }
+
+    private void RefreshNavigationCommands()
+    {
+        NavigateBackCommand.NotifyCanExecuteChanged();
+        NavigateForwardCommand.NotifyCanExecuteChanged();
     }
 }

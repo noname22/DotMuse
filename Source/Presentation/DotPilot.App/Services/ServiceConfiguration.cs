@@ -41,6 +41,7 @@ public static class ServiceConfiguration
         services.AddSingleton<IRecentSolutionsService, RecentSolutionsService>();
         services.AddSingleton<IWorkspaceStateService, WorkspaceStateService>();
         services.AddSingleton<IShortcutManager, ShortcutManager>();
+        services.AddSingleton<INavigationHistoryService, NavigationHistoryService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
         services.AddSingleton<IFileSystemService, FileSystemService>();
     }

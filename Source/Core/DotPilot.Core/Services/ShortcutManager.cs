@@ -32,6 +32,8 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
     public event EventHandler? ShowErrorListRequested;
     public event EventHandler? ShowBuildOutputRequested;
     public event EventHandler<ZoomEventArgs>? ZoomRequested;
+    public event EventHandler? NavigateBackRequested;
+    public event EventHandler? NavigateForwardRequested;
 
     // Editor shortcuts
     public event EventHandler? GoToDefinitionRequested;
@@ -70,6 +72,8 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
         RegisterShortcut(shortcuts.ShowBuildOutput, ShortcutContext.Global, ShortcutAction.ShowBuildOutput);
         RegisterShortcut(shortcuts.ZoomIn, ShortcutContext.Global, ShortcutAction.ZoomIn);
         RegisterShortcut(shortcuts.ZoomOut, ShortcutContext.Global, ShortcutAction.ZoomOut);
+        RegisterShortcut(shortcuts.NavigateBack, ShortcutContext.Global, ShortcutAction.NavigateBack);
+        RegisterShortcut(shortcuts.NavigateForward, ShortcutContext.Global, ShortcutAction.NavigateForward);
 
         // Editor shortcuts (can also be triggered from global context)
         RegisterShortcut(shortcuts.GoToDefinition, ShortcutContext.Editor, ShortcutAction.GoToDefinition);
@@ -254,6 +258,12 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
                 case ShortcutAction.ZoomOut:
                     ZoomRequested?.Invoke(this, new ZoomEventArgs(-5));
                     break;
+                case ShortcutAction.NavigateBack:
+                    NavigateBackRequested?.Invoke(this, EventArgs.Empty);
+                    break;
+                case ShortcutAction.NavigateForward:
+                    NavigateForwardRequested?.Invoke(this, EventArgs.Empty);
+                    break;
                 case ShortcutAction.GoToDefinition:
                     GoToDefinitionRequested?.Invoke(this, EventArgs.Empty);
                     break;
@@ -301,6 +311,8 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
         ShowBuildOutput,
         ZoomIn,
         ZoomOut,
+        NavigateBack,
+        NavigateForward,
         GoToDefinition,
         GoToImplementation,
         FindReferences,

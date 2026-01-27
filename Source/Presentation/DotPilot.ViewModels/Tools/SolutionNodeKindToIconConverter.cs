@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
+using DotPilot.Core.Abstractions.Mvp.Models;
 using Material.Icons;
 
 namespace DotPilot.ViewModels.Tools;
@@ -10,7 +11,15 @@ public class SolutionNodeKindToIconConverter : IValueConverter
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is not SolutionNodeKind kind)
+        // Support both MVVM (SolutionNodeKind from VM) and MVP (SolutionNodeKind from Model)
+        var kind = value switch
+        {
+            SolutionNodeKind mvpKind => mvpKind,
+            _ when value?.GetType().Name == "SolutionNodeKind" => MapLegacyKind(value),
+            _ => (SolutionNodeKind?)null
+        };
+
+        if (kind is null)
             return MaterialIconKind.File;
 
         return kind switch
@@ -25,6 +34,23 @@ public class SolutionNodeKindToIconConverter : IValueConverter
             SolutionNodeKind.XmlFile => MaterialIconKind.FileXmlBox,
             SolutionNodeKind.File => MaterialIconKind.File,
             _ => MaterialIconKind.File
+        };
+    }
+
+    private static SolutionNodeKind MapLegacyKind(object value)
+    {
+        var name = value.ToString();
+        return name switch
+        {
+            "Solution" => SolutionNodeKind.Solution,
+            "Folder" => SolutionNodeKind.Folder,
+            "Project" => SolutionNodeKind.Project,
+            "CSharpFile" => SolutionNodeKind.CSharpFile,
+            "RazorFile" => SolutionNodeKind.RazorFile,
+            "XamlFile" => SolutionNodeKind.XamlFile,
+            "JsonFile" => SolutionNodeKind.JsonFile,
+            "XmlFile" => SolutionNodeKind.XmlFile,
+            _ => SolutionNodeKind.File
         };
     }
 

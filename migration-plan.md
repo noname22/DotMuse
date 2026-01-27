@@ -749,12 +749,12 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 - [x] No UI freezes
 
 ### Phase 6: Solution Explorer
-- [ ] Create ISolutionExplorerView
-- [ ] Create SolutionExplorerPresenter
-- [ ] Tree operations work
-- [ ] Inline editing works
-- [ ] Context menus work
-- [ ] File operations work
+- [x] Create ISolutionExplorerView
+- [x] Create SolutionExplorerPresenter
+- [x] Tree operations work
+- [x] Inline editing works
+- [x] Context menus work
+- [x] File operations work
 
 ### Phase 7: Main Window
 - [ ] Create IMainView

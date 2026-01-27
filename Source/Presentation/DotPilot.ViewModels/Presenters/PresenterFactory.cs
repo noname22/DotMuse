@@ -16,4 +16,9 @@ public class PresenterFactory : IPresenterFactory
     {
         return _services.GetRequiredService<TPresenter>();
     }
+
+    public TPresenter Create<TPresenter>(params object[] parameters) where TPresenter : class, IPresenter
+    {
+        return ActivatorUtilities.CreateInstance<TPresenter>(_services, parameters);
+    }
 }

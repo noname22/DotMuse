@@ -741,12 +741,12 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 - [x] Shared state works correctly
 
 ### Phase 5: Code Editor
-- [ ] Create IEditorView interface
-- [ ] Create EditorPresenter
-- [ ] Completions work
-- [ ] Diagnostics work
-- [ ] Navigation works
-- [ ] No UI freezes
+- [x] Create IEditorView interface
+- [x] Create EditorPresenter
+- [x] Completions work
+- [x] Diagnostics work
+- [x] Navigation works
+- [x] No UI freezes
 
 ### Phase 6: Solution Explorer
 - [ ] Create ISolutionExplorerView

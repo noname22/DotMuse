@@ -13,6 +13,7 @@ using DotPilot.ViewModels;
 using DotPilot.ViewModels.Dock;
 using DotPilot.ViewModels.Presenters;
 using DotPilot.ViewModels.Tools;
+using DotPilot.Views.Documents;
 using DotPilot.Views.Mvp;
 using DotPilot.Views.Tools;
 using DotPilot.Workspace;
@@ -102,6 +103,7 @@ public static class ServiceConfiguration
     private static void ConfigureMvpViews(IServiceCollection services)
     {
         services.AddTransient<ICallStackView, CallStackView>();
+        services.AddTransient<IEditorView, EditorView>();
         services.AddTransient<IErrorListView, ErrorListView>();
         services.AddTransient<ILocalsView, LocalsView>();
         services.AddTransient<IOutputView, OutputView>();

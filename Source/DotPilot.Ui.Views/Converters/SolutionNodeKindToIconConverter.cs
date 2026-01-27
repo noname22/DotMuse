@@ -3,7 +3,7 @@ using Avalonia.Data.Converters;
 using DotPilot.Abstractions.Models;
 using Material.Icons;
 
-namespace DotPilot.Ui.Presenters.Tools;
+namespace DotPilot.Ui.Views.Converters;
 
 public class SolutionNodeKindToIconConverter : IValueConverter
 {

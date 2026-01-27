@@ -6,7 +6,6 @@ using DotPilot.App.Services;
 using DotPilot.Core;
 using DotPilot.Abstractions.Services;
 using DotPilot.Ui.Views.Editor;
-using DotPilot.Ui.Presenters;
 using DotPilot.Ui.Presenters.Presenters;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,7 +27,6 @@ public partial class App : Application
         var services = new ServiceCollection();
         ServiceConfiguration.ConfigureServices(services);
         Services = services.BuildServiceProvider();
-        ServiceLocator.Services = Services;
 
         var preferencesService = Services.GetRequiredService<IPreferencesService>();
         preferencesService.Load();

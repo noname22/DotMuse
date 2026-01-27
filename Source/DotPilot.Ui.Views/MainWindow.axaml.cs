@@ -10,15 +10,15 @@ using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
-using DotPilot.Ui.Presenters;
 using DotPilot.Ui.Views.Dialogs;
 using DotPilot.Ui.Views.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Ui.Views;
 
-public partial class MainWindow : Window, IMainView
+public partial class MainWindow : Window, IMainView, IServiceConsumer
 {
+    private IServiceProvider? _services;
     private IShortcutManager? _shortcutManager;
     private IWorkspaceStateService? _workspaceStateService;
     private IMessenger? _messenger;
@@ -70,6 +70,11 @@ public partial class MainWindow : Window, IMainView
         RecentSolutionsMenu.SubmenuOpened += OnRecentSolutionsSubmenuOpened;
     }
 
+    public void InjectServices(IServiceProvider services)
+    {
+        _services = services;
+    }
+
     private void OnRecentSolutionsSubmenuOpened(object? sender, RoutedEventArgs e)
     {
         if (sender is not MenuItem parent) return;
@@ -93,7 +98,12 @@ public partial class MainWindow : Window, IMainView
     {
         base.OnOpened(e);
 
-        var preferencesService = ServiceLocator.Services!.GetRequiredService<IPreferencesService>();
+        if (_services is null)
+        {
+            throw new InvalidOperationException("Services not injected. View must be created via IViewFactory.");
+        }
+
+        var preferencesService = _services.GetRequiredService<IPreferencesService>();
         if (preferencesService.LastLoadError is { } error)
         {
             var dialog = new ErrorDialog(error);
@@ -101,9 +111,9 @@ public partial class MainWindow : Window, IMainView
             Environment.Exit(1);
         }
 
-        _shortcutManager = ServiceLocator.Services!.GetRequiredService<IShortcutManager>();
-        _workspaceStateService = ServiceLocator.Services!.GetRequiredService<IWorkspaceStateService>();
-        _messenger = ServiceLocator.Services!.GetRequiredService<IMessenger>();
+        _shortcutManager = _services.GetRequiredService<IShortcutManager>();
+        _workspaceStateService = _services.GetRequiredService<IWorkspaceStateService>();
+        _messenger = _services.GetRequiredService<IMessenger>();
         _messenger.Register<CloseWindowRequestedMessage>(this, _ => Close());
         SubscribeToShortcutEvents();
 

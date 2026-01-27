@@ -6,7 +6,6 @@ using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Ui.Views.Editor;
 using DotPilot.Infrastructure.LanguageServices.Queue;
-using DotPilot.Ui.Presenters;
 using Microsoft.Extensions.DependencyInjection;
 using Location = DotPilot.Abstractions.Models.Location;
 using ViewBreakpointToggledEventArgs = DotPilot.Abstractions.Views.BreakpointToggledEventArgs;
@@ -16,8 +15,9 @@ using ViewNavigationRequestedEventArgs = DotPilot.Abstractions.Views.NavigationR
 
 namespace DotPilot.Ui.Views.Documents;
 
-public partial class EditorView : UserControl, IEditorView
+public partial class EditorView : UserControl, IEditorView, IServiceConsumer
 {
+    private IServiceProvider? _services;
     private TextEditorBase? _editor;
     private string _title = "Document";
     private string _id = string.Empty;
@@ -58,13 +58,18 @@ public partial class EditorView : UserControl, IEditorView
         base.Unloaded += OnUnloaded;
     }
 
+    public void InjectServices(IServiceProvider services)
+    {
+        _services = services;
+    }
+
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not EditorModel model) return;
 
         _filePath = model.FilePath;
 
-        var factory = ServiceLocator.Services?.GetService<ICodeEditorFactory>()
+        var factory = _services?.GetService<ICodeEditorFactory>()
                       ?? new CodeEditorFactory();
         _editor = factory.Create(model.DocumentKind);
 
@@ -93,7 +98,7 @@ public partial class EditorView : UserControl, IEditorView
             csharpEditor.FindReferencesRequested += OnEditorFindReferencesRequested;
             csharpEditor.NavigationLocationSelected += OnEditorNavigationLocationSelected;
 
-            var roslynService = ServiceLocator.Services?.GetService<IRoslynBackgroundWorkService>();
+            var roslynService = _services?.GetService<IRoslynBackgroundWorkService>();
             if (roslynService is not null)
             {
                 csharpEditor.RoslynBackgroundWorkService = roslynService;

@@ -4,19 +4,24 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Abstractions.Views;
 using DotPilot.Core.Messaging;
 using DotPilot.Ui.Views.Editor;
 using DotPilot.Infrastructure.LanguageServices.Queue;
-using DotPilot.Ui.Presenters;
 using DotPilot.Ui.Presenters.Dock;
 using DotPilot.Infrastructure.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Location = DotPilot.Abstractions.Models.Location;
+using EditorBreakpointToggledEventArgs = DotPilot.Ui.Views.Editor.BreakpointToggledEventArgs;
+using EditorZoomRequestedEventArgs = DotPilot.Ui.Views.Editor.ZoomRequestedEventArgs;
+using EditorTextContentChangedEventArgs = DotPilot.Ui.Views.Editor.TextContentChangedEventArgs;
+using EditorNavigationRequestedEventArgs = DotPilot.Ui.Views.Editor.NavigationRequestedEventArgs;
 
 namespace DotPilot.Ui.Views.Documents;
 
-public partial class CodeEditorDocumentView : UserControl
+public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
 {
+    private IServiceProvider? _services;
     private IDebugService? _debugService;
     private IDiagnosticsService? _diagnosticsService;
     private IRoslynBackgroundWorkService? _roslynBackgroundWorkService;
@@ -36,11 +41,16 @@ public partial class CodeEditorDocumentView : UserControl
         Unloaded += OnUnloaded;
     }
 
+    public void InjectServices(IServiceProvider services)
+    {
+        _services = services;
+    }
+
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not CodeEditorDocumentViewModel vm) return;
 
-        var factory = ServiceLocator.Services?.GetService<ICodeEditorFactory>()
+        var factory = _services?.GetService<ICodeEditorFactory>()
                       ?? new CodeEditorFactory();
         _editor = factory.Create(vm.DocumentKind);
 
@@ -62,6 +72,15 @@ public partial class CodeEditorDocumentView : UserControl
         _editor.BreakpointToggled += OnBreakpointToggled;
         _editor.ZoomRequested += OnZoomRequested;
         _editor.TextContentChanged += OnTextContentChanged;
+
+        _workspaceManager = _services?.GetService<WorkspaceManager>();
+        _messenger = _services?.GetService<IMessenger>();
+
+        _breakpointService = _services?.GetService<IBreakpointService>();
+        if (_breakpointService is not null)
+        {
+            _breakpointService.BreakpointChanged += OnBreakpointChanged;
+        }
         SyncBreakpointsToMargin(_editor);
 
         if (_editor is CSharpCodeEditor csharpEditor)
@@ -71,7 +90,7 @@ public partial class CodeEditorDocumentView : UserControl
             csharpEditor.FindReferencesRequested += OnFindReferencesRequested;
             csharpEditor.NavigationLocationSelected += OnNavigationLocationSelected;
 
-            _roslynBackgroundWorkService = ServiceLocator.Services?.GetService<IRoslynBackgroundWorkService>();
+            _roslynBackgroundWorkService = _services?.GetService<IRoslynBackgroundWorkService>();
             if (_roslynBackgroundWorkService is not null)
             {
                 csharpEditor.RoslynBackgroundWorkService = _roslynBackgroundWorkService;
@@ -81,7 +100,7 @@ public partial class CodeEditorDocumentView : UserControl
             }
             else
             {
-                var completionService = ServiceLocator.Services?.GetService<ICompletionService>();
+                var completionService = _services?.GetService<ICompletionService>();
                 if (completionService is not null)
                 {
                     csharpEditor.SignatureHelpProvider = completionService.GetSignatureHelpAsync;
@@ -90,10 +109,7 @@ public partial class CodeEditorDocumentView : UserControl
             }
         }
 
-        _workspaceManager = ServiceLocator.Services?.GetService<WorkspaceManager>();
-        _messenger = ServiceLocator.Services?.GetService<IMessenger>();
-
-        _debugService = ServiceLocator.Services?.GetService<IDebugService>();
+        _debugService = _services?.GetService<IDebugService>();
         if (_debugService is not null)
         {
             _debugService.Stopped += OnDebugStopped;
@@ -105,7 +121,7 @@ public partial class CodeEditorDocumentView : UserControl
             }
         }
 
-        _diagnosticsService = ServiceLocator.Services?.GetService<IDiagnosticsService>();
+        _diagnosticsService = _services?.GetService<IDiagnosticsService>();
         if (_diagnosticsService is not null)
         {
             _diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
@@ -117,12 +133,6 @@ public partial class CodeEditorDocumentView : UserControl
             {
                 _diagnosticsService.InvalidateDocument(_editorFilePath);
             }
-        }
-
-        _breakpointService = ServiceLocator.Services?.GetService<IBreakpointService>();
-        if (_breakpointService is not null)
-        {
-            _breakpointService.BreakpointChanged += OnBreakpointChanged;
         }
     }
 
@@ -173,7 +183,7 @@ public partial class CodeEditorDocumentView : UserControl
         }
     }
 
-    private void OnBreakpointToggled(object? sender, BreakpointToggledEventArgs e)
+    private void OnBreakpointToggled(object? sender, EditorBreakpointToggledEventArgs e)
     {
         _breakpointService?.ToggleBreakpoint(e.FilePath, e.Line);
     }
@@ -191,18 +201,17 @@ public partial class CodeEditorDocumentView : UserControl
         });
     }
 
-    private void OnZoomRequested(object? sender, ZoomRequestedEventArgs e)
+    private void OnZoomRequested(object? sender, EditorZoomRequestedEventArgs e)
     {
-        var messenger = ServiceLocator.Services?.GetService<IMessenger>();
-        messenger?.Send(new ZoomRequestedMessage(e.Delta));
+        _messenger?.Send(new ZoomRequestedMessage(e.Delta));
     }
 
-    private void OnGoToDefinitionRequested(object? sender, NavigationRequestedEventArgs e)
+    private void OnGoToDefinitionRequested(object? sender, EditorNavigationRequestedEventArgs e)
     {
         _roslynBackgroundWorkService?.Request(new GoToDefinitionRequest(e.FilePath, e.Line, e.Column));
     }
 
-    private void OnGoToImplementationRequested(object? sender, NavigationRequestedEventArgs e)
+    private void OnGoToImplementationRequested(object? sender, EditorNavigationRequestedEventArgs e)
     {
         _roslynBackgroundWorkService?.Request(new FindImplementationsRequest(e.FilePath, e.Line, e.Column));
     }
@@ -223,7 +232,7 @@ public partial class CodeEditorDocumentView : UserControl
         }
     }
 
-    private void OnFindReferencesRequested(object? sender, NavigationRequestedEventArgs e)
+    private void OnFindReferencesRequested(object? sender, EditorNavigationRequestedEventArgs e)
     {
         _roslynBackgroundWorkService?.Request(new FindReferencesRequest(e.FilePath, e.Line, e.Column));
     }
@@ -253,7 +262,7 @@ public partial class CodeEditorDocumentView : UserControl
         _messenger?.Send(new NavigateToLocationMessage(location));
     }
 
-    private void OnTextContentChanged(object? sender, TextContentChangedEventArgs e)
+    private void OnTextContentChanged(object? sender, EditorTextContentChangedEventArgs e)
     {
         if (_workspaceManager is null || _editorFilePath is null) return;
 
@@ -286,10 +295,9 @@ public partial class CodeEditorDocumentView : UserControl
 
     private void SyncBreakpointsToMargin(TextEditorBase editor)
     {
-        var breakpointService = ServiceLocator.Services?.GetService<IBreakpointService>();
-        if (breakpointService is null) return;
+        if (_breakpointService is null) return;
 
-        var breakpoints = breakpointService.GetBreakpointsForFile(editor.FilePath);
+        var breakpoints = _breakpointService.GetBreakpointsForFile(editor.FilePath);
         foreach (var bp in breakpoints.Where(b => b.IsEnabled))
         {
             editor.SetBreakpoint(bp.Line, true);

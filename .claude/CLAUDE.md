@@ -9,10 +9,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 dotnet build Source/DotPilot.slnx
 
 # Build specific project
-dotnet build Source/Presentation/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj
+dotnet build Source/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj
 
 # Run the application
-dotnet run --project Source/Presentation/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj
+dotnet run --project Source/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj
 ```
 
 ## Code Quality
@@ -24,28 +24,43 @@ dotnet run --project Source/Presentation/DotPilot.App.Desktop/DotPilot.App.Deskt
 
 ## Architecture
 
-DotPilot is a .NET IDE built on Avalonia and Roslyn, using layered architecture with MVVM:
+DotPilot is a .NET IDE built on Avalonia and Roslyn, using MVP (Model-View-Presenter) architecture. See `ARCHITECTURE.md` for detailed patterns.
+
+### Project Structure
+
+Projects use namespace-based flat layout:
 
 ```
 Source/
-├── Core/                          # Domain logic
-│   ├── DotPilot.Core.Abstractions/  # Interfaces and models
-│   └── DotPilot.Core/               # Core implementations
-├── Infrastructure/                # Technical services
-│   ├── DotPilot.Workspace/          # Solution/project management via Roslyn
-│   ├── DotPilot.Build/              # MSBuild integration
-│   ├── DotPilot.LanguageServices/   # Code analysis, completions, diagnostics
-│   └── DotPilot.Debugger/           # Debugging capabilities
-├── Editor/
-│   └── DotPilot.Editor/             # AvaloniaEdit-based code editor
-├── Presentation/                  # UI layer (Avalonia MVVM)
-│   ├── DotPilot.App/                # App shell, DI configuration
-│   ├── DotPilot.App.Desktop/        # Desktop entry point
-│   ├── DotPilot.ViewModels/         # ViewModels
-│   └── DotPilot.Views/              # XAML views
-└── Resources/
-    └── DotPilot.Resources/          # Shared resources, fonts
+├── DotPilot.Abstractions/              # Interfaces and contracts
+├── DotPilot.Core/                      # Core implementations
+├── DotPilot.Infrastructure.Build/      # MSBuild integration
+├── DotPilot.Infrastructure.Debugger/   # Debugging capabilities
+├── DotPilot.Infrastructure.LanguageServices/  # Roslyn code analysis
+├── DotPilot.Infrastructure.Workspace/  # Solution/project management
+├── DotPilot.Ui.Models/                 # Observable models
+├── DotPilot.Ui.Presenters/             # UI business logic
+├── DotPilot.Ui.Views/                  # XAML views
+├── DotPilot.App/                       # App shell, DI configuration
+├── DotPilot.App.Desktop/               # Desktop entry point
+└── DotPilot.Resources/                 # Shared resources, fonts
 ```
+
+### MVP Pattern Summary
+
+- **Models**: Observable data containers inheriting from `ObservableModel`. Pure data with no logic.
+- **Views**: UI layer with interfaces (e.g., `IEditorView`) for testability. Bind to models, expose events.
+- **Presenters**: UI business logic. Create views via `IViewFactory`, orchestrate interactions.
+- **Services**: Business logic not tied to specific views.
+
+### Background Worker Pattern
+
+UI code avoids `async/await` to prevent blocking. Instead, use request/event pattern:
+
+1. Presenter calls `service.Request(...)` - returns immediately with `Guid`
+2. Service processes on background thread
+3. Service raises event (marshaled to UI thread)
+4. Presenter handles event, ignores stale results by checking request ID
 
 ## Key Technologies
 
@@ -57,7 +72,7 @@ Source/
 
 ## Entry Points
 
-- **Desktop:** `Source/Presentation/DotPilot.App.Desktop/Program.cs`
+- **Desktop:** `Source/DotPilot.App.Desktop/Program.cs`
 - **DI Setup:** `DotPilot.App.Services.ServiceConfiguration`
 
 ## Examples and Reference Code

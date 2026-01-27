@@ -728,11 +728,11 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 - [x] Migrate DebugOutputToolViewModel
 - [x] All debug tools work correctly
 
-### Phase 3: Error List
-- [ ] Create ErrorListModel
-- [ ] Create IErrorListView
-- [ ] Create ErrorListPresenter
-- [ ] Filtering and navigation work
+### Phase 3: Error List ✓
+- [x] Create ErrorListModel
+- [x] Create IErrorListView
+- [x] Create ErrorListPresenter
+- [x] Filtering and navigation work
 
 ### Phase 4: AppModel
 - [ ] Create AppModel and child models

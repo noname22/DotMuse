@@ -13,7 +13,7 @@
         <!-- Filter toolbar -->
         <Border DockPanel.Dock="Top" Background="#2D2D2D" Padding="8,4">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <ToggleButton IsChecked="{Binding ShowErrors}">
+                <ToggleButton x:Name="ErrorsToggle" IsChecked="{Binding ShowErrors}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <mi:MaterialIcon Kind="AlertCircle" Width="16" Height="16" Foreground="#F14C4C" />
                         <TextBlock Text="{Binding ErrorCount}" Foreground="#F14C4C" />
@@ -21,7 +21,7 @@
                     </StackPanel>
                 </ToggleButton>
 
-                <ToggleButton IsChecked="{Binding ShowWarnings}">
+                <ToggleButton x:Name="WarningsToggle" IsChecked="{Binding ShowWarnings}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <mi:MaterialIcon Kind="Alert" Width="16" Height="16" Foreground="#CCA700" />
                         <TextBlock Text="{Binding WarningCount}" Foreground="#CCA700" />
@@ -29,7 +29,7 @@
                     </StackPanel>
                 </ToggleButton>
 
-                <ToggleButton IsChecked="{Binding ShowMessages}">
+                <ToggleButton x:Name="MessagesToggle" IsChecked="{Binding ShowMessages}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <mi:MaterialIcon Kind="Information" Width="16" Height="16" Foreground="#3794FF" />
                         <TextBlock Text="{Binding MessageCount}" Foreground="#3794FF" />
@@ -75,7 +75,7 @@
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="" Width="32">
                     <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate x:DataType="vm:DiagnosticItemViewModel">
+                        <DataTemplate>
                             <mi:MaterialIcon Kind="{Binding SeverityIcon}" Width="16" Height="16" Foreground="{Binding SeverityColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>

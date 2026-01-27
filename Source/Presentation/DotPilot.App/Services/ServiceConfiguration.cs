@@ -100,6 +100,7 @@ public static class ServiceConfiguration
     private static void ConfigureMvpViews(IServiceCollection services)
     {
         services.AddTransient<ICallStackView, CallStackView>();
+        services.AddTransient<IErrorListView, ErrorListView>();
         services.AddTransient<ILocalsView, LocalsView>();
         services.AddTransient<IOutputView, OutputView>();
     }
@@ -107,6 +108,7 @@ public static class ServiceConfiguration
     private static void ConfigureMvpPresenters(IServiceCollection services)
     {
         services.AddTransient<CallStackPresenter>();
+        services.AddTransient<ErrorListPresenter>();
         services.AddTransient<LocalsPresenter>();
         services.AddTransient<BuildOutputPresenter>();
         services.AddTransient<DebugOutputPresenter>();

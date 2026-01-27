@@ -4,6 +4,8 @@ using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using DotPilot.Core.Abstractions.Models;
+using DotPilot.Core.Abstractions.Mvp;
+using DotPilot.Core.Abstractions.Mvp.Views;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.ViewModels;
@@ -13,11 +15,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Views;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IMainView
 {
     private IShortcutManager? _shortcutManager;
     private IWorkspaceStateService? _workspaceStateService;
     private IMessenger? _messenger;
+
+    public event EventHandler? WindowOpened;
+    public event EventHandler? WindowClosing;
 
     public MainWindow()
     {
@@ -44,11 +49,14 @@ public partial class MainWindow : Window
 
         UpdateMenuInputGestures(preferencesService.Current.KeyboardShortcuts);
         UpdateToolbarTooltips(preferencesService.Current.KeyboardShortcuts);
+
+        WindowOpened?.Invoke(this, EventArgs.Empty);
     }
 
     protected override async void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
+        WindowClosing?.Invoke(this, EventArgs.Empty);
 
         if (_workspaceStateService is not null)
         {
@@ -92,6 +100,21 @@ public partial class MainWindow : Window
             : null;
     }
 
+    public void SetTitle(string title)
+    {
+        Title = title;
+    }
+
+    public void UpdateMenuGestures(KeyboardShortcutsPreferences shortcuts)
+    {
+        UpdateMenuInputGestures(shortcuts);
+    }
+
+    public void UpdateToolbarTooltips(KeyboardShortcutsPreferences shortcuts)
+    {
+        UpdateToolbarTooltipsInternal(shortcuts);
+    }
+
     private void UpdateMenuInputGestures(KeyboardShortcutsPreferences shortcuts)
     {
         SaveMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.Save);
@@ -110,7 +133,7 @@ public partial class MainWindow : Window
         ToggleBreakpointMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.ToggleBreakpoint);
     }
 
-    private void UpdateToolbarTooltips(KeyboardShortcutsPreferences shortcuts)
+    private void UpdateToolbarTooltipsInternal(KeyboardShortcutsPreferences shortcuts)
     {
         var converter = new FuncValueConverter<DebugState, string>(state => state switch
         {

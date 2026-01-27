@@ -756,13 +756,13 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 - [x] Context menus work
 - [x] File operations work
 
-### Phase 7: Main Window
-- [ ] Create IMainView
-- [ ] Create MainPresenter
-- [ ] Application lifecycle works
-- [ ] All menus work
-- [ ] All shortcuts work
-- [ ] Document management works
+### Phase 7: Main Window ✓
+- [x] Create IMainView
+- [x] Create MainPresenter
+- [x] Application lifecycle works
+- [x] All menus work
+- [x] All shortcuts work
+- [x] Document management works
 
 ### Phase 8: Cleanup
 - [ ] Delete all old ViewModels

@@ -13,6 +13,7 @@ using DotPilot.ViewModels;
 using DotPilot.ViewModels.Dock;
 using DotPilot.ViewModels.Presenters;
 using DotPilot.ViewModels.Tools;
+using DotPilot.Views;
 using DotPilot.Views.Documents;
 using DotPilot.Views.Mvp;
 using DotPilot.Views.Tools;
@@ -106,6 +107,7 @@ public static class ServiceConfiguration
         services.AddTransient<IEditorView, EditorView>();
         services.AddTransient<IErrorListView, ErrorListView>();
         services.AddTransient<ILocalsView, LocalsView>();
+        services.AddTransient<IMainView, MainWindow>();
         services.AddTransient<IOutputView, OutputView>();
         services.AddTransient<ISolutionExplorerView, SolutionExplorerView>();
     }
@@ -117,6 +119,7 @@ public static class ServiceConfiguration
         services.AddTransient<LocalsPresenter>();
         services.AddTransient<BuildOutputPresenter>();
         services.AddTransient<DebugOutputPresenter>();
+        services.AddTransient<MainPresenter>();
         services.AddTransient<SolutionExplorerPresenter>();
     }
 }

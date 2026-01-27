@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using DotPilot.Core.Abstractions.Mvp.Models;
 using DotPilot.Core.Abstractions.Mvp.Views;
-using DotPilot.ViewModels.Tools;
 
 namespace DotPilot.Views.Tools;
 
@@ -43,16 +42,9 @@ public partial class LocalsView : UserControl, ILocalsView
         }
     }
 
-    private async void OnItemExpanded(object? sender, RoutedEventArgs e)
+    private void OnItemExpanded(object? sender, RoutedEventArgs e)
     {
-        // Support MVVM pattern (existing)
-        if (e.Source is TreeViewItem { DataContext: VariableViewModel variable } &&
-            DataContext is LocalsToolViewModel vm)
-        {
-            await vm.ExpandVariableAsync(variable);
-        }
-        // Support MVP pattern (new)
-        else if (e.Source is TreeViewItem { DataContext: VariableModel variableModel })
+        if (e.Source is TreeViewItem { DataContext: VariableModel variableModel })
         {
             VariableExpanding?.Invoke(this, variableModel);
         }

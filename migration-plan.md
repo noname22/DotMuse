@@ -651,31 +651,63 @@ public interface IMainView : IView
 
 **Goal:** Remove MVVM artifacts and rename projects.
 
-### Step 1: Delete Old ViewModels
+### Step 1: Replace Dock.Model.Mvvm with Dock.Model.Avalonia ✓
 
-Delete all `*ViewModel` classes that have been replaced by presenters:
-- `MainWindowViewModel.cs`
-- `SolutionExplorerToolViewModel.cs`
-- `ErrorListToolViewModel.cs`
-- `CallStackToolViewModel.cs`
-- `LocalsToolViewModel.cs`
-- `BuildOutputToolViewModel.cs`
-- `DebugOutputToolViewModel.cs`
-- `CodeEditorDocumentViewModel.cs`
-- `WelcomeDocumentViewModel.cs`
-- `DebugToolViewModel.cs`
+**Completed:**
+- Changed package reference from `Dock.Model.Mvvm` to `Dock.Model.Avalonia` (version 11.3.8)
+- Updated imports from `Dock.Model.Mvvm.Controls` to `Dock.Model.Avalonia.Controls`
+- Updated `ToolViewModelBase` and `DocumentViewModelBase` to use new base classes
+- Implemented manual `INotifyPropertyChanged` (Dock.Model.Avalonia uses Avalonia's property system, not INPC)
 
-### Step 2: Remove MVVM Dependencies
+**Key difference:** Dock.Model.Avalonia requires explicitly setting the `Content` property on dockables. Added `DocumentViewFactory` delegate to create views for documents.
 
+### Step 2: Delete Tool ViewModels ✓
+
+Deleted tool ViewModels replaced by MVP presenters (~1,445 lines removed):
+- [x] `SolutionExplorerToolViewModel.cs` (943 lines)
+- [x] `ErrorListToolViewModel.cs` (225 lines)
+- [x] `CallStackToolViewModel.cs` (110 lines)
+- [x] `LocalsToolViewModel.cs` (95 lines)
+- [x] `BuildOutputToolViewModel.cs` (28 lines)
+- [x] `DebugOutputToolViewModel.cs` (28 lines)
+- [x] `OutputToolViewModelBase.cs` (~50 lines)
+
+### Step 3: Update DotPilotDockFactory ✓
+
+- Factory now uses presenters for tools (gets presenter, sets `Content = presenterView as Control`)
+- Added `DocumentViewFactory` delegate for creating document views
+- Documents (Welcome, CodeEditor) get their Content set via the view factory
+
+### Step 4: Update ServiceConfiguration ✓
+
+- Removed tool ViewModel registrations
+- Made presenters singletons (dock needs same instance)
+- Added `DocumentViewFactory` delegate registration
+
+### Step 5: Update Views ✓
+
+- Updated XAML files to use `models:` namespace from `DotPilot.Core.Abstractions.Mvp.Models`
+- Removed MVVM code paths from view code-behind files
+- Views now bind directly to MVP models
+
+### Remaining Tasks
+
+#### Delete Remaining ViewModels
+- [ ] `MainWindowViewModel.cs` - Still in use, needs MainPresenter to fully replace
+- [ ] `CodeEditorDocumentViewModel.cs` - Still used as document wrapper
+- [ ] `WelcomeDocumentViewModel.cs` - Still used as document wrapper
+- [ ] `DebugToolViewModel.cs` - No presenter yet
+
+#### Remove MVVM Dependencies
 **DotPilot.ViewModels.csproj:**
 ```xml
-<!-- Remove -->
+<!-- Remove when no longer needed -->
 <PackageReference Include="CommunityToolkit.Mvvm" Version="..." />
 ```
 
-Note: Keep `CommunityToolkit.Mvvm` if using `ObservableCollection` from it, or switch to `System.Collections.ObjectModel.ObservableCollection`.
+Note: Currently still needed for `ObservableCollection` usage in some ViewModels.
 
-### Step 3: Rename Projects
+#### Rename Projects (Future)
 
 | Old Name | New Name |
 |----------|----------|
@@ -688,12 +720,7 @@ Update in:
 - Solution file references
 - `ServiceConfiguration.cs`
 
-### Step 4: Update ViewLocator
-
-Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
-
-### Step 5: Update Documentation
-
+#### Update Documentation
 - Update `ARCHITECTURE.md` if needed
 - Update `CLAUDE.md` project structure
 - Archive or delete this migration plan
@@ -707,6 +734,233 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
   - Debug (F5, breakpoints, step through)
   - All tool windows functional
   - All keyboard shortcuts work
+
+---
+
+## Phase 9: Final Migration
+
+**Goal:** Complete the MVP migration by switching to MainPresenter as the primary entry point, removing all remaining MVVM ViewModels, and renaming the project.
+
+### Current State Analysis
+
+**Remaining ViewModel Files:**
+| File | Lines | Status |
+|------|-------|--------|
+| `MainWindowViewModel.cs` | 880 | MainPresenter exists with identical functionality |
+| `DebugToolViewModel.cs` | 253 | Functionality duplicated in MainPresenter |
+| `CodeEditorDocumentViewModel.cs` | 123 | Thin dock wrapper, keep but simplify |
+| `WelcomeDocumentViewModel.cs` | 82 | Thin dock wrapper, keep but simplify |
+| `ViewModelBase.cs` | ~20 | Delete when MainWindowViewModel removed |
+| `ToolViewModelBase.cs` | ~10 | Keep for dock integration |
+| `DocumentViewModelBase.cs` | ~40 | Keep for dock integration |
+
+**Dependencies on CommunityToolkit.Mvvm:**
+- `MainWindowViewModel` - `[ObservableProperty]`, `[RelayCommand]`, `ObservableObject`
+- `ViewModelBase` - extends `ObservableObject`
+
+### Step 1: Switch MainWindow to use MainPresenter
+
+The `MainPresenter` already contains all functionality from `MainWindowViewModel`. The switch requires updating how the main window is initialized.
+
+**Files to modify:**
+
+1. **App.axaml.cs** - Change entry point:
+```csharp
+// Before:
+var mainWindow = new MainWindow
+{
+    DataContext = Services.GetRequiredService<MainWindowViewModel>()
+};
+
+// After:
+var presenter = Services.GetRequiredService<MainPresenter>();
+var mainWindow = presenter.View as MainWindow;
+```
+
+2. **MainWindow.axaml** - Change DataType:
+```xml
+<!-- Before -->
+x:DataType="vm:MainWindowViewModel"
+
+<!-- After -->
+xmlns:models="using:DotPilot.Core.Abstractions.Mvp.Models"
+x:DataType="models:MainModel"
+```
+
+3. **MainWindow.axaml.cs** - Update references:
+   - Remove `MainWindowViewModel` casts
+   - Use `MainModel` for data context
+   - Get presenter instance for method calls
+
+4. **ServiceConfiguration.cs**:
+   - Remove `MainWindowViewModel` registration
+   - Ensure `MainPresenter` is singleton
+
+### Step 2: Delete MainWindowViewModel
+
+After Step 1 is verified working:
+- Delete `Source/Presentation/DotPilot.ViewModels/MainWindowViewModel.cs` (880 lines)
+
+### Step 3: Delete DebugToolViewModel
+
+Analysis shows `DebugToolViewModel` provides:
+- Debug state tracking (already in `MainModel.DebugState`)
+- Debug commands (already in `MainPresenter`)
+- Button enable/disable states (already in `MainModel.CanStart/CanStop/CanStep`)
+
+The functionality is fully duplicated. Delete without replacement:
+- Delete `Source/Presentation/DotPilot.ViewModels/Tools/DebugToolViewModel.cs` (253 lines)
+- Remove registration from `ServiceConfiguration.cs`
+- Remove any view references
+
+### Step 4: Simplify Document ViewModels
+
+`CodeEditorDocumentViewModel` and `WelcomeDocumentViewModel` serve as dock wrappers (extend `Document` from Dock.Model.Avalonia). They should remain but be simplified:
+
+**CodeEditorDocumentViewModel:**
+- Keep: File path, caret position, scroll position, font size, document content
+- Keep: Extends `DocumentViewModelBase` which extends `Document`
+- No MVVM dependencies (already using manual `INotifyPropertyChanged`)
+
+**WelcomeDocumentViewModel:**
+- Keep: Recent solutions display, open solution commands
+- Keep: Extends `Document`
+- Has manual `ICommand` implementations (no MVVM dependency)
+
+Both are already compatible - no changes needed.
+
+### Step 5: Remove CommunityToolkit.Mvvm Dependency
+
+After deleting `MainWindowViewModel`, check remaining usages:
+
+```bash
+grep -r "CommunityToolkit.Mvvm" Source/
+```
+
+**Expected remaining usages:**
+- `ViewModelBase.cs` - Will be deleted
+- `DotPilot.ViewModels.csproj` - Package reference to remove
+
+**DotPilot.ViewModels.csproj:**
+```xml
+<!-- Remove -->
+<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+```
+
+### Step 6: Clean Up Base Classes
+
+After removing MVVM dependencies:
+
+1. **Delete `ViewModelBase.cs`** - Only used by `MainWindowViewModel`
+
+2. **Keep `ToolViewModelBase.cs`** - Extends `Dock.Model.Avalonia.Controls.Tool`
+   - Used by presenters as dock wrapper
+
+3. **Keep `DocumentViewModelBase.cs`** - Extends `Dock.Model.Avalonia.Controls.Document`
+   - Used by `CodeEditorDocumentViewModel`
+
+### Step 7: Rename Project
+
+Rename `DotPilot.ViewModels` to `DotPilot.Presenters`:
+
+1. **Rename folder:**
+   ```bash
+   mv Source/Presentation/DotPilot.ViewModels Source/Presentation/DotPilot.Presenters
+   ```
+
+2. **Rename csproj file:**
+   ```bash
+   mv Source/Presentation/DotPilot.Presenters/DotPilot.ViewModels.csproj \
+      Source/Presentation/DotPilot.Presenters/DotPilot.Presenters.csproj
+   ```
+
+3. **Update csproj content:**
+   ```xml
+   <RootNamespace>DotPilot.Presenters</RootNamespace>
+   <AssemblyName>DotPilot.Presenters</AssemblyName>
+   ```
+
+4. **Update solution file (`DotPilot.slnx`):**
+   - Change project path reference
+
+5. **Update all `using` statements:**
+   ```csharp
+   // Before
+   using DotPilot.ViewModels;
+   using DotPilot.ViewModels.Dock;
+   using DotPilot.ViewModels.Presenters;
+
+   // After
+   using DotPilot.Presenters;
+   using DotPilot.Presenters.Dock;
+   using DotPilot.Presenters;  // Presenters folder becomes root
+   ```
+
+6. **Update namespace declarations** in all files under the renamed project
+
+7. **Update project references** in:
+   - `DotPilot.App.csproj`
+   - `DotPilot.Views.csproj`
+
+### Step 8: Final Testing and Documentation
+
+1. **Build verification:**
+   ```bash
+   dotnet build Source/DotPilot.slnx
+   ```
+   - 0 errors, 0 warnings
+
+2. **Functional testing:**
+   - Application starts
+   - Welcome screen displays
+   - Open solution works
+   - Code editor opens files
+   - IntelliSense works (completions, diagnostics)
+   - Build works (Ctrl+Shift+B)
+   - Debug works (F5, breakpoints, stepping)
+   - All tool windows work (Solution Explorer, Error List, Output, etc.)
+   - All keyboard shortcuts work
+   - Navigation history works (Ctrl+-, Ctrl+Shift+-)
+
+3. **Documentation updates:**
+   - Update `CLAUDE.md` project structure
+   - Update `ARCHITECTURE.md` if needed
+   - Archive this migration plan (move to `docs/` or delete)
+
+### Summary of Changes
+
+**Files to Delete (~1,153 lines):**
+| File | Lines |
+|------|-------|
+| `MainWindowViewModel.cs` | 880 |
+| `DebugToolViewModel.cs` | 253 |
+| `ViewModelBase.cs` | ~20 |
+| **Total** | ~1,153 |
+
+**Files to Modify:**
+- `App.axaml.cs` - Entry point
+- `MainWindow.axaml` - DataType binding
+- `MainWindow.axaml.cs` - Remove ViewModel references
+- `ServiceConfiguration.cs` - Remove registrations
+- `DotPilot.ViewModels.csproj` - Remove MVVM package, rename
+- `DotPilot.slnx` - Update project path
+- All files with `using DotPilot.ViewModels` - Update namespace
+
+**Files to Keep (dock wrappers):**
+- `CodeEditorDocumentViewModel.cs`
+- `WelcomeDocumentViewModel.cs`
+- `ToolViewModelBase.cs`
+- `DocumentViewModelBase.cs`
+- `DotPilotDockFactory.cs`
+
+### Post-Migration State
+
+After Phase 9:
+- **No MVVM dependencies** - CommunityToolkit.Mvvm removed
+- **Clean MVP architecture** - Presenters contain all business logic
+- **Project renamed** - `DotPilot.Presenters` reflects actual purpose
+- **~2,600 lines deleted** total across Phase 8 and 9
+- **Architecture matches ARCHITECTURE.md specification**
 
 ---
 
@@ -740,7 +994,7 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 - [x] Update existing presenters to use AppModel
 - [x] Shared state works correctly
 
-### Phase 5: Code Editor
+### Phase 5: Code Editor ✓
 - [x] Create IEditorView interface
 - [x] Create EditorPresenter
 - [x] Completions work
@@ -748,7 +1002,7 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 - [x] Navigation works
 - [x] No UI freezes
 
-### Phase 6: Solution Explorer
+### Phase 6: Solution Explorer ✓
 - [x] Create ISolutionExplorerView
 - [x] Create SolutionExplorerPresenter
 - [x] Tree operations work
@@ -764,13 +1018,23 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 - [x] All shortcuts work
 - [x] Document management works
 
-### Phase 8: Cleanup
-- [ ] Delete all old ViewModels
-- [ ] Remove CommunityToolkit.Mvvm (if not needed)
-- [ ] Rename DotPilot.ViewModels to DotPilot.Presenters
-- [ ] Update all references
-- [ ] Update documentation
-- [ ] Final full testing pass
+### Phase 8: Cleanup (In Progress)
+- [x] Replace Dock.Model.Mvvm with Dock.Model.Avalonia
+- [x] Delete tool ViewModels (7 files, ~1,445 lines)
+- [x] Update DotPilotDockFactory to use presenters
+- [x] Update ServiceConfiguration
+- [x] Update view XAML and code-behind files
+- [ ] Complete Phase 9 below
+
+### Phase 9: Final Migration
+- [ ] Switch MainWindow to use MainPresenter (Step 1)
+- [ ] Delete MainWindowViewModel (Step 2)
+- [ ] Delete DebugToolViewModel (Step 3)
+- [ ] Simplify document ViewModels (Step 4)
+- [ ] Remove CommunityToolkit.Mvvm dependency (Step 5)
+- [ ] Clean up base classes (Step 6)
+- [ ] Rename project to DotPilot.Presenters (Step 7)
+- [ ] Final testing and documentation (Step 8)
 
 ---
 

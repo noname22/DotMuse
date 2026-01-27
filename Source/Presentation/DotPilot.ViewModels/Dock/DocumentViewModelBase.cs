@@ -1,24 +1,43 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using Dock.Model.Mvvm.Controls;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using Dock.Model.Avalonia.Controls;
 
 namespace DotPilot.ViewModels.Dock;
 
-public abstract partial class DocumentViewModelBase : Document
+public abstract class DocumentViewModelBase : Document
 {
-    [ObservableProperty]
     private string _filePath = string.Empty;
-
-    [ObservableProperty]
     private bool _isDirty;
 
-    partial void OnIsDirtyChanged(bool value)
+    public new event PropertyChangedEventHandler? PropertyChanged;
+
+    public string FilePath
     {
-        UpdateTitle();
+        get => _filePath;
+        set
+        {
+            if (_filePath == value) return;
+            _filePath = value;
+            OnPropertyChanged();
+            UpdateTitle();
+        }
     }
 
-    partial void OnFilePathChanged(string value)
+    public bool IsDirty
     {
-        UpdateTitle();
+        get => _isDirty;
+        set
+        {
+            if (_isDirty == value) return;
+            _isDirty = value;
+            OnPropertyChanged();
+            UpdateTitle();
+        }
+    }
+
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
     private void UpdateTitle()

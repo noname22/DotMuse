@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using DotPilot.Core.Abstractions.Mvp.Models;
 using DotPilot.Core.Abstractions.Mvp.Views;
-using DotPilot.ViewModels.Tools;
 
 namespace DotPilot.Views.Tools;
 
@@ -47,27 +46,16 @@ public partial class OutputView : UserControl, IOutputView
         {
             OutputList.ScrollIntoView(model.Lines[^1]);
         }
-        else if (DataContext is OutputToolViewModelBase vm && vm.Lines.Count > 0)
-        {
-            OutputList.ScrollIntoView(vm.Lines[^1]);
-        }
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
-        // Unsubscribe from previous collection
         if (_currentCollection is not null)
         {
             _currentCollection.CollectionChanged -= OnLinesCollectionChanged;
         }
 
-        // Subscribe to new collection
-        if (DataContext is OutputToolViewModelBase vm)
-        {
-            _currentCollection = vm.Lines;
-            vm.Lines.CollectionChanged += OnLinesCollectionChanged;
-        }
-        else if (DataContext is OutputModel model)
+        if (DataContext is OutputModel model)
         {
             _currentCollection = model.Lines;
             model.Lines.CollectionChanged += OnLinesCollectionChanged;
@@ -109,16 +97,9 @@ public partial class OutputView : UserControl, IOutputView
 
     private async void CopyEverything_Click(object? sender, RoutedEventArgs e)
     {
-        ObservableCollection<string>? lines = null;
-
-        if (DataContext is OutputToolViewModelBase vm)
-            lines = vm.Lines;
-        else if (DataContext is OutputModel model)
-            lines = model.Lines;
-
-        if (lines is not null)
+        if (DataContext is OutputModel model)
         {
-            var text = string.Join(Environment.NewLine, lines);
+            var text = string.Join(Environment.NewLine, model.Lines);
             var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
             if (clipboard is not null)
                 await clipboard.SetTextAsync(text);
@@ -127,7 +108,6 @@ public partial class OutputView : UserControl, IOutputView
 
     private void Clear_Click(object? sender, RoutedEventArgs e)
     {
-        // MVP pattern - raise event for presenter to handle
         ClearRequested?.Invoke(this, EventArgs.Empty);
     }
 }

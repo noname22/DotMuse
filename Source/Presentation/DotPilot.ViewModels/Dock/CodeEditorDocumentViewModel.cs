@@ -1,31 +1,94 @@
 using AvaloniaEdit.Document;
-using CommunityToolkit.Mvvm.ComponentModel;
 using DotPilot.Core.Abstractions.Models;
 
 namespace DotPilot.ViewModels.Dock;
 
-public partial class CodeEditorDocumentViewModel : DocumentViewModelBase
+public class CodeEditorDocumentViewModel : DocumentViewModelBase
 {
-    [ObservableProperty]
     private int _caretLine = 1;
-
-    [ObservableProperty]
     private int _caretColumn = 1;
-
-    [ObservableProperty]
     private int _scrollLine;
-
-    [ObservableProperty]
     private int _scrollColumn;
-
-    [ObservableProperty]
     private TextLocation _navigateTo;
-
-    [ObservableProperty]
     private DocumentKind _documentKind = DocumentKind.Unknown;
-
-    [ObservableProperty]
     private double _fontSize = 14.0;
+
+    public int CaretLine
+    {
+        get => _caretLine;
+        set
+        {
+            if (_caretLine == value) return;
+            _caretLine = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public int CaretColumn
+    {
+        get => _caretColumn;
+        set
+        {
+            if (_caretColumn == value) return;
+            _caretColumn = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public int ScrollLine
+    {
+        get => _scrollLine;
+        set
+        {
+            if (_scrollLine == value) return;
+            _scrollLine = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public int ScrollColumn
+    {
+        get => _scrollColumn;
+        set
+        {
+            if (_scrollColumn == value) return;
+            _scrollColumn = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public TextLocation NavigateTo
+    {
+        get => _navigateTo;
+        set
+        {
+            if (_navigateTo == value) return;
+            _navigateTo = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public DocumentKind DocumentKind
+    {
+        get => _documentKind;
+        set
+        {
+            if (_documentKind == value) return;
+            _documentKind = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public double FontSize
+    {
+        get => _fontSize;
+        set
+        {
+            if (Math.Abs(_fontSize - value) < 0.001) return;
+            _fontSize = value;
+            OnPropertyChanged();
+        }
+    }
 
     public TextDocument Document { get; }
 

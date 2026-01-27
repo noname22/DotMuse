@@ -1,59 +1,114 @@
+using Avalonia.Controls;
 using Dock.Avalonia.Controls;
+using Dock.Model.Avalonia;
+using Dock.Model.Avalonia.Controls;
 using Dock.Model.Controls;
 using Dock.Model.Core;
-using Dock.Model.Mvvm;
-using Dock.Model.Mvvm.Controls;
 using DotPilot.Core.Abstractions;
 using DotPilot.Core.Abstractions.Services;
-using DotPilot.ViewModels.Tools;
+using DotPilot.ViewModels.Presenters;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.ViewModels.Dock;
+
+/// <summary>
+/// Factory delegate for creating document views. This allows the dock factory
+/// to create views without directly referencing the Views assembly.
+/// </summary>
+public delegate Control? DocumentViewFactory(object viewModel);
 
 public class DotPilotDockFactory : Factory
 {
     private readonly IServiceProvider _services;
     private readonly IDocumentService _documentService;
+    private readonly DocumentViewFactory _viewFactory;
     private IRootDock? _rootDock;
     private IDocumentDock? _documentDock;
 
-    public DotPilotDockFactory(IServiceProvider services, IDocumentService documentService)
+    public DotPilotDockFactory(IServiceProvider services, IDocumentService documentService, DocumentViewFactory viewFactory)
     {
         _services = services;
         _documentService = documentService;
+        _viewFactory = viewFactory;
     }
 
     public IDocumentDock? DocumentDock => _documentDock;
 
     public override IRootDock CreateLayout()
     {
-        var solutionExplorer = _services.GetRequiredService<SolutionExplorerToolViewModel>();
-        solutionExplorer.Id = "SolutionExplorer";
-        solutionExplorer.Title = "Solution Explorer";
+        // Get presenters (they create and configure their views)
+        var solutionExplorerPresenter = _services.GetRequiredService<SolutionExplorerPresenter>();
+        var errorListPresenter = _services.GetRequiredService<ErrorListPresenter>();
+        var buildOutputPresenter = _services.GetRequiredService<BuildOutputPresenter>();
+        var debugOutputPresenter = _services.GetRequiredService<DebugOutputPresenter>();
+        var callStackPresenter = _services.GetRequiredService<CallStackPresenter>();
+        var localsPresenter = _services.GetRequiredService<LocalsPresenter>();
 
-        var errorList = _services.GetRequiredService<ErrorListToolViewModel>();
-        errorList.Id = "ErrorList";
-        errorList.Title = "Error List";
+        // Create thin dock wrappers with presenter views as content
+        var solutionExplorer = new Tool
+        {
+            Id = solutionExplorerPresenter.View.Id,
+            Title = solutionExplorerPresenter.View.Title,
+            Content = solutionExplorerPresenter.View as Control,
+            CanClose = true,
+            CanPin = true,
+            CanFloat = true
+        };
 
-        var buildOutput = _services.GetRequiredService<BuildOutputToolViewModel>();
-        buildOutput.Id = "BuildOutput";
-        buildOutput.Title = "Build Output";
+        var errorList = new Tool
+        {
+            Id = errorListPresenter.View.Id,
+            Title = errorListPresenter.View.Title,
+            Content = errorListPresenter.View as Control,
+            CanClose = true,
+            CanPin = true,
+            CanFloat = true
+        };
 
-        var debugOutput = _services.GetRequiredService<DebugOutputToolViewModel>();
-        debugOutput.Id = "DebugOutput";
-        debugOutput.Title = "Debug Output";
+        var buildOutput = new Tool
+        {
+            Id = buildOutputPresenter.View.Id,
+            Title = buildOutputPresenter.View.Title,
+            Content = buildOutputPresenter.View as Control,
+            CanClose = true,
+            CanPin = true,
+            CanFloat = true
+        };
 
-        var callStack = _services.GetRequiredService<CallStackToolViewModel>();
-        callStack.Id = "CallStack";
-        callStack.Title = "Call Stack";
+        var debugOutput = new Tool
+        {
+            Id = debugOutputPresenter.View.Id,
+            Title = debugOutputPresenter.View.Title,
+            Content = debugOutputPresenter.View as Control,
+            CanClose = true,
+            CanPin = true,
+            CanFloat = true
+        };
 
-        var locals = _services.GetRequiredService<LocalsToolViewModel>();
-        locals.Id = "Locals";
-        locals.Title = "Locals";
+        var callStack = new Tool
+        {
+            Id = callStackPresenter.View.Id,
+            Title = callStackPresenter.View.Title,
+            Content = callStackPresenter.View as Control,
+            CanClose = true,
+            CanPin = true,
+            CanFloat = true
+        };
+
+        var locals = new Tool
+        {
+            Id = localsPresenter.View.Id,
+            Title = localsPresenter.View.Title,
+            Content = localsPresenter.View as Control,
+            CanClose = true,
+            CanPin = true,
+            CanFloat = true
+        };
 
         var welcomeDocument = _services.GetRequiredService<WelcomeDocumentViewModel>();
         welcomeDocument.Id = "Welcome";
         welcomeDocument.Title = "Welcome";
+        welcomeDocument.Content = _viewFactory(welcomeDocument);
 
         _documentDock = new DocumentDock
         {
@@ -124,16 +179,6 @@ public class DotPilotDockFactory : Factory
 
     public override void InitLayout(IDockable layout)
     {
-        ContextLocator = new Dictionary<string, Func<object?>>
-        {
-            ["SolutionExplorer"] = () => _services.GetService<SolutionExplorerToolViewModel>(),
-            ["ErrorList"] = () => _services.GetService<ErrorListToolViewModel>(),
-            ["BuildOutput"] = () => _services.GetService<BuildOutputToolViewModel>(),
-            ["DebugOutput"] = () => _services.GetService<DebugOutputToolViewModel>(),
-            ["CallStack"] = () => _services.GetService<CallStackToolViewModel>(),
-            ["Locals"] = () => _services.GetService<LocalsToolViewModel>()
-        };
-
         DockableLocator = new Dictionary<string, Func<IDockable?>>
         {
             ["RootDock"] = () => _rootDock,
@@ -171,6 +216,9 @@ public class DotPilotDockFactory : Factory
             _documentDock.ActiveDockable = existing;
             return;
         }
+
+        // Set the view as Content for Dock.Model.Avalonia
+        document.Content = _viewFactory(document);
 
         AddDockable(_documentDock, document);
         SetActiveDockable(document);
@@ -284,6 +332,7 @@ public class DotPilotDockFactory : Factory
             var welcome = _services.GetRequiredService<WelcomeDocumentViewModel>();
             welcome.Id = "Welcome";
             welcome.Title = "Welcome";
+            welcome.Content = _viewFactory(welcome);
             AddDockable(_documentDock!, welcome);
             SetActiveDockable(welcome);
         }

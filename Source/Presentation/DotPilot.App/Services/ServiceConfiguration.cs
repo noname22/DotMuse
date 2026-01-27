@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using DotPilot.Build;
 using DotPilot.Core.Abstractions.Mvp;
 using DotPilot.Core.Abstractions.Mvp.Models;
@@ -12,7 +13,6 @@ using DotPilot.LanguageServices.Queue;
 using DotPilot.ViewModels;
 using DotPilot.ViewModels.Dock;
 using DotPilot.ViewModels.Presenters;
-using DotPilot.ViewModels.Tools;
 using DotPilot.Views;
 using DotPilot.Views.Documents;
 using DotPilot.Views.Mvp;
@@ -82,16 +82,26 @@ public static class ServiceConfiguration
     private static void ConfigureViewModels(IServiceCollection services)
     {
         services.AddSingleton<MainWindowViewModel>();
+        services.AddSingleton<DocumentViewFactory>(CreateDocumentView);
         services.AddSingleton<DotPilotDockFactory>();
-
-        services.AddTransient<SolutionExplorerToolViewModel>();
-        services.AddTransient<ErrorListToolViewModel>();
-        services.AddTransient<BuildOutputToolViewModel>();
-        services.AddTransient<DebugOutputToolViewModel>();
-        services.AddTransient<DebugToolViewModel>();
-        services.AddTransient<CallStackToolViewModel>();
-        services.AddTransient<LocalsToolViewModel>();
         services.AddTransient<WelcomeDocumentViewModel>();
+    }
+
+    private static Control? CreateDocumentView(object viewModel)
+    {
+        Control? view = viewModel switch
+        {
+            CodeEditorDocumentViewModel => new CodeEditorDocumentView(),
+            WelcomeDocumentViewModel => new WelcomeDocumentView(),
+            _ => null
+        };
+
+        if (view is not null)
+        {
+            view.DataContext = viewModel;
+        }
+
+        return view;
     }
 
     private static void ConfigureMvpInfrastructure(IServiceCollection services)
@@ -114,12 +124,13 @@ public static class ServiceConfiguration
 
     private static void ConfigureMvpPresenters(IServiceCollection services)
     {
-        services.AddTransient<CallStackPresenter>();
-        services.AddTransient<ErrorListPresenter>();
-        services.AddTransient<LocalsPresenter>();
-        services.AddTransient<BuildOutputPresenter>();
-        services.AddTransient<DebugOutputPresenter>();
+        // Tool presenters are singletons because the dock needs the same instance
+        services.AddSingleton<CallStackPresenter>();
+        services.AddSingleton<ErrorListPresenter>();
+        services.AddSingleton<LocalsPresenter>();
+        services.AddSingleton<BuildOutputPresenter>();
+        services.AddSingleton<DebugOutputPresenter>();
+        services.AddSingleton<SolutionExplorerPresenter>();
         services.AddTransient<MainPresenter>();
-        services.AddTransient<SolutionExplorerPresenter>();
     }
 }

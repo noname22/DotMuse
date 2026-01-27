@@ -2,13 +2,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="using:DotPilot.ViewModels.Tools"
+             xmlns:models="using:DotPilot.Core.Abstractions.Mvp.Models"
+             xmlns:converters="using:DotPilot.ViewModels.Tools"
              xmlns:mi="using:Material.Icons.Avalonia"
              xmlns:i="using:Avalonia.Xaml.Interactivity"
              xmlns:ic="using:Avalonia.Xaml.Interactions.Custom"
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="450"
              x:Class="DotPilot.Views.Tools.SolutionExplorerView"
-             x:DataType="vm:SolutionExplorerToolViewModel"
+             x:DataType="models:SolutionExplorerModel"
              Background="#252526">
 
     <UserControl.Styles>
@@ -50,21 +51,21 @@
                 <TreeView.ItemTemplate>
                     <TreeDataTemplate ItemsSource="{Binding Children}">
                         <Panel Background="Transparent"
-                               Opacity="{Binding IsCut, Converter={x:Static vm:BoolToCutOpacityConverter.Instance}}">
+                               Opacity="{Binding IsCut, Converter={x:Static converters:BoolToCutOpacityConverter.Instance}}">
                             <StackPanel x:Name="DisplayPanel"
                                         Orientation="Horizontal"
                                         Spacing="4"
                                         Background="Transparent"
                                         Focusable="True"
                                         IsVisible="{Binding !IsEditing}">
-                                <mi:MaterialIcon Kind="{Binding Kind, Converter={x:Static vm:SolutionNodeKindToIconConverter.Instance}}"
+                                <mi:MaterialIcon Kind="{Binding Kind, Converter={x:Static converters:SolutionNodeKindToIconConverter.Instance}}"
                                                  Width="16" Height="16" />
                                 <TextBlock Text="{Binding Name}"
                                            Foreground="#CCCCCC" />
                             </StackPanel>
 
                             <Border IsVisible="{Binding IsEditing}"
-                                    BorderBrush="{Binding HasValidationError, Converter={x:Static vm:BoolToErrorBrushConverter.Instance}}"
+                                    BorderBrush="{Binding HasValidationError, Converter={x:Static converters:BoolToErrorBrushConverter.Instance}}"
                                     BorderThickness="1"
                                     ToolTip.Tip="{Binding ValidationMessage}">
                                 <TextBox x:Name="EditTextBox"

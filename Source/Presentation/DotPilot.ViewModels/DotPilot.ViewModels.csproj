@@ -14,7 +14,7 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Dock.Avalonia" />
     <PackageReference Include="Dock.Model" />
-    <PackageReference Include="Dock.Model.Mvvm" />
+    <PackageReference Include="Dock.Model.Avalonia" />
     <PackageReference Include="Material.Icons" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>

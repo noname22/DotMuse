@@ -16,7 +16,7 @@
     <Project Path="Resources/DotPilot.Resources/DotPilot.Resources.csproj" />
   </Folder>
   <Folder Name="/Presentation/">
-    <Project Path="Presentation/DotPilot.ViewModels/DotPilot.ViewModels.csproj" />
+    <Project Path="Presentation/DotPilot.Presenters/DotPilot.Presenters.csproj" />
     <Project Path="Presentation/DotPilot.Views/DotPilot.Views.csproj" />
     <Project Path="Presentation/DotPilot.App/DotPilot.App.csproj" />
     <Project Path="Presentation/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj" />

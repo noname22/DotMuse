@@ -1,7 +1,7 @@
 using AvaloniaEdit.Document;
 using DotPilot.Core.Abstractions.Models;
 
-namespace DotPilot.ViewModels.Dock;
+namespace DotPilot.Presenters.Dock;
 
 public class CodeEditorDocumentViewModel : DocumentViewModelBase
 {

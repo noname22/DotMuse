@@ -6,10 +6,10 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using DotPilot.Core.Abstractions;
 using DotPilot.Core.Abstractions.Services;
-using DotPilot.ViewModels.Presenters;
+using DotPilot.Presenters.Presenters;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DotPilot.ViewModels.Dock;
+namespace DotPilot.Presenters.Dock;
 
 /// <summary>
 /// Factory delegate for creating document views. This allows the dock factory

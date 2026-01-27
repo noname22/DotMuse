@@ -8,7 +8,7 @@ using DotPilot.Core.Abstractions.Mvp.Views;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
 
-namespace DotPilot.ViewModels.Presenters;
+namespace DotPilot.Presenters.Presenters;
 
 public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, SolutionExplorerModel>
 {

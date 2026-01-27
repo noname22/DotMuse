@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using DotPilot.Core.Abstractions.Mvp;
-using DotPilot.ViewModels.Dock;
+using DotPilot.Presenters.Dock;
 
 namespace DotPilot.Views.Mvp;
 

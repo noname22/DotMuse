@@ -2,7 +2,7 @@ using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 
-namespace DotPilot.ViewModels.Tools;
+namespace DotPilot.Presenters.Tools;
 
 public class BoolToErrorBrushConverter : IValueConverter
 {

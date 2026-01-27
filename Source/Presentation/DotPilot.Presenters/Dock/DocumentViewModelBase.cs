@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Dock.Model.Avalonia.Controls;
 
-namespace DotPilot.ViewModels.Dock;
+namespace DotPilot.Presenters.Dock;
 
 public abstract class DocumentViewModelBase : Document
 {

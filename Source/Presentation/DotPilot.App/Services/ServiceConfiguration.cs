@@ -10,9 +10,9 @@ using DotPilot.Debugger;
 using DotPilot.Editor;
 using DotPilot.LanguageServices;
 using DotPilot.LanguageServices.Queue;
-using DotPilot.ViewModels;
-using DotPilot.ViewModels.Dock;
-using DotPilot.ViewModels.Presenters;
+using DotPilot.Presenters;
+using DotPilot.Presenters.Dock;
+using DotPilot.Presenters.Presenters;
 using DotPilot.Views;
 using DotPilot.Views.Documents;
 using DotPilot.Views.Mvp;
@@ -81,7 +81,6 @@ public static class ServiceConfiguration
 
     private static void ConfigureViewModels(IServiceCollection services)
     {
-        services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<DocumentViewFactory>(CreateDocumentView);
         services.AddSingleton<DotPilotDockFactory>();
         services.AddTransient<WelcomeDocumentViewModel>();
@@ -131,6 +130,6 @@ public static class ServiceConfiguration
         services.AddSingleton<BuildOutputPresenter>();
         services.AddSingleton<DebugOutputPresenter>();
         services.AddSingleton<SolutionExplorerPresenter>();
-        services.AddTransient<MainPresenter>();
+        services.AddSingleton<MainPresenter>();
     }
 }

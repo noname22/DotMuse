@@ -23,8 +23,15 @@ public class MainModel : ObservableModel
     private string? _selectedConfiguration;
     private string? _selectedPlatform;
     private string? _chordStatusText;
+    private object? _layout;
 
     public ObservableCollection<RecentSolutionEntry> RecentSolutions { get; } = [];
+
+    public object? Layout
+    {
+        get => _layout;
+        set => SetProperty(ref _layout, value);
+    }
 
     public string Title
     {

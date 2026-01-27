@@ -1,12 +1,13 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using DotPilot.App.Services;
 using DotPilot.Core;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Editor;
-using DotPilot.ViewModels;
-using DotPilot.Views;
+using DotPilot.Presenters;
+using DotPilot.Presenters.Presenters;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.App;
@@ -27,7 +28,7 @@ public partial class App : Application
         var services = new ServiceCollection();
         ServiceConfiguration.ConfigureServices(services);
         Services = services.BuildServiceProvider();
-        ViewModels.ServiceLocator.Services = Services;
+        ServiceLocator.Services = Services;
 
         var preferencesService = Services.GetRequiredService<IPreferencesService>();
         preferencesService.Load();
@@ -37,11 +38,8 @@ public partial class App : Application
             TextEditorBase.ApplicationPreferences = preferencesService.Current;
             TextEditorBase.ShortcutManager = Services.GetRequiredService<IShortcutManager>();
 
-            var mainWindow = new MainWindow
-            {
-                DataContext = Services.GetRequiredService<MainWindowViewModel>()
-            };
-            desktop.MainWindow = mainWindow;
+            var presenter = Services.GetRequiredService<MainPresenter>();
+            desktop.MainWindow = (Window)presenter.View;
         }
 
         base.OnFrameworkInitializationCompleted();

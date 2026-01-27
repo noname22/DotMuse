@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using DotPilot.ViewModels.Dock;
+using DotPilot.Presenters.Dock;
 using DotPilot.Views.Documents;
 
 namespace DotPilot.Views;
@@ -30,7 +30,7 @@ public class ViewLocator : IDataTemplate
     {
         var name = param.GetType().FullName!
             .Replace("ViewModel", "View")
-            .Replace("DotPilot.ViewModels", "DotPilot.Views");
+            .Replace("DotPilot.Presenters", "DotPilot.Views");
 
         var type = Type.GetType(name);
 

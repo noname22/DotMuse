@@ -1,4 +1,4 @@
-namespace DotPilot.ViewModels;
+namespace DotPilot.Presenters;
 
 public static class ServiceLocator
 {

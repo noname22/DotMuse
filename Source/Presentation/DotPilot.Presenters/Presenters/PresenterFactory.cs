@@ -1,7 +1,7 @@
 using DotPilot.Core.Abstractions.Mvp;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DotPilot.ViewModels.Presenters;
+namespace DotPilot.Presenters.Presenters;
 
 public class PresenterFactory : IPresenterFactory
 {

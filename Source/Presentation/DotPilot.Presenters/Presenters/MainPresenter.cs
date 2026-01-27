@@ -8,9 +8,9 @@ using DotPilot.Core.Abstractions.Mvp.Models;
 using DotPilot.Core.Abstractions.Mvp.Views;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
-using DotPilot.ViewModels.Dock;
+using DotPilot.Presenters.Dock;
 
-namespace DotPilot.ViewModels.Presenters;
+namespace DotPilot.Presenters.Presenters;
 
 public class MainPresenter : IPresenter<IMainView, MainModel>
 {
@@ -26,7 +26,6 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
     private readonly IRecentSolutionsService _recentSolutionsService;
     private readonly IWorkspaceStateService _workspaceStateService;
     private readonly INavigationHistoryService _navigationHistoryService;
-    private readonly IShortcutManager _shortcutManager;
     private readonly IMessenger _messenger;
     private readonly DotPilotDockFactory _dockFactory;
 
@@ -51,7 +50,6 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         IRecentSolutionsService recentSolutionsService,
         IWorkspaceStateService workspaceStateService,
         INavigationHistoryService navigationHistoryService,
-        IShortcutManager shortcutManager,
         IMessenger messenger,
         DotPilotDockFactory dockFactory)
     {
@@ -65,7 +63,6 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _recentSolutionsService = recentSolutionsService;
         _workspaceStateService = workspaceStateService;
         _navigationHistoryService = navigationHistoryService;
-        _shortcutManager = shortcutManager;
         _messenger = messenger;
         _dockFactory = dockFactory;
 
@@ -75,6 +72,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
         Layout = _dockFactory.CreateLayout();
         _dockFactory.InitLayout(Layout);
+        Model.Layout = Layout;
 
         SubscribeToEvents();
         RegisterMessages();
@@ -82,6 +80,40 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
         View.WindowOpened += OnWindowOpened;
         View.WindowClosing += OnWindowClosing;
+
+        // Subscribe to view events
+        View.OpenSolutionRequested += async (_, _) => await OpenSolutionAsync();
+        View.OpenRecentSolutionRequested += async (_, filePath) => await OpenRecentSolutionAsync(filePath);
+        View.SaveRequested += async (_, _) => await SaveAsync();
+        View.SaveAllRequested += async (_, _) => await SaveAllAsync();
+        View.CloseSolutionRequested += async (_, _) => await CloseSolutionAsync();
+        View.ExitRequested += (_, _) => Exit();
+
+        View.BuildSolutionRequested += async (_, _) => await BuildSolutionAsync();
+        View.RebuildSolutionRequested += async (_, _) => await RebuildSolutionAsync();
+        View.CleanSolutionRequested += async (_, _) => await CleanSolutionAsync();
+        View.PublishSolutionRequested += async (_, _) => await PublishSolutionAsync();
+        View.BuildProjectRequested += async (_, _) => await BuildProjectAsync();
+        View.CancelBuildRequested += (_, _) => CancelBuild();
+
+        View.StartDebuggingRequested += async (_, _) => await StartDebuggingAsync();
+        View.StopDebuggingRequested += async (_, _) => await StopDebuggingAsync();
+        View.PauseRequested += async (_, _) => await PauseAsync();
+        View.ContinueRequested += async (_, _) => await ContinueAsync();
+        View.StepOverRequested += async (_, _) => await StepOverAsync();
+        View.StepIntoRequested += async (_, _) => await StepIntoAsync();
+        View.StepOutRequested += async (_, _) => await StepOutAsync();
+        View.ToggleBreakpointRequested += (_, _) => ToggleBreakpoint();
+
+        View.ShowSolutionExplorerRequested += (_, _) => ShowSolutionExplorer();
+        View.ShowErrorListRequested += (_, _) => ShowErrorList();
+        View.ShowBuildOutputRequested += (_, _) => ShowBuildOutput();
+        View.ShowDebugOutputRequested += (_, _) => ShowDebugOutput();
+        View.ToggleThemeRequested += (_, _) => ToggleTheme();
+        View.SetZoomRequested += (_, level) => SetZoom(level);
+
+        View.NavigateBackRequested += async (_, _) => await NavigateBackAsync();
+        View.NavigateForwardRequested += async (_, _) => await NavigateForwardAsync();
     }
 
     private void OnWindowOpened(object? sender, EventArgs e)
@@ -123,8 +155,6 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _debugService.StateChanged += OnDebugStateChanged;
         _toolDownloadService.DownloadProgress += OnToolDownloadProgress;
         ((INotifyPropertyChanged)_dockFactory.DocumentDock!).PropertyChanged += OnDocumentDockPropertyChanged;
-        _shortcutManager.NavigateBackRequested += OnNavigateBackRequested;
-        _shortcutManager.NavigateForwardRequested += OnNavigateForwardRequested;
 
         Model.PropertyChanged += OnModelPropertyChanged;
     }
@@ -340,18 +370,6 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         var activeDoc = _dockFactory.GetActiveDocumentViewModel();
         if (activeDoc?.FilePath is null) return null;
         return new NavigationHistoryEntry(activeDoc.FilePath, activeDoc.CaretLine, activeDoc.CaretColumn);
-    }
-
-    private async void OnNavigateBackRequested(object? sender, EventArgs e)
-    {
-        if (CanNavigateBack())
-            await NavigateBackAsync();
-    }
-
-    private async void OnNavigateForwardRequested(object? sender, EventArgs e)
-    {
-        if (CanNavigateForward())
-            await NavigateForwardAsync();
     }
 
     private async void OnOpenSolutionRequested(OpenSolutionRequestedMessage message)

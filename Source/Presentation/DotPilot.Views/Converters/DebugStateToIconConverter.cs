@@ -3,7 +3,7 @@ using Avalonia.Data.Converters;
 using DotPilot.Core.Abstractions.Services;
 using Material.Icons;
 
-namespace DotPilot.ViewModels.Converters;
+namespace DotPilot.Views.Converters;
 
 public class DebugStateToIconConverter : IValueConverter
 {

@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <RootNamespace>DotPilot.Presenters</RootNamespace>
+    <AssemblyName>DotPilot.Presenters</AssemblyName>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\Core\DotPilot.Core\DotPilot.Core.csproj" />
     <ProjectReference Include="..\..\Infrastructure\DotPilot.Workspace\DotPilot.Workspace.csproj" />
@@ -11,7 +16,6 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.AvaloniaEdit" />
-    <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Dock.Avalonia" />
     <PackageReference Include="Dock.Model" />
     <PackageReference Include="Dock.Model.Avalonia" />

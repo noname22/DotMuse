@@ -1,6 +1,6 @@
 using DotPilot.Core.Abstractions.Mvp;
 
-namespace DotPilot.ViewModels.Presenters;
+namespace DotPilot.Presenters.Presenters;
 
 public interface IPresenterFactory
 {

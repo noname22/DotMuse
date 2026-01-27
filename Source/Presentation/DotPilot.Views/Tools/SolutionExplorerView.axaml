@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:models="using:DotPilot.Core.Abstractions.Mvp.Models"
-             xmlns:converters="using:DotPilot.ViewModels.Tools"
+             xmlns:converters="using:DotPilot.Presenters.Tools"
              xmlns:mi="using:Material.Icons.Avalonia"
              xmlns:i="using:Avalonia.Xaml.Interactivity"
              xmlns:ic="using:Avalonia.Xaml.Interactions.Custom"

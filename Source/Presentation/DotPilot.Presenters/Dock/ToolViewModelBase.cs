@@ -1,6 +1,6 @@
 using Dock.Model.Avalonia.Controls;
 
-namespace DotPilot.ViewModels.Dock;
+namespace DotPilot.Presenters.Dock;
 
 public abstract class ToolViewModelBase : Tool
 {

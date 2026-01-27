@@ -10,7 +10,7 @@ using DotPilot.Workspace;
 using Microsoft.CodeAnalysis;
 using Location = DotPilot.Core.Abstractions.Models.Location;
 
-namespace DotPilot.ViewModels.Presenters;
+namespace DotPilot.Presenters.Presenters;
 
 public class EditorPresenter : IPresenter<IEditorView, EditorModel>
 {

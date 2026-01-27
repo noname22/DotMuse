@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\DotPilot.ViewModels\DotPilot.ViewModels.csproj" />
+    <ProjectReference Include="..\DotPilot.Presenters\DotPilot.Presenters.csproj" />
     <ProjectReference Include="..\..\Editor\DotPilot.Editor\DotPilot.Editor.csproj" />
   </ItemGroup>
 

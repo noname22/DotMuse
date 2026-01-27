@@ -27,9 +27,6 @@
     <PackageVersion Include="Dock.Model" Version="11.3.8" />
     <PackageVersion Include="Dock.Model.Avalonia" Version="11.3.8" />
   </ItemGroup>
-  <ItemGroup Label="MVVM">
-    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-  </ItemGroup>
   <ItemGroup Label="DependencyInjection">
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />

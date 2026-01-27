@@ -4,7 +4,7 @@ using Dock.Model.Avalonia.Controls;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
 
-namespace DotPilot.ViewModels.Dock;
+namespace DotPilot.Presenters.Dock;
 
 public class WelcomeDocumentViewModel : Document
 {

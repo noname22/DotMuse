@@ -1,7 +1,7 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
 
-namespace DotPilot.ViewModels.Tools;
+namespace DotPilot.Presenters.Tools;
 
 public class BoolToCutOpacityConverter : IValueConverter
 {

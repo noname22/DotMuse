@@ -9,14 +9,20 @@ namespace DotPilot.ViewModels.Presenters;
 public class LocalsPresenter : IPresenter<ILocalsView, LocalsModel>
 {
     private readonly IDebugService _debugService;
+    private readonly AppModel _appModel;
 
     public ILocalsView View { get; }
     public LocalsModel Model { get; }
     IView IPresenter.View => View;
 
-    public LocalsPresenter(IViewFactory viewFactory, IDebugService debugService)
+    public LocalsPresenter(
+        IViewFactory viewFactory,
+        IDebugService debugService,
+        AppModel appModel)
     {
         _debugService = debugService;
+        _appModel = appModel;
+
         Model = new LocalsModel();
         View = viewFactory.Create<ILocalsView>();
         View.DataContext = Model;
@@ -66,6 +72,9 @@ public class LocalsPresenter : IPresenter<ILocalsView, LocalsModel>
 
     private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
     {
+        if (_appModel.Workspace is not null)
+            _appModel.Workspace.Debug.State = e.NewState;
+
         if (e.NewState == DebugState.Idle)
             Dispatcher.UIThread.Post(() => Model.Variables.Clear());
     }

@@ -734,11 +734,11 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 - [x] Create ErrorListPresenter
 - [x] Filtering and navigation work
 
-### Phase 4: AppModel
-- [ ] Create AppModel and child models
-- [ ] Register as singleton
-- [ ] Update existing presenters to use AppModel
-- [ ] Shared state works correctly
+### Phase 4: AppModel ✓
+- [x] Create AppModel and child models
+- [x] Register as singleton
+- [x] Update existing presenters to use AppModel
+- [x] Shared state works correctly
 
 ### Phase 5: Code Editor
 - [ ] Create IEditorView interface

@@ -13,6 +13,7 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
 {
     private readonly IDiagnosticsService _diagnosticsService;
     private readonly IMessenger _messenger;
+    private readonly AppModel _appModel;
 
     public IErrorListView View { get; }
     public ErrorListModel Model { get; }
@@ -21,10 +22,12 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
     public ErrorListPresenter(
         IViewFactory viewFactory,
         IDiagnosticsService diagnosticsService,
-        IMessenger messenger)
+        IMessenger messenger,
+        AppModel appModel)
     {
         _diagnosticsService = diagnosticsService;
         _messenger = messenger;
+        _appModel = appModel;
 
         Model = new ErrorListModel();
         View = viewFactory.Create<IErrorListView>();
@@ -77,6 +80,7 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
             Model.ErrorCount = 0;
             Model.WarningCount = 0;
             Model.MessageCount = 0;
+            SyncCountsToAppModel();
         });
     }
 
@@ -91,6 +95,7 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
         Model.Diagnostics.Insert(insertIndex, item);
 
         UpdateCount(diagnostic.Severity, 1);
+        SyncCountsToAppModel();
     }
 
     private int FindInsertionIndex(DiagnosticItemModel item)
@@ -137,7 +142,17 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
         Model.WarningCount = visible.Count(d => d.Severity == DiagnosticSeverity.Warning);
         Model.MessageCount = visible.Count(d => d.Severity is DiagnosticSeverity.Info or DiagnosticSeverity.Hidden);
 
+        SyncCountsToAppModel();
         ApplyFilter();
+    }
+
+    private void SyncCountsToAppModel()
+    {
+        if (_appModel.Workspace is not null)
+        {
+            _appModel.Workspace.Build.ErrorCount = Model.ErrorCount;
+            _appModel.Workspace.Build.WarningCount = Model.WarningCount;
+        }
     }
 
     private void ApplyFilter()

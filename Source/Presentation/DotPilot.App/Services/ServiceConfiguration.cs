@@ -1,5 +1,6 @@
 using DotPilot.Build;
 using DotPilot.Core.Abstractions.Mvp;
+using DotPilot.Core.Abstractions.Mvp.Models;
 using DotPilot.Core.Abstractions.Mvp.Views;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
@@ -52,6 +53,7 @@ public static class ServiceConfiguration
         services.AddSingleton<INavigationHistoryService, NavigationHistoryService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
         services.AddSingleton<IFileSystemService, FileSystemService>();
+        services.AddSingleton<AppModel>();
     }
 
     private static void ConfigureInfrastructureServices(IServiceCollection services)

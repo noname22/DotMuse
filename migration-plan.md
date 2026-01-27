@@ -712,14 +712,14 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 
 ## Migration Checklist
 
-### Phase 1: Foundation
-- [ ] Create `ObservableModel` base class
-- [ ] Create `IView`, `IDockableView`, `IDockView` interfaces
-- [ ] Create `IViewFactory` and `AvaloniaViewFactory`
-- [ ] Create `AvaloniaDockView` wrapper
-- [ ] Create `IPresenterFactory` and `PresenterFactory`
-- [ ] Register services in DI
-- [ ] Build succeeds with 0 warnings
+### Phase 1: Foundation ✓
+- [x] Create `ObservableModel` base class
+- [x] Create `IView`, `IDockableView`, `IDockView` interfaces
+- [x] Create `IViewFactory` and `AvaloniaViewFactory`
+- [x] Create `AvaloniaDockView` wrapper
+- [x] Create `IPresenterFactory` and `PresenterFactory`
+- [x] Register services in DI
+- [x] Build succeeds with 0 warnings
 
 ### Phase 2: Simple Tool Windows
 - [ ] Migrate CallStackToolViewModel

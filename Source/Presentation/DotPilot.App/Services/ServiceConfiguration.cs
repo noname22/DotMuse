@@ -1,4 +1,5 @@
 using DotPilot.Build;
+using DotPilot.Core.Abstractions.Mvp;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Core.Services;
@@ -8,7 +9,9 @@ using DotPilot.LanguageServices;
 using DotPilot.LanguageServices.Queue;
 using DotPilot.ViewModels;
 using DotPilot.ViewModels.Dock;
+using DotPilot.ViewModels.Presenters;
 using DotPilot.ViewModels.Tools;
+using DotPilot.Views.Mvp;
 using DotPilot.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -23,6 +26,7 @@ public static class ServiceConfiguration
         ConfigureCoreServices(services);
         ConfigureInfrastructureServices(services);
         ConfigureViewModels(services);
+        ConfigureMvpInfrastructure(services);
     }
 
     private static void ConfigureLogging(IServiceCollection services)
@@ -80,5 +84,12 @@ public static class ServiceConfiguration
         services.AddTransient<CallStackToolViewModel>();
         services.AddTransient<LocalsToolViewModel>();
         services.AddTransient<WelcomeDocumentViewModel>();
+    }
+
+    private static void ConfigureMvpInfrastructure(IServiceCollection services)
+    {
+        services.AddSingleton<IViewFactory, AvaloniaViewFactory>();
+        services.AddSingleton<IPresenterFactory, PresenterFactory>();
+        services.AddSingleton<IDockView, AvaloniaDockView>();
     }
 }

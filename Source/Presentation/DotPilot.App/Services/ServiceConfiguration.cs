@@ -1,5 +1,6 @@
 using DotPilot.Build;
 using DotPilot.Core.Abstractions.Mvp;
+using DotPilot.Core.Abstractions.Mvp.Views;
 using DotPilot.Core.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Core.Services;
@@ -12,6 +13,7 @@ using DotPilot.ViewModels.Dock;
 using DotPilot.ViewModels.Presenters;
 using DotPilot.ViewModels.Tools;
 using DotPilot.Views.Mvp;
+using DotPilot.Views.Tools;
 using DotPilot.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -27,6 +29,8 @@ public static class ServiceConfiguration
         ConfigureInfrastructureServices(services);
         ConfigureViewModels(services);
         ConfigureMvpInfrastructure(services);
+        ConfigureMvpViews(services);
+        ConfigureMvpPresenters(services);
     }
 
     private static void ConfigureLogging(IServiceCollection services)
@@ -91,5 +95,20 @@ public static class ServiceConfiguration
         services.AddSingleton<IViewFactory, AvaloniaViewFactory>();
         services.AddSingleton<IPresenterFactory, PresenterFactory>();
         services.AddSingleton<IDockView, AvaloniaDockView>();
+    }
+
+    private static void ConfigureMvpViews(IServiceCollection services)
+    {
+        services.AddTransient<ICallStackView, CallStackView>();
+        services.AddTransient<ILocalsView, LocalsView>();
+        services.AddTransient<IOutputView, OutputView>();
+    }
+
+    private static void ConfigureMvpPresenters(IServiceCollection services)
+    {
+        services.AddTransient<CallStackPresenter>();
+        services.AddTransient<LocalsPresenter>();
+        services.AddTransient<BuildOutputPresenter>();
+        services.AddTransient<DebugOutputPresenter>();
     }
 }

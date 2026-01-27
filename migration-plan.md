@@ -721,12 +721,12 @@ Update `ViewLocator.cs` to only handle presenters (remove ViewModel support).
 - [x] Register services in DI
 - [x] Build succeeds with 0 warnings
 
-### Phase 2: Simple Tool Windows
-- [ ] Migrate CallStackToolViewModel
-- [ ] Migrate LocalsToolViewModel
-- [ ] Migrate BuildOutputToolViewModel
-- [ ] Migrate DebugOutputToolViewModel
-- [ ] All debug tools work correctly
+### Phase 2: Simple Tool Windows ✓
+- [x] Migrate CallStackToolViewModel
+- [x] Migrate LocalsToolViewModel
+- [x] Migrate BuildOutputToolViewModel
+- [x] Migrate DebugOutputToolViewModel
+- [x] All debug tools work correctly
 
 ### Phase 3: Error List
 - [ ] Create ErrorListModel

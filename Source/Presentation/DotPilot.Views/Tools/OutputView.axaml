@@ -30,7 +30,7 @@
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem Header="Clear" Command="{Binding ClearCommand}">
+                <MenuItem Header="Clear" Command="{Binding ClearCommand}" Click="Clear_Click">
                     <MenuItem.Icon>
                         <mi:MaterialIcon Kind="Delete" Width="16" Height="16" />
                     </MenuItem.Icon>

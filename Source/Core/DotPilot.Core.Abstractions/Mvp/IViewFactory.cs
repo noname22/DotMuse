@@ -1,6 +1,4 @@
-using DotPilot.Core.Abstractions.Mvp;
-
-namespace DotPilot.Views.Mvp;
+namespace DotPilot.Core.Abstractions.Mvp;
 
 public interface IViewFactory
 {

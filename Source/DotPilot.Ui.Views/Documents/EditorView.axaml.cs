@@ -19,21 +19,10 @@ public partial class EditorView : UserControl, IEditorView, IServiceConsumer
 {
     private IServiceProvider? _services;
     private TextEditorBase? _editor;
-    private string _title = "Document";
-    private string _id = string.Empty;
     private string _filePath = string.Empty;
 
-    public string Title
-    {
-        get => _title;
-        set => _title = value;
-    }
-
-    public string Id
-    {
-        get => _id;
-        set => _id = value;
-    }
+    public string Title { get; set; } = "Document";
+    public string Id { get; set; } = string.Empty;
 
     public bool CanClose => true;
     public bool CanFloat => true;

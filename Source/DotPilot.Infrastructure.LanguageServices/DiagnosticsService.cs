@@ -252,7 +252,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         }
     }
 
-    private DiagnosticInfo MapDiagnostic(Diagnostic diagnostic)
+    private static DiagnosticInfo MapDiagnostic(Diagnostic diagnostic)
     {
         var location = diagnostic.Location;
         var lineSpan = location.GetLineSpan();

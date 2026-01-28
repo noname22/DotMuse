@@ -11,22 +11,10 @@ namespace DotPilot.Ui.Views.Tools;
 
 public partial class ErrorListView : UserControl, IErrorListView
 {
-    private string _title = "Error List";
-    private string _id = "ErrorList";
-
     public event EventHandler<DiagnosticItemModel>? DiagnosticDoubleClicked;
 
-    public string Title
-    {
-        get => _title;
-        set => _title = value;
-    }
-
-    public string Id
-    {
-        get => _id;
-        set => _id = value;
-    }
+    public string Title { get; set; } = "Error List";
+    public string Id { get; set; } = "ErrorList";
 
     public bool CanClose => true;
     public bool CanFloat => true;

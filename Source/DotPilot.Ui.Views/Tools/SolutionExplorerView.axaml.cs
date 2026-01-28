@@ -20,20 +20,8 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
     private bool _editFocusAcquired;
     private InlineEditMode _currentEditMode;
 
-    private string _title = "Solution Explorer";
-    private string _id = "SolutionExplorer";
-
-    public string Title
-    {
-        get => _title;
-        set => _title = value;
-    }
-
-    public string Id
-    {
-        get => _id;
-        set => _id = value;
-    }
+    public string Title { get; set; } = "Solution Explorer";
+    public string Id { get; set; } = "SolutionExplorer";
 
     public bool CanClose => true;
     public bool CanFloat => true;
@@ -477,7 +465,7 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
         return menu;
     }
 
-    private DotPilot.Ui.Presenters.SolutionExplorerPresenter? GetPresenter()
+    private static DotPilot.Ui.Presenters.SolutionExplorerPresenter? GetPresenter()
     {
         // This is a workaround - in a proper MVP setup, the presenter would be injected
         // For now, we can't easily access it from the view
@@ -588,7 +576,7 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
         }
     }
 
-    private void OnEditTextBoxTextChanged(object? sender, TextChangedEventArgs e)
+    private static void OnEditTextBoxTextChanged(object? sender, TextChangedEventArgs e)
     {
         if (e.Source is not TextBox textBox)
             return;
@@ -602,7 +590,7 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
         }
     }
 
-    private void OnEditTextBoxKeyDown(object? sender, KeyEventArgs e)
+    private static void OnEditTextBoxKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End)
         {

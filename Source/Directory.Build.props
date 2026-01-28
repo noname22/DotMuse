@@ -14,6 +14,14 @@
     <NoWarn>$(NoWarn);CA1848</NoWarn><!-- LoggerMessage delegates - not needed for application code -->
     <NoWarn>$(NoWarn);CA2007</NoWarn><!-- ConfigureAwait - not needed for UI applications -->
     <NoWarn>$(NoWarn);CA1031</NoWarn><!-- Catch specific exception - background workers need general catch -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn><!-- Test method naming uses underscores -->
+    <NoWarn>$(NoWarn);CA1003</NoWarn><!-- Project uses EventHandler<T> directly -->
+    <NoWarn>$(NoWarn);CA1308</NoWarn><!-- ToLowerInvariant is fine -->
+    <NoWarn>$(NoWarn);CA1307;CA1310</NoWarn><!-- StringComparison - default is acceptable -->
+    <NoWarn>$(NoWarn);S3267</NoWarn><!-- Loops over LINQ is a style choice -->
+    <NoWarn>$(NoWarn);CA1859</NoWarn><!-- Return type abstraction is intentional -->
+    <NoWarn>$(NoWarn);CA1062</NoWarn><!-- Nullable reference types handle null validation -->
+    <NoWarn>$(NoWarn);S108</NoWarn><!-- Empty catch blocks for OperationCanceledException are intentional -->
   </PropertyGroup>
   <ItemGroup Label="Analyzers">
     <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />

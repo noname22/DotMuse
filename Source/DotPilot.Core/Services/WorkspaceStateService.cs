@@ -106,7 +106,8 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         _isStopping = true;
         try
         {
-            _timerCts?.Cancel();
+            if (_timerCts is not null)
+                await _timerCts.CancelAsync();
 
             var states = _getDocumentStates?.Invoke() ?? [];
             var windows = _getOpenWindows?.Invoke() ?? [];

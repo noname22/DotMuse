@@ -12,23 +12,12 @@ namespace DotPilot.Ui.Views.Tools;
 
 public partial class OutputView : UserControl, IOutputView
 {
-    private string _title = "Output";
-    private string _id = "Output";
     private INotifyCollectionChanged? _currentCollection;
 
     public event EventHandler? ClearRequested;
 
-    public string Title
-    {
-        get => _title;
-        set => _title = value;
-    }
-
-    public string Id
-    {
-        get => _id;
-        set => _id = value;
-    }
+    public string Title { get; set; } = "Output";
+    public string Id { get; set; } = "Output";
 
     public bool CanClose => true;
     public bool CanFloat => true;

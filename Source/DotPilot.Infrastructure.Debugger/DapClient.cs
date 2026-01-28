@@ -53,7 +53,8 @@ public sealed class DapClient : IDisposable
 
     public async Task StopAsync()
     {
-        _readCts?.Cancel();
+        if (_readCts is not null)
+            await _readCts.CancelAsync();
 
         if (_readTask is not null)
         {

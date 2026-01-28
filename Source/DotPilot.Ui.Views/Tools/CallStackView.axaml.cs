@@ -8,22 +8,10 @@ namespace DotPilot.Ui.Views.Tools;
 
 public partial class CallStackView : UserControl, ICallStackView
 {
-    private string _title = "Call Stack";
-    private string _id = "CallStack";
-
     public event EventHandler<StackFrameModel>? FrameDoubleClicked;
 
-    public string Title
-    {
-        get => _title;
-        set => _title = value;
-    }
-
-    public string Id
-    {
-        get => _id;
-        set => _id = value;
-    }
+    public string Title { get; set; } = "Call Stack";
+    public string Id { get; set; } = "CallStack";
 
     public bool CanClose => true;
     public bool CanFloat => true;

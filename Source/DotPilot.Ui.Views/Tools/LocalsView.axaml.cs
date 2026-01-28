@@ -8,22 +8,10 @@ namespace DotPilot.Ui.Views.Tools;
 
 public partial class LocalsView : UserControl, ILocalsView
 {
-    private string _title = "Locals";
-    private string _id = "Locals";
-
     public event EventHandler<VariableModel>? VariableExpanding;
 
-    public string Title
-    {
-        get => _title;
-        set => _title = value;
-    }
-
-    public string Id
-    {
-        get => _id;
-        set => _id = value;
-    }
+    public string Title { get; set; } = "Locals";
+    public string Id { get; set; } = "Locals";
 
     public bool CanClose => true;
     public bool CanFloat => true;

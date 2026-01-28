@@ -256,7 +256,7 @@ public class DotPilotDockFactory : Factory, IDocumentDockService
         }
     }
 
-    private Document WrapWelcomeModel(WelcomeDocumentModel model)
+    private static Document WrapWelcomeModel(WelcomeDocumentModel model)
     {
         var view = new WelcomeDocumentView { DataContext = model };
 

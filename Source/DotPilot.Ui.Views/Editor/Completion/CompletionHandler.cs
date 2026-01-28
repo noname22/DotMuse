@@ -255,7 +255,8 @@ public sealed class CompletionHandler : IDisposable
         char? triggerChar,
         CompletionProviderDelegate provider)
     {
-        _completionCts?.Cancel();
+        if (_completionCts is not null)
+            await _completionCts.CancelAsync();
         _completionCts = new CancellationTokenSource();
         var token = _completionCts.Token;
 

@@ -154,7 +154,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         return folders.Any(f => ExcludedFolders.Contains(f));
     }
 
-    private SolutionTreeNodeModel BuildProjectNode(ProjectInfo project, SolutionTreeNodeModel parent)
+    private static SolutionTreeNodeModel BuildProjectNode(ProjectInfo project, SolutionTreeNodeModel parent)
     {
         var projectNode = new SolutionTreeNodeModel(
             project.Name,
@@ -263,7 +263,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         }
     }
 
-    private bool ApplyFilterToNode(SolutionTreeNodeModel node, string filter, bool hasFilter)
+    private static bool ApplyFilterToNode(SolutionTreeNodeModel node, string filter, bool hasFilter)
     {
         if (!hasFilter)
         {
@@ -538,6 +538,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         }
     }
 
+#pragma warning disable CA1822, S2325
     public void RevealInFileManager(SolutionTreeNodeModel node)
     {
         if (node.IsFile && !string.IsNullOrEmpty(node.FilePath))
@@ -729,6 +730,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
     {
         node.Parent?.Children.Remove(node);
     }
+#pragma warning restore CA1822, S2325
 
     public async Task RemoveProjectFromSolutionAsync(SolutionTreeNodeModel node)
     {

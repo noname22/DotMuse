@@ -68,7 +68,8 @@ public sealed class SignatureHelpHandler : IDisposable
         string documentText,
         SignatureHelpProviderDelegate provider)
     {
-        _signatureHelpCts?.Cancel();
+        if (_signatureHelpCts is not null)
+            await _signatureHelpCts.CancelAsync();
         _signatureHelpCts = new CancellationTokenSource();
         var token = _signatureHelpCts.Token;
 

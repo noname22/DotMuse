@@ -1,5 +1,5 @@
 using System.Threading.Channels;
-using Avalonia.Threading;
+using DotPilot.Abstractions.Threading;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Core.Services;
@@ -13,11 +13,13 @@ public abstract class BackgroundWorkService<TRequest, TResult> : IAsyncDisposabl
     private readonly Task _workerTask;
     private readonly CancellationTokenSource _shutdownCts = new();
     private readonly ILogger _logger;
+    private readonly IDispatcher _dispatcher;
 
     protected CancellationToken ShutdownToken => _shutdownCts.Token;
 
-    protected BackgroundWorkService(ILogger logger)
+    protected BackgroundWorkService(IDispatcher dispatcher, ILogger logger)
     {
+        _dispatcher = dispatcher;
         _logger = logger;
         _workerTask = Task.Run(WorkerLoopAsync);
     }
@@ -52,7 +54,7 @@ public abstract class BackgroundWorkService<TRequest, TResult> : IAsyncDisposabl
                 {
                     var result = await ProcessRequestAsync(request, _shutdownCts.Token);
                     await _outputChannel.Writer.WriteAsync(result, _shutdownCts.Token);
-                    Dispatcher.UIThread.Post(PumpEvents, DispatcherPriority.Default);
+                    _dispatcher.Post(PumpEvents);
                 }
                 catch (OperationCanceledException)
                 {

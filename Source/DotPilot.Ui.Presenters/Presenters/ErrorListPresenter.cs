@@ -1,10 +1,12 @@
 using System.ComponentModel;
-using Avalonia.Threading;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions;
+using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
+using DotPilot.Ui.Abstractions.Models;
+using DotPilot.Ui.Abstractions.Views;
 using DotPilot.Core.Messaging;
 
 namespace DotPilot.Ui.Presenters.Presenters;
@@ -14,6 +16,7 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
     private readonly IDiagnosticsService _diagnosticsService;
     private readonly IMessenger _messenger;
     private readonly AppModel _appModel;
+    private readonly IDispatcher _dispatcher;
 
     public IErrorListView View { get; }
     public ErrorListModel Model { get; }
@@ -21,10 +24,12 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
 
     public ErrorListPresenter(
         IViewFactory viewFactory,
+        IDispatcher dispatcher,
         IDiagnosticsService diagnosticsService,
         IMessenger messenger,
         AppModel appModel)
     {
+        _dispatcher = dispatcher;
         _diagnosticsService = diagnosticsService;
         _messenger = messenger;
         _appModel = appModel;
@@ -64,17 +69,17 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
 
     private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() => UpdateDiagnostics(e.Diagnostics));
+        _dispatcher.Post(() => UpdateDiagnostics(e.Diagnostics));
     }
 
     private void OnDiagnosticAdded(object? sender, DiagnosticAddedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() => AddDiagnostic(e.Diagnostic));
+        _dispatcher.Post(() => AddDiagnostic(e.Diagnostic));
     }
 
     private void OnDiagnosticsCleared(object? sender, DiagnosticsClearedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             Model.Diagnostics.Clear();
             Model.ErrorCount = 0;

@@ -1,21 +1,26 @@
 using Avalonia.Controls;
 using DotPilot.Infrastructure.Build;
 using DotPilot.Abstractions;
+using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Core.Services;
 using DotPilot.Infrastructure.Debugger;
+using DotPilot.Ui.Abstractions.Services;
+using DotPilot.Ui.Abstractions.Views;
 using DotPilot.Ui.Views.Editor;
 using DotPilot.Infrastructure.LanguageServices;
 using DotPilot.Infrastructure.LanguageServices.Queue;
 using DotPilot.Ui.Presenters;
 using DotPilot.Ui.Presenters.Dock;
 using DotPilot.Ui.Presenters.Presenters;
+using DotPilot.Ui.Presenters.Services;
 using DotPilot.Ui.Views;
 using DotPilot.Ui.Views.Documents;
 using DotPilot.Ui.Views.Factories;
+using DotPilot.Ui.Views.Threading;
 using DotPilot.Ui.Views.Tools;
 using DotPilot.Infrastructure.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,6 +52,7 @@ public static class ServiceConfiguration
 
     private static void ConfigureCoreServices(IServiceCollection services)
     {
+        services.AddSingleton<IDispatcher>(AvaloniaDispatcher.Instance);
         services.AddSingleton<IMessenger>(_ => Messenger.Default);
         services.AddSingleton<IPreferencesService, PreferencesService>();
         services.AddSingleton<IRecentSolutionsService, RecentSolutionsService>();

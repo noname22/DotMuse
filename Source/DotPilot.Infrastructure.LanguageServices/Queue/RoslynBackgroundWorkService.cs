@@ -1,5 +1,6 @@
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Abstractions.Threading;
 using DotPilot.Core.Services;
 using Microsoft.Extensions.Logging;
 
@@ -32,11 +33,12 @@ public sealed class RoslynBackgroundWorkService : BackgroundWorkService<RoslynWo
     public event EventHandler<DocumentHighlightResult>? DocumentHighlightsReceived;
 
     public RoslynBackgroundWorkService(
+        IDispatcher dispatcher,
         ICompletionService completionService,
         IDiagnosticsService diagnosticsService,
         INavigationService navigationService,
         ILogger<RoslynBackgroundWorkService> logger)
-        : base(logger)
+        : base(dispatcher, logger)
     {
         _completionService = completionService;
         _diagnosticsService = diagnosticsService;

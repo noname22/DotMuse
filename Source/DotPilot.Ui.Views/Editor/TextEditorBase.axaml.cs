@@ -8,7 +8,7 @@ using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.TextMate;
 using DotPilot.Abstractions.Models;
-using DotPilot.Abstractions.Services;
+using DotPilot.Ui.Abstractions.Services;
 using TextMateSharp.Grammars;
 
 namespace DotPilot.Ui.Views.Editor;

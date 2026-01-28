@@ -1,6 +1,8 @@
+using DotPilot.Abstractions;
+using DotPilot.Abstractions.Models;
 using Material.Icons;
 
-namespace DotPilot.Abstractions.Models;
+namespace DotPilot.Ui.Abstractions.Models;
 
 public class DiagnosticItemModel : ObservableModel
 {

@@ -1,9 +1,10 @@
 using System.Timers;
 using Avalonia.Input;
-using Avalonia.Threading;
 using DotPilot.Abstractions.Services;
+using DotPilot.Abstractions.Threading;
+using DotPilot.Ui.Abstractions.Services;
 
-namespace DotPilot.Core.Services;
+namespace DotPilot.Ui.Presenters.Services;
 
 public sealed class ShortcutManager : IShortcutManager, IDisposable
 {
@@ -13,6 +14,7 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
     private readonly Dictionary<ShortcutKey, RegisteredShortcut> _singleGestureShortcuts = [];
     private readonly Dictionary<ShortcutKey, Dictionary<ShortcutKey, RegisteredShortcut>> _chordShortcuts = [];
     private readonly System.Timers.Timer _chordTimer;
+    private readonly IDispatcher _dispatcher;
 
     private KeyGesture? _pendingFirstGesture;
 
@@ -46,8 +48,9 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
     // Chord feedback
     public event EventHandler<ChordStateChangedEventArgs>? ChordStateChanged;
 
-    public ShortcutManager(IPreferencesService preferencesService)
+    public ShortcutManager(IDispatcher dispatcher, IPreferencesService preferencesService)
     {
+        _dispatcher = dispatcher;
         _chordTimer = new System.Timers.Timer(ChordTimeoutMs);
         _chordTimer.AutoReset = false;
         _chordTimer.Elapsed += OnChordTimeout;
@@ -200,7 +203,7 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
     private void NotifyChordStateChanged()
     {
         var state = CurrentChordState;
-        Dispatcher.UIThread.Post(() => ChordStateChanged?.Invoke(this, new ChordStateChangedEventArgs(state)));
+        _dispatcher.Post(() => ChordStateChanged?.Invoke(this, new ChordStateChangedEventArgs(state)));
     }
 
     private static bool ContextMatches(ShortcutContext shortcutContext, ShortcutContext callingContext)
@@ -212,7 +215,7 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
 
     private void RaiseEvent(ShortcutAction action)
     {
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             switch (action)
             {

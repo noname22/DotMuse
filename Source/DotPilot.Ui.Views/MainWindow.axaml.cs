@@ -9,6 +9,7 @@ using DotPilot.Abstractions.Models;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
+using DotPilot.Ui.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Ui.Views.Dialogs;
 using DotPilot.Ui.Views.Utilities;

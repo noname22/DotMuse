@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using DotPilot.App.Services;
 using DotPilot.Core;
 using DotPilot.Abstractions.Services;
+using DotPilot.Ui.Abstractions.Services;
 using DotPilot.Ui.Views.Editor;
 using DotPilot.Ui.Presenters.Presenters;
 using Microsoft.Extensions.DependencyInjection;

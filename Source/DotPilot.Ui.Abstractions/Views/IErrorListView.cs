@@ -1,6 +1,7 @@
-using DotPilot.Abstractions.Models;
+using DotPilot.Abstractions;
+using DotPilot.Ui.Abstractions.Models;
 
-namespace DotPilot.Abstractions.Views;
+namespace DotPilot.Ui.Abstractions.Views;
 
 public interface IErrorListView : IDockableView
 {

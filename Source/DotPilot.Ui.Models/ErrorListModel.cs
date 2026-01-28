@@ -1,5 +1,5 @@
 using DotPilot.Abstractions;
-using DotPilot.Abstractions.Models;
+using DotPilot.Ui.Abstractions.Models;
 
 using System.Collections.ObjectModel;
 

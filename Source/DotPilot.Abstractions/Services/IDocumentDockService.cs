@@ -5,7 +5,6 @@ namespace DotPilot.Abstractions.Services;
 public interface IDocumentDockService
 {
     object Layout { get; }
-    event EventHandler? ActiveDocumentChanged;
 
     void OpenDocument(object model);
     void CloseDocument(string filePath);

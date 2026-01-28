@@ -5,7 +5,7 @@ using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
-using DotPilot.Infrastructure.LanguageServices.Queue;
+using DotPilot.Infrastructure.LanguageServices;
 using DotPilot.Infrastructure.Workspace;
 using Microsoft.CodeAnalysis;
 using Location = DotPilot.Abstractions.Models.Location;
@@ -90,18 +90,14 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
 
         _messenger.Register<BreakpointChangedMessage>(this, OnBreakpointChanged, ThreadOption.UIThread);
 
-        _roslynBackgroundWorkService.GoToDefinitionReceived += OnGoToDefinitionReceived;
-        _roslynBackgroundWorkService.FindImplementationsReceived += OnFindImplementationsReceived;
-        _roslynBackgroundWorkService.FindReferencesReceived += OnFindReferencesReceived;
+        _messenger.Register<GoToDefinitionResult>(this, OnGoToDefinitionReceived, ThreadOption.UIThread);
+        _messenger.Register<FindImplementationsResult>(this, OnFindImplementationsReceived, ThreadOption.UIThread);
+        _messenger.Register<FindReferencesResult>(this, OnFindReferencesReceived, ThreadOption.UIThread);
     }
 
     private void UnsubscribeFromServiceEvents()
     {
         _messenger.UnregisterAll(this);
-
-        _roslynBackgroundWorkService.GoToDefinitionReceived -= OnGoToDefinitionReceived;
-        _roslynBackgroundWorkService.FindImplementationsReceived -= OnFindImplementationsReceived;
-        _roslynBackgroundWorkService.FindReferencesReceived -= OnFindReferencesReceived;
     }
 
     private void OnViewUnloaded(object? sender, EventArgs e)
@@ -183,27 +179,27 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
         _roslynBackgroundWorkService.Request(new FindReferencesRequest(e.FilePath, e.Line, e.Column));
     }
 
-    private void OnGoToDefinitionReceived(object? sender, GoToDefinitionResult e)
+    private void OnGoToDefinitionReceived(GoToDefinitionResult result)
     {
-        if (e.Success && e.Locations is { Count: > 0 })
+        if (result.Success && result.Locations is { Count: > 0 })
         {
-            NavigateToLocations(e.Locations);
+            NavigateToLocations(result.Locations);
         }
     }
 
-    private void OnFindImplementationsReceived(object? sender, FindImplementationsResult e)
+    private void OnFindImplementationsReceived(FindImplementationsResult result)
     {
-        if (e.Success && e.Locations is { Count: > 0 })
+        if (result.Success && result.Locations is { Count: > 0 })
         {
-            NavigateToLocations(e.Locations);
+            NavigateToLocations(result.Locations);
         }
     }
 
-    private void OnFindReferencesReceived(object? sender, FindReferencesResult e)
+    private void OnFindReferencesReceived(FindReferencesResult result)
     {
-        if (e.Success && e.Locations is { Count: > 0 })
+        if (result.Success && result.Locations is { Count: > 0 })
         {
-            NavigateToLocations(e.Locations, alwaysShowPopup: true);
+            NavigateToLocations(result.Locations, alwaysShowPopup: true);
         }
     }
 

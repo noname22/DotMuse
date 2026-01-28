@@ -65,3 +65,12 @@ public sealed record CloseWindowRequestedMessage;
 
 // Breakpoint messages
 public sealed record BreakpointChangedMessage(Breakpoint Breakpoint, BreakpointChangeKind ChangeKind);
+
+// Document dock messages
+public sealed record ActiveDocumentChangedMessage;
+
+// Recent solutions messages
+public sealed record RecentSolutionsChangedMessage;
+
+// Tool download messages
+public sealed record ToolDownloadProgressMessage(string ToolName, DownloadPhase Phase, int ProgressPercentage, string? Message);

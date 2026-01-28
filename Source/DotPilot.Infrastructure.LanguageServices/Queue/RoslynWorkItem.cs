@@ -1,7 +1,7 @@
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 
-namespace DotPilot.Infrastructure.LanguageServices.Queue;
+namespace DotPilot.Infrastructure.LanguageServices;
 
 public abstract record RoslynWorkRequest
 {

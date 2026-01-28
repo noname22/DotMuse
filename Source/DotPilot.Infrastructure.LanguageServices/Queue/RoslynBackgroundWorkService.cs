@@ -1,10 +1,11 @@
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Threading;
+using DotPilot.Core.Messaging;
 using DotPilot.Core.Services;
 using Microsoft.Extensions.Logging;
 
-namespace DotPilot.Infrastructure.LanguageServices.Queue;
+namespace DotPilot.Infrastructure.LanguageServices;
 
 public sealed class RoslynBackgroundWorkService : BackgroundWorkService<RoslynWorkRequest, RoslynWorkResult>, IRoslynBackgroundWorkService
 {
@@ -15,6 +16,7 @@ public sealed class RoslynBackgroundWorkService : BackgroundWorkService<RoslynWo
     private readonly ICompletionService _completionService;
     private readonly IDiagnosticsService _diagnosticsService;
     private readonly INavigationService _navigationService;
+    private readonly IMessenger _messenger;
     private readonly ILogger<RoslynBackgroundWorkService> _logger;
 
     private sealed class CachedCompletionSession
@@ -23,26 +25,19 @@ public sealed class RoslynBackgroundWorkService : BackgroundWorkService<RoslynWo
         public required DateTime CreatedAt { get; init; }
     }
 
-    public event EventHandler<CompletionResult>? CompletionReceived;
-    public event EventHandler<SignatureHelpResult>? SignatureHelpReceived;
-    public event EventHandler<HoverInfoResult>? HoverInfoReceived;
-    public event EventHandler<DiagnosticsResult>? DiagnosticsReceived;
-    public event EventHandler<GoToDefinitionResult>? GoToDefinitionReceived;
-    public event EventHandler<FindReferencesResult>? FindReferencesReceived;
-    public event EventHandler<FindImplementationsResult>? FindImplementationsReceived;
-    public event EventHandler<DocumentHighlightResult>? DocumentHighlightsReceived;
-
     public RoslynBackgroundWorkService(
         IDispatcher dispatcher,
         ICompletionService completionService,
         IDiagnosticsService diagnosticsService,
         INavigationService navigationService,
+        IMessenger messenger,
         ILogger<RoslynBackgroundWorkService> logger)
         : base(dispatcher, logger)
     {
         _completionService = completionService;
         _diagnosticsService = diagnosticsService;
         _navigationService = navigationService;
+        _messenger = messenger;
         _logger = logger;
     }
 
@@ -76,40 +71,7 @@ public sealed class RoslynBackgroundWorkService : BackgroundWorkService<RoslynWo
 
     protected override void DispatchResult(RoslynWorkResult result)
     {
-        switch (result)
-        {
-            case CompletionResult r:
-                CompletionReceived?.Invoke(this, r);
-                break;
-
-            case SignatureHelpResult r:
-                SignatureHelpReceived?.Invoke(this, r);
-                break;
-
-            case HoverInfoResult r:
-                HoverInfoReceived?.Invoke(this, r);
-                break;
-
-            case DiagnosticsResult r:
-                DiagnosticsReceived?.Invoke(this, r);
-                break;
-
-            case GoToDefinitionResult r:
-                GoToDefinitionReceived?.Invoke(this, r);
-                break;
-
-            case FindReferencesResult r:
-                FindReferencesReceived?.Invoke(this, r);
-                break;
-
-            case FindImplementationsResult r:
-                FindImplementationsReceived?.Invoke(this, r);
-                break;
-
-            case DocumentHighlightResult r:
-                DocumentHighlightsReceived?.Invoke(this, r);
-                break;
-        }
+        _messenger.Send(result);
     }
 
     private async Task<CompletionResult> ProcessCompletionAsync(CompletionRequest request)

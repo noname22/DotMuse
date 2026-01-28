@@ -44,7 +44,6 @@ public class DotPilotDockFactory : Factory, IDocumentDockService
 
     public IDocumentDock? DocumentDock => _documentDock;
     public object Layout => _rootDock!;
-    public event EventHandler? ActiveDocumentChanged;
 
     public override IRootDock CreateLayout()
     {
@@ -210,7 +209,7 @@ public class DotPilotDockFactory : Factory, IDocumentDockService
     {
         if (e.PropertyName == nameof(IDocumentDock.ActiveDockable))
         {
-            ActiveDocumentChanged?.Invoke(this, EventArgs.Empty);
+            _messenger.Send(new ActiveDocumentChangedMessage());
         }
     }
 
@@ -243,7 +242,7 @@ public class DotPilotDockFactory : Factory, IDocumentDockService
         };
 
         RefreshWelcomeRecentSolutions(model);
-        _recentSolutionsService.RecentSolutionsChanged += (_, _) => RefreshWelcomeRecentSolutions(model);
+        _messenger.Register<RecentSolutionsChangedMessage>(model, _ => RefreshWelcomeRecentSolutions(model));
 
         return model;
     }

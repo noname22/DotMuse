@@ -1,7 +1,7 @@
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
-using DotPilot.Infrastructure.LanguageServices.Queue;
+using DotPilot.Infrastructure.LanguageServices;
 
 namespace DotPilot.Ui.Views.Editor;
 

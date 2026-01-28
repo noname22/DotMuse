@@ -10,11 +10,6 @@ public interface IToolDownloadService
     /// Returns the path to the tool executable.
     /// </summary>
     Task<string> EnsureToolAvailableAsync(string toolName, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Event raised to report download progress.
-    /// </summary>
-    event EventHandler<ToolDownloadProgressEventArgs>? DownloadProgress;
 }
 
 public sealed class ToolDownloadProgressEventArgs : EventArgs

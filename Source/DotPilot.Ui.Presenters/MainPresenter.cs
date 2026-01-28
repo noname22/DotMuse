@@ -20,7 +20,6 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
     private readonly IBuildService _buildService;
     private readonly IDebugService _debugService;
     private readonly IBreakpointService _breakpointService;
-    private readonly IToolDownloadService _toolDownloadService;
     private readonly IFileDialogService _fileDialogService;
     private readonly IRecentSolutionsService _recentSolutionsService;
     private readonly IWorkspaceStateService _workspaceStateService;
@@ -42,7 +41,6 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         IBuildService buildService,
         IDebugService debugService,
         IBreakpointService breakpointService,
-        IToolDownloadService toolDownloadService,
         IFileDialogService fileDialogService,
         IRecentSolutionsService recentSolutionsService,
         IWorkspaceStateService workspaceStateService,
@@ -55,7 +53,6 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _buildService = buildService;
         _debugService = debugService;
         _breakpointService = breakpointService;
-        _toolDownloadService = toolDownloadService;
         _fileDialogService = fileDialogService;
         _recentSolutionsService = recentSolutionsService;
         _workspaceStateService = workspaceStateService;
@@ -124,10 +121,10 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
     private void InitializeRecentSolutions()
     {
         RefreshRecentSolutions();
-        _recentSolutionsService.RecentSolutionsChanged += OnRecentSolutionsChanged;
+        _messenger.Register<RecentSolutionsChangedMessage>(this, OnRecentSolutionsChanged, ThreadOption.UIThread);
     }
 
-    private void OnRecentSolutionsChanged(object? sender, EventArgs e)
+    private void OnRecentSolutionsChanged(RecentSolutionsChangedMessage _)
     {
         RefreshRecentSolutions();
     }
@@ -148,8 +145,8 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _messenger.Register<BuildStartedMessage>(this, OnBuildStarted, ThreadOption.UIThread);
         _messenger.Register<BuildCompletedMessage>(this, OnBuildCompleted, ThreadOption.UIThread);
         _messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
-        _toolDownloadService.DownloadProgress += OnToolDownloadProgress;
-        _dockService.ActiveDocumentChanged += OnActiveDocumentChanged;
+        _messenger.Register<ActiveDocumentChangedMessage>(this, OnActiveDocumentChanged, ThreadOption.UIThread);
+        _messenger.Register<ToolDownloadProgressMessage>(this, OnToolDownloadProgress, ThreadOption.UIThread);
 
         Model.PropertyChanged += OnModelPropertyChanged;
     }
@@ -179,11 +176,11 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         return new ActiveItemState(filePath, windowName);
     }
 
-    private void OnToolDownloadProgress(object? sender, ToolDownloadProgressEventArgs e)
+    private void OnToolDownloadProgress(ToolDownloadProgressMessage msg)
     {
-        if (e.Message is not null)
+        if (msg.Message is not null)
         {
-            Model.StatusText = e.Message;
+            Model.StatusText = msg.Message;
         }
     }
 
@@ -268,7 +265,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         Model.CanStep = Model.DebugState == DebugState.Paused;
     }
 
-    private void OnActiveDocumentChanged(object? sender, EventArgs e)
+    private void OnActiveDocumentChanged(ActiveDocumentChangedMessage _)
     {
         UpdateTrackedDocument();
     }

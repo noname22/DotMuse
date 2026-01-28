@@ -1,4 +1,5 @@
 using DotPilot.Abstractions.Services;
+using DotPilot.Core.Messaging;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Infrastructure.Debugger;
@@ -6,14 +7,14 @@ namespace DotPilot.Infrastructure.Debugger;
 public sealed class ToolDownloadService : IToolDownloadService, IDisposable
 {
     private readonly ILoggerFactory _loggerFactory;
+    private readonly IMessenger _messenger;
     private readonly HttpClient _httpClient;
     private readonly SemaphoreSlim _downloadSemaphore = new(1, 1);
 
-    public event EventHandler<ToolDownloadProgressEventArgs>? DownloadProgress;
-
-    public ToolDownloadService(ILoggerFactory loggerFactory)
+    public ToolDownloadService(ILoggerFactory loggerFactory, IMessenger messenger)
     {
         _loggerFactory = loggerFactory;
+        _messenger = messenger;
         _httpClient = new HttpClient();
     }
 
@@ -74,7 +75,7 @@ public sealed class ToolDownloadService : IToolDownloadService, IDisposable
 
     private void OnDownloadProgress(object? sender, ToolDownloadProgressEventArgs e)
     {
-        DownloadProgress?.Invoke(this, e);
+        _messenger.Send(new ToolDownloadProgressMessage(e.ToolName, e.Phase, e.ProgressPercentage, e.Message));
     }
 
     private static string? FindInPath(string executableName)

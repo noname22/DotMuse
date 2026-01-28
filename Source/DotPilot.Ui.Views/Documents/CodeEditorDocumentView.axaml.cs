@@ -7,7 +7,7 @@ using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Views;
 using DotPilot.Core.Messaging;
 using DotPilot.Ui.Views.Editor;
-using DotPilot.Infrastructure.LanguageServices.Queue;
+using DotPilot.Infrastructure.LanguageServices;
 using DotPilot.Ui.Models.Documents;
 using DotPilot.Infrastructure.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,9 +91,10 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
             if (_roslynBackgroundWorkService is not null)
             {
                 csharpEditor.RoslynBackgroundWorkService = _roslynBackgroundWorkService;
-                _roslynBackgroundWorkService.GoToDefinitionReceived += OnGoToDefinitionReceived;
-                _roslynBackgroundWorkService.FindImplementationsReceived += OnFindImplementationsReceived;
-                _roslynBackgroundWorkService.FindReferencesReceived += OnFindReferencesReceived;
+                csharpEditor.Messenger = _messenger;
+                _messenger?.Register<GoToDefinitionResult>(this, OnGoToDefinitionReceived);
+                _messenger?.Register<FindImplementationsResult>(this, OnFindImplementationsReceived);
+                _messenger?.Register<FindReferencesResult>(this, OnFindReferencesReceived);
             }
             else
             {
@@ -147,14 +148,8 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
                 csharpEditor.FindReferencesRequested -= OnFindReferencesRequested;
                 csharpEditor.NavigationLocationSelected -= OnNavigationLocationSelected;
                 csharpEditor.RoslynBackgroundWorkService = null;
+                csharpEditor.Messenger = null;
             }
-        }
-
-        if (_roslynBackgroundWorkService is not null)
-        {
-            _roslynBackgroundWorkService.GoToDefinitionReceived -= OnGoToDefinitionReceived;
-            _roslynBackgroundWorkService.FindImplementationsReceived -= OnFindImplementationsReceived;
-            _roslynBackgroundWorkService.FindReferencesReceived -= OnFindReferencesReceived;
         }
 
         _messenger?.UnregisterAll(this);
@@ -193,19 +188,19 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
         _roslynBackgroundWorkService?.Request(new FindImplementationsRequest(e.FilePath, e.Line, e.Column));
     }
 
-    private void OnGoToDefinitionReceived(object? sender, GoToDefinitionResult e)
+    private void OnGoToDefinitionReceived(GoToDefinitionResult result)
     {
-        if (e.Success && e.Locations is { Count: > 0 })
+        if (result.Success && result.Locations is { Count: > 0 })
         {
-            NavigateToLocations(e.Locations);
+            NavigateToLocations(result.Locations);
         }
     }
 
-    private void OnFindImplementationsReceived(object? sender, FindImplementationsResult e)
+    private void OnFindImplementationsReceived(FindImplementationsResult result)
     {
-        if (e.Success && e.Locations is { Count: > 0 })
+        if (result.Success && result.Locations is { Count: > 0 })
         {
-            NavigateToLocations(e.Locations);
+            NavigateToLocations(result.Locations);
         }
     }
 
@@ -214,11 +209,11 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
         _roslynBackgroundWorkService?.Request(new FindReferencesRequest(e.FilePath, e.Line, e.Column));
     }
 
-    private void OnFindReferencesReceived(object? sender, FindReferencesResult e)
+    private void OnFindReferencesReceived(FindReferencesResult result)
     {
-        if (e.Success && e.Locations is { Count: > 0 })
+        if (result.Success && result.Locations is { Count: > 0 })
         {
-            NavigateToLocations(e.Locations, alwaysShowPopup: true);
+            NavigateToLocations(result.Locations, alwaysShowPopup: true);
         }
     }
 

@@ -13,7 +13,6 @@ using DotPilot.Ui.Abstractions.Services;
 using DotPilot.Ui.Abstractions.Views;
 using DotPilot.Ui.Views.Editor;
 using DotPilot.Infrastructure.LanguageServices;
-using DotPilot.Infrastructure.LanguageServices.Queue;
 using DotPilot.Ui.Presenters;
 using DotPilot.Ui.Views;
 using DotPilot.Ui.Views.Dock;

@@ -9,13 +9,14 @@ using Material.Icons.Avalonia;
 using AvaloniaEdit.Document;
 using Avalonia.Threading;
 using DotPilot.Abstractions.Services;
+using DotPilot.Core.Messaging;
 using DiagnosticInfo = DotPilot.Abstractions.Models.DiagnosticInfo;
 using DiagnosticSeverity = DotPilot.Abstractions.Models.DiagnosticSeverity;
 using Location = DotPilot.Abstractions.Models.Location;
 using DotPilot.Ui.Views.Editor.Completion;
 using DotPilot.Ui.Views.Editor.Navigation;
 using DotPilot.Ui.Views.Editor.SignatureHelp;
-using DotPilot.Infrastructure.LanguageServices.Queue;
+using DotPilot.Infrastructure.LanguageServices;
 
 namespace DotPilot.Ui.Views.Editor;
 
@@ -35,31 +36,41 @@ public class CSharpCodeEditor : TextEditorBase
     public CompletionProviderDelegate? CompletionProvider { get; set; }
 
     private IRoslynBackgroundWorkService? _roslynBackgroundWorkService;
+    private IMessenger? _messenger;
 
     public IRoslynBackgroundWorkService? RoslynBackgroundWorkService
     {
         get => _roslynBackgroundWorkService;
         set
         {
-            if (_roslynBackgroundWorkService is not null)
-            {
-                _roslynBackgroundWorkService.CompletionReceived -= OnCompletionReceived;
-                _roslynBackgroundWorkService.SignatureHelpReceived -= OnSignatureHelpReceived;
-                _roslynBackgroundWorkService.DocumentHighlightsReceived -= OnDocumentHighlightsReceived;
-            }
-
             _roslynBackgroundWorkService = value;
 
             if (_completionHandler is not null)
             {
                 _completionHandler.BackgroundWorkService = value;
             }
+        }
+    }
 
-            if (_roslynBackgroundWorkService is not null)
+    public IMessenger? Messenger
+    {
+        get => _messenger;
+        set
+        {
+            if (_messenger is not null)
             {
-                _roslynBackgroundWorkService.CompletionReceived += OnCompletionReceived;
-                _roslynBackgroundWorkService.SignatureHelpReceived += OnSignatureHelpReceived;
-                _roslynBackgroundWorkService.DocumentHighlightsReceived += OnDocumentHighlightsReceived;
+                _messenger.Unregister<CompletionResult>(this);
+                _messenger.Unregister<SignatureHelpResult>(this);
+                _messenger.Unregister<DocumentHighlightResult>(this);
+            }
+
+            _messenger = value;
+
+            if (_messenger is not null)
+            {
+                _messenger.Register<CompletionResult>(this, OnCompletionReceived);
+                _messenger.Register<SignatureHelpResult>(this, OnSignatureHelpReceived);
+                _messenger.Register<DocumentHighlightResult>(this, OnDocumentHighlightsReceived);
             }
         }
     }
@@ -117,11 +128,11 @@ public class CSharpCodeEditor : TextEditorBase
             ShortcutManager.FindReferencesRequested -= OnFindReferencesRequested;
         }
 
-        if (_roslynBackgroundWorkService is not null)
+        if (_messenger is not null)
         {
-            _roslynBackgroundWorkService.CompletionReceived -= OnCompletionReceived;
-            _roslynBackgroundWorkService.SignatureHelpReceived -= OnSignatureHelpReceived;
-            _roslynBackgroundWorkService.DocumentHighlightsReceived -= OnDocumentHighlightsReceived;
+            _messenger.Unregister<CompletionResult>(this);
+            _messenger.Unregister<SignatureHelpResult>(this);
+            _messenger.Unregister<DocumentHighlightResult>(this);
         }
     }
 
@@ -242,10 +253,10 @@ public class CSharpCodeEditor : TextEditorBase
         }
     }
 
-    private void OnCompletionReceived(object? sender, CompletionResult result) =>
+    private void OnCompletionReceived(CompletionResult result) =>
         _completionHandler?.OnCompletionReceived(result);
 
-    private void OnSignatureHelpReceived(object? sender, SignatureHelpResult result) =>
+    private void OnSignatureHelpReceived(SignatureHelpResult result) =>
         _signatureHelpHandler?.OnResultReceived(result);
 
     private void OnCaretPositionChangedForHighlight(object? sender, EventArgs e)
@@ -275,7 +286,7 @@ public class CSharpCodeEditor : TextEditorBase
         });
     }
 
-    private void OnDocumentHighlightsReceived(object? sender, DocumentHighlightResult result)
+    private void OnDocumentHighlightsReceived(DocumentHighlightResult result)
     {
         if (result.RequestId != _lastHighlightRequestId) return;
         if (InternalEditor is null) return;

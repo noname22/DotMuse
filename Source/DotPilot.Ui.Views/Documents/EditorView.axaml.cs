@@ -5,7 +5,7 @@ using DotPilot.Abstractions.Models;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Ui.Views.Editor;
-using DotPilot.Infrastructure.LanguageServices.Queue;
+using DotPilot.Infrastructure.LanguageServices;
 using Microsoft.Extensions.DependencyInjection;
 using Location = DotPilot.Abstractions.Models.Location;
 using ViewBreakpointToggledEventArgs = DotPilot.Abstractions.Views.BreakpointToggledEventArgs;

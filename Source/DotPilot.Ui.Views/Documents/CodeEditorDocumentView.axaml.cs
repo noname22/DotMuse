@@ -77,10 +77,7 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
         _messenger = _services?.GetService<IMessenger>();
 
         _breakpointService = _services?.GetService<IBreakpointService>();
-        if (_breakpointService is not null)
-        {
-            _breakpointService.BreakpointChanged += OnBreakpointChanged;
-        }
+        _messenger?.Register<BreakpointChangedMessage>(this, OnBreakpointChanged);
         SyncBreakpointsToMargin(_editor);
 
         if (_editor is CSharpCodeEditor csharpEditor)
@@ -110,23 +107,19 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
         }
 
         _debugService = _services?.GetService<IDebugService>();
-        if (_debugService is not null)
+        _messenger?.Register<DebugStoppedMessage>(this, OnDebugStopped);
+        _messenger?.Register<DebugStateChangedMessage>(this, OnDebugStateChanged);
+        if (_debugService is not null && _debugService.State == DebugState.Paused)
         {
-            _debugService.Stopped += OnDebugStopped;
-            _debugService.StateChanged += OnDebugStateChanged;
-
-            if (_debugService.State == DebugState.Paused)
-            {
-                _ = UpdateExecutionLineAsync();
-            }
+            _ = UpdateExecutionLineAsync();
         }
 
         _diagnosticsService = _services?.GetService<IDiagnosticsService>();
+        _messenger?.Register<DiagnosticsChangedMessage>(this, OnDiagnosticsChanged);
+        _messenger?.Register<DiagnosticAddedMessage>(this, OnDiagnosticAdded);
+        _messenger?.Register<DiagnosticsClearedMessage>(this, OnDiagnosticsCleared);
         if (_diagnosticsService is not null)
         {
-            _diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
-            _diagnosticsService.DiagnosticAdded += OnDiagnosticAdded;
-            _diagnosticsService.DiagnosticsCleared += OnDiagnosticsCleared;
             UpdateDiagnostics();
 
             if (_editorFilePath is not null)
@@ -164,23 +157,7 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
             _roslynBackgroundWorkService.FindReferencesReceived -= OnFindReferencesReceived;
         }
 
-        if (_debugService is not null)
-        {
-            _debugService.Stopped -= OnDebugStopped;
-            _debugService.StateChanged -= OnDebugStateChanged;
-        }
-
-        if (_diagnosticsService is not null)
-        {
-            _diagnosticsService.DiagnosticsChanged -= OnDiagnosticsChanged;
-            _diagnosticsService.DiagnosticAdded -= OnDiagnosticAdded;
-            _diagnosticsService.DiagnosticsCleared -= OnDiagnosticsCleared;
-        }
-
-        if (_breakpointService is not null)
-        {
-            _breakpointService.BreakpointChanged -= OnBreakpointChanged;
-        }
+        _messenger?.UnregisterAll(this);
     }
 
     private void OnBreakpointToggled(object? sender, EditorBreakpointToggledEventArgs e)
@@ -188,16 +165,16 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
         _breakpointService?.ToggleBreakpoint(e.FilePath, e.Line);
     }
 
-    private void OnBreakpointChanged(object? sender, BreakpointChangedEventArgs e)
+    private void OnBreakpointChanged(BreakpointChangedMessage msg)
     {
         if (_editor is null || _editorFilePath is null) return;
-        if (!string.Equals(e.Breakpoint.FilePath, _editorFilePath, StringComparison.OrdinalIgnoreCase)) return;
+        if (!string.Equals(msg.Breakpoint.FilePath, _editorFilePath, StringComparison.OrdinalIgnoreCase)) return;
 
         Dispatcher.UIThread.Post(() =>
         {
-            var enabled = e.ChangeKind is BreakpointChangeKind.Added or BreakpointChangeKind.Verified
-                          || (e.ChangeKind == BreakpointChangeKind.Modified && e.Breakpoint.IsEnabled);
-            _editor.SetBreakpoint(e.Breakpoint.Line, enabled);
+            var enabled = msg.ChangeKind is BreakpointChangeKind.Added or BreakpointChangeKind.Verified
+                          || (msg.ChangeKind == BreakpointChangeKind.Modified && msg.Breakpoint.IsEnabled);
+            _editor.SetBreakpoint(msg.Breakpoint.Line, enabled);
         });
     }
 
@@ -304,14 +281,14 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
         }
     }
 
-    private void OnDebugStopped(object? sender, DebugStoppedEventArgs e)
+    private void OnDebugStopped(DebugStoppedMessage msg)
     {
-        _ = UpdateExecutionLineAsync(e.ThreadId);
+        _ = UpdateExecutionLineAsync(msg.ThreadId);
     }
 
-    private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
+    private void OnDebugStateChanged(DebugStateChangedMessage msg)
     {
-        if (e.NewState is DebugState.Running or DebugState.Idle)
+        if (msg.NewState is DebugState.Running or DebugState.Idle)
         {
             Dispatcher.UIThread.Post(() => _editor?.SetCurrentExecutionLine(null));
         }
@@ -350,12 +327,12 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
         }
     }
 
-    private void OnDiagnosticsCleared(object? sender, DiagnosticsClearedEventArgs e)
+    private void OnDiagnosticsCleared(DiagnosticsClearedMessage msg)
     {
         var cachedPath = _editorFilePath;
         if (cachedPath is null) return;
 
-        if (e.FilePath is null || string.Equals(e.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
+        if (msg.FilePath is null || string.Equals(msg.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
         {
             Dispatcher.UIThread.Post(() =>
             {
@@ -367,23 +344,23 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
         }
     }
 
-    private void OnDiagnosticAdded(object? sender, DiagnosticAddedEventArgs e)
+    private void OnDiagnosticAdded(DiagnosticAddedMessage msg)
     {
         var cachedPath = _editorFilePath;
         if (cachedPath is null) return;
 
-        if (string.Equals(e.Diagnostic.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(msg.Diagnostic.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
         {
             Dispatcher.UIThread.Post(UpdateDiagnostics);
         }
     }
 
-    private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
+    private void OnDiagnosticsChanged(DiagnosticsChangedMessage msg)
     {
         var cachedPath = _editorFilePath;
         if (cachedPath is null) return;
 
-        if (e.FilePath is null || string.Equals(e.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
+        if (msg.FilePath is null || string.Equals(msg.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
         {
             Dispatcher.UIThread.Post(UpdateDiagnostics);
         }

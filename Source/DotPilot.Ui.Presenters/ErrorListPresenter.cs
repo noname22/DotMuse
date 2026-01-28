@@ -1,10 +1,8 @@
 using System.ComponentModel;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions;
-using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
-using DotPilot.Abstractions.Services;
 using DotPilot.Ui.Abstractions.Models;
 using DotPilot.Ui.Abstractions.Views;
 using DotPilot.Core.Messaging;
@@ -13,10 +11,8 @@ namespace DotPilot.Ui.Presenters;
 
 public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
 {
-    private readonly IDiagnosticsService _diagnosticsService;
     private readonly IMessenger _messenger;
     private readonly AppModel _appModel;
-    private readonly IDispatcher _dispatcher;
 
     public IErrorListView View { get; }
     public ErrorListModel Model { get; }
@@ -24,13 +20,9 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
 
     public ErrorListPresenter(
         IViewFactory viewFactory,
-        IDispatcher dispatcher,
-        IDiagnosticsService diagnosticsService,
         IMessenger messenger,
         AppModel appModel)
     {
-        _dispatcher = dispatcher;
-        _diagnosticsService = diagnosticsService;
         _messenger = messenger;
         _appModel = appModel;
 
@@ -43,9 +35,9 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
         View.DiagnosticDoubleClicked += OnDiagnosticDoubleClicked;
         Model.PropertyChanged += OnModelPropertyChanged;
 
-        _diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
-        _diagnosticsService.DiagnosticAdded += OnDiagnosticAdded;
-        _diagnosticsService.DiagnosticsCleared += OnDiagnosticsCleared;
+        messenger.Register<DiagnosticsChangedMessage>(this, OnDiagnosticsChanged, ThreadOption.UIThread);
+        messenger.Register<DiagnosticAddedMessage>(this, OnDiagnosticAdded, ThreadOption.UIThread);
+        messenger.Register<DiagnosticsClearedMessage>(this, OnDiagnosticsCleared, ThreadOption.UIThread);
     }
 
     private void OnDiagnosticDoubleClicked(object? sender, DiagnosticItemModel item)
@@ -67,26 +59,23 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
         }
     }
 
-    private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
+    private void OnDiagnosticsChanged(DiagnosticsChangedMessage msg)
     {
-        _dispatcher.Post(() => UpdateDiagnostics(e.Diagnostics));
+        UpdateDiagnostics(msg.Diagnostics);
     }
 
-    private void OnDiagnosticAdded(object? sender, DiagnosticAddedEventArgs e)
+    private void OnDiagnosticAdded(DiagnosticAddedMessage msg)
     {
-        _dispatcher.Post(() => AddDiagnostic(e.Diagnostic));
+        AddDiagnostic(msg.Diagnostic);
     }
 
-    private void OnDiagnosticsCleared(object? sender, DiagnosticsClearedEventArgs e)
+    private void OnDiagnosticsCleared(DiagnosticsClearedMessage msg)
     {
-        _dispatcher.Post(() =>
-        {
-            Model.Diagnostics.Clear();
-            Model.ErrorCount = 0;
-            Model.WarningCount = 0;
-            Model.MessageCount = 0;
-            SyncCountsToAppModel();
-        });
+        Model.Diagnostics.Clear();
+        Model.ErrorCount = 0;
+        Model.WarningCount = 0;
+        Model.MessageCount = 0;
+        SyncCountsToAppModel();
     }
 
     private void AddDiagnostic(DiagnosticInfo diagnostic)

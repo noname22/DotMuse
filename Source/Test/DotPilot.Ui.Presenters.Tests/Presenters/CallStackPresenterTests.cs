@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
-using DotPilot.Abstractions.Threading;
 using DotPilot.Abstractions.Views;
 using DotPilot.Core.Messaging;
 using DotPilot.Ui.Models;
@@ -16,8 +15,7 @@ public class CallStackPresenterTests
     private readonly Mock<ICallStackView> _viewMock;
     private readonly Mock<IViewFactory> _viewFactoryMock;
     private readonly Mock<IDebugService> _debugServiceMock;
-    private readonly Mock<IMessenger> _messengerMock;
-    private readonly Mock<IDispatcher> _dispatcherMock;
+    private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
     private readonly CallStackPresenter _sut;
 
@@ -32,18 +30,14 @@ public class CallStackPresenterTests
             .Setup(s => s.GetStackFramesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<StackFrame>());
 
-        _messengerMock = new Mock<IMessenger>();
-
-        _dispatcherMock = new Mock<IDispatcher>();
-        _dispatcherMock.Setup(d => d.Post(It.IsAny<Action>())).Callback<Action>(action => action());
+        _messenger = new TestMessenger();
 
         _appModel = new AppModel();
 
         _sut = new CallStackPresenter(
             _viewFactoryMock.Object,
             _debugServiceMock.Object,
-            _messengerMock.Object,
-            _dispatcherMock.Object,
+            _messenger,
             _appModel);
     }
 
@@ -86,17 +80,20 @@ public class CallStackPresenterTests
     {
         // Arrange
         var frame = CreateStackFrameModel(filePath: "/path/to/file.cs", line: 42, column: 10);
+        NavigateToLocationMessage? capturedMessage = null;
+        var recipient = new object();
+        _messenger.Register<NavigateToLocationMessage>(recipient, msg => capturedMessage = msg);
 
         // Act
         RaiseFrameDoubleClicked(frame);
 
         // Assert
-        _messengerMock.Verify(m => m.Send(It.Is<NavigateToLocationMessage>(msg =>
-            msg.Location.FilePath == "/path/to/file.cs" &&
-            msg.Location.StartLine == 42 &&
-            msg.Location.StartColumn == 10 &&
-            msg.Location.EndLine == 42 &&
-            msg.Location.EndColumn == 10)), Times.Once);
+        capturedMessage.Should().NotBeNull();
+        capturedMessage!.Location.FilePath.Should().Be("/path/to/file.cs");
+        capturedMessage.Location.StartLine.Should().Be(42);
+        capturedMessage.Location.StartColumn.Should().Be(10);
+        capturedMessage.Location.EndLine.Should().Be(42);
+        capturedMessage.Location.EndColumn.Should().Be(10);
     }
 
     [Test]
@@ -104,14 +101,17 @@ public class CallStackPresenterTests
     {
         // Arrange
         var frame = CreateStackFrameModel(filePath: "/path/to/file.cs", line: 42, column: null);
+        NavigateToLocationMessage? capturedMessage = null;
+        var recipient = new object();
+        _messenger.Register<NavigateToLocationMessage>(recipient, msg => capturedMessage = msg);
 
         // Act
         RaiseFrameDoubleClicked(frame);
 
         // Assert
-        _messengerMock.Verify(m => m.Send(It.Is<NavigateToLocationMessage>(msg =>
-            msg.Location.StartColumn == 1 &&
-            msg.Location.EndColumn == 1)), Times.Once);
+        capturedMessage.Should().NotBeNull();
+        capturedMessage!.Location.StartColumn.Should().Be(1);
+        capturedMessage.Location.EndColumn.Should().Be(1);
     }
 
     [Test]
@@ -119,12 +119,15 @@ public class CallStackPresenterTests
     {
         // Arrange
         var frame = CreateStackFrameModel(filePath: null, line: 42);
+        NavigateToLocationMessage? capturedMessage = null;
+        var recipient = new object();
+        _messenger.Register<NavigateToLocationMessage>(recipient, msg => capturedMessage = msg);
 
         // Act
         RaiseFrameDoubleClicked(frame);
 
         // Assert
-        _messengerMock.Verify(m => m.Send(It.IsAny<NavigateToLocationMessage>()), Times.Never);
+        capturedMessage.Should().BeNull();
     }
 
     [Test]
@@ -132,12 +135,15 @@ public class CallStackPresenterTests
     {
         // Arrange
         var frame = CreateStackFrameModel(filePath: "/path/to/file.cs", line: null);
+        NavigateToLocationMessage? capturedMessage = null;
+        var recipient = new object();
+        _messenger.Register<NavigateToLocationMessage>(recipient, msg => capturedMessage = msg);
 
         // Act
         RaiseFrameDoubleClicked(frame);
 
         // Assert
-        _messengerMock.Verify(m => m.Send(It.IsAny<NavigateToLocationMessage>()), Times.Never);
+        capturedMessage.Should().BeNull();
     }
 
     #endregion
@@ -155,7 +161,7 @@ public class CallStackPresenterTests
             .ReturnsAsync(Array.Empty<StackFrame>());
 
         // Act
-        RaiseDebuggerStopped(threadId: 1);
+        _messenger.Send(new DebugStoppedMessage(StopReason.Breakpoint, 1, null));
         await Task.Yield();
 
         // Assert
@@ -169,7 +175,7 @@ public class CallStackPresenterTests
         const int expectedThreadId = 42;
 
         // Act
-        RaiseDebuggerStopped(threadId: expectedThreadId);
+        _messenger.Send(new DebugStoppedMessage(StopReason.Breakpoint, expectedThreadId, null));
         await Task.Yield();
 
         // Assert
@@ -190,7 +196,7 @@ public class CallStackPresenterTests
             .ReturnsAsync(frames);
 
         // Act
-        RaiseDebuggerStopped(threadId: 1);
+        _messenger.Send(new DebugStoppedMessage(StopReason.Breakpoint, 1, null));
         await Task.Yield();
 
         // Assert
@@ -213,7 +219,7 @@ public class CallStackPresenterTests
             .ReturnsAsync(frames);
 
         // Act
-        RaiseDebuggerStopped(threadId: 1);
+        _messenger.Send(new DebugStoppedMessage(StopReason.Breakpoint, 1, null));
         await Task.Yield();
 
         // Assert
@@ -231,7 +237,7 @@ public class CallStackPresenterTests
         _sut.Model.SelectedFrame = null;
 
         // Act
-        RaiseDebuggerStopped(threadId: 1);
+        _messenger.Send(new DebugStoppedMessage(StopReason.Breakpoint, 1, null));
         await Task.Yield();
 
         // Assert
@@ -249,7 +255,7 @@ public class CallStackPresenterTests
         _appModel.Workspace = new WorkspaceModel();
 
         // Act
-        RaiseDebugStateChanged(DebugState.Running);
+        _messenger.Send(new DebugStateChangedMessage(DebugState.Idle, DebugState.Running));
 
         // Assert
         _appModel.Workspace.Debug.State.Should().Be(DebugState.Running);
@@ -262,7 +268,7 @@ public class CallStackPresenterTests
         _appModel.Workspace = null;
 
         // Act & Assert
-        var act = () => RaiseDebugStateChanged(DebugState.Running);
+        var act = () => _messenger.Send(new DebugStateChangedMessage(DebugState.Idle, DebugState.Running));
         act.Should().NotThrow();
     }
 
@@ -275,7 +281,7 @@ public class CallStackPresenterTests
         _sut.Model.SelectedFrame = frame;
 
         // Act
-        RaiseDebugStateChanged(DebugState.Idle);
+        _messenger.Send(new DebugStateChangedMessage(DebugState.Running, DebugState.Idle));
 
         // Assert
         _sut.Model.Frames.Should().BeEmpty();
@@ -289,18 +295,6 @@ public class CallStackPresenterTests
     private void RaiseFrameDoubleClicked(StackFrameModel frame)
     {
         _viewMock.Raise(v => v.FrameDoubleClicked += null, this, frame);
-    }
-
-    private void RaiseDebuggerStopped(int threadId)
-    {
-        _debugServiceMock.Raise(s => s.Stopped += null, this,
-            new DebugStoppedEventArgs(StopReason.Breakpoint, threadId));
-    }
-
-    private void RaiseDebugStateChanged(DebugState newState)
-    {
-        _debugServiceMock.Raise(s => s.StateChanged += null, this,
-            new DebugStateChangedEventArgs(DebugState.Idle, newState));
     }
 
     private static StackFrameModel CreateStackFrameModel(string? filePath, int? line, int? column = null)

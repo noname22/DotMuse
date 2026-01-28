@@ -52,7 +52,7 @@ public static class ServiceConfiguration
     private static void ConfigureCoreServices(IServiceCollection services)
     {
         services.AddSingleton<IDispatcher>(AvaloniaDispatcher.Instance);
-        services.AddSingleton<IMessenger>(_ => Messenger.Default);
+        services.AddSingleton<IMessenger>(sp => new Messenger(sp.GetRequiredService<IDispatcher>()));
         services.AddSingleton<IPreferencesService, PreferencesService>();
         services.AddSingleton<IRecentSolutionsService, RecentSolutionsService>();
         services.AddSingleton<IWorkspaceStateService, WorkspaceStateService>();

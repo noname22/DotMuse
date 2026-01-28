@@ -1,6 +1,7 @@
 using System.IO.Abstractions;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Core.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.SolutionPersistence;
 using Microsoft.VisualStudio.SolutionPersistence.Model;
@@ -8,35 +9,31 @@ using Microsoft.VisualStudio.SolutionPersistence.Serializer;
 
 namespace DotPilot.Infrastructure.Workspace;
 
-#pragma warning disable CS0067 // Event is never used
 public sealed class SolutionService : ISolutionService
 {
     private readonly WorkspaceManager _workspaceManager;
     private readonly IFileSystem _fs;
+    private readonly IMessenger _messenger;
     private readonly ILogger<SolutionService> _logger;
     private SolutionInfo? _currentSolution;
 
     public SolutionInfo? CurrentSolution => _currentSolution;
 
-    public event EventHandler? SolutionLoading;
-    public event EventHandler<SolutionOpenedEventArgs>? SolutionOpened;
-    public event EventHandler<EventArgs>? SolutionClosed;
-    public event EventHandler<ProjectChangedEventArgs>? ProjectChanged;
-#pragma warning restore CS0067
-
     public SolutionService(
         WorkspaceManager workspaceManager,
         IFileSystem fs,
+        IMessenger messenger,
         ILogger<SolutionService> logger)
     {
         _workspaceManager = workspaceManager;
         _fs = fs;
+        _messenger = messenger;
         _logger = logger;
     }
 
     public async Task<SolutionInfo> OpenSolutionAsync(string filePath, CancellationToken cancellationToken = default)
     {
-        SolutionLoading?.Invoke(this, EventArgs.Empty);
+        _messenger.Send(new SolutionLoadingMessage());
 
         _logger.LogInformation("Opening solution: {FilePath}", filePath);
 
@@ -70,7 +67,7 @@ public sealed class SolutionService : ISolutionService
             buildTypes,
             platforms);
 
-        SolutionOpened?.Invoke(this, new SolutionOpenedEventArgs(_currentSolution));
+        _messenger.Send(new SolutionLoadedMessage(_currentSolution));
 
         return _currentSolution;
     }
@@ -80,7 +77,7 @@ public sealed class SolutionService : ISolutionService
         await _workspaceManager.CloseSolutionAsync(cancellationToken).ConfigureAwait(false);
         _currentSolution = null;
 
-        SolutionClosed?.Invoke(this, EventArgs.Empty);
+        _messenger.Send(new SolutionClosedMessage());
     }
 
     public Task<ProjectInfo?> GetProjectAsync(Guid projectId, CancellationToken cancellationToken = default)
@@ -129,8 +126,6 @@ public sealed class SolutionService : ISolutionService
         }
 
         _currentSolution = RebuildSolutionWithoutProject(_currentSolution, projectId);
-
-        ProjectChanged?.Invoke(this, new ProjectChangedEventArgs(project, ProjectChangeKind.Removed));
     }
 
     public async Task AddProjectToSolutionAsync(string projectPath, CancellationToken cancellationToken = default)
@@ -160,12 +155,6 @@ public sealed class SolutionService : ISolutionService
         }
 
         await OpenSolutionAsync(solutionFilePath, cancellationToken);
-
-        var addedProject = FindProjectByPath(_currentSolution, projectPath);
-        if (addedProject is not null)
-        {
-            ProjectChanged?.Invoke(this, new ProjectChangedEventArgs(addedProject, ProjectChangeKind.Added));
-        }
     }
 
     public async Task RenameProjectAsync(Guid projectId, string newName, CancellationToken cancellationToken = default)

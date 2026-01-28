@@ -1,9 +1,9 @@
-using Avalonia.Threading;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Models;
+using DotPilot.Abstractions.Services;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
-using DotPilot.Abstractions.Services;
+using DotPilot.Core.Messaging;
 
 namespace DotPilot.Ui.Presenters;
 
@@ -19,6 +19,7 @@ public class LocalsPresenter : IPresenter<ILocalsView, LocalsModel>
     public LocalsPresenter(
         IViewFactory viewFactory,
         IDebugService debugService,
+        IMessenger messenger,
         AppModel appModel)
     {
         _debugService = debugService;
@@ -31,52 +32,46 @@ public class LocalsPresenter : IPresenter<ILocalsView, LocalsModel>
         View.Id = "Locals";
 
         View.VariableExpanding += OnVariableExpanding;
-        _debugService.Stopped += OnDebuggerStopped;
-        _debugService.StateChanged += OnDebugStateChanged;
+        messenger.Register<DebugStoppedMessage>(this, OnDebuggerStopped, ThreadOption.UIThread);
+        messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
     }
 
     private async void OnVariableExpanding(object? sender, VariableModel variable)
     {
         if (!variable.HasChildren || variable.IsExpanded) return;
         var children = await _debugService.GetVariablesAsync(variable.VariablesReference);
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            variable.Children.Clear();
-            foreach (var child in children)
-                variable.Children.Add(new VariableModel(child));
-            variable.IsExpanded = true;
-        });
+        variable.Children.Clear();
+        foreach (var child in children)
+            variable.Children.Add(new VariableModel(child));
+        variable.IsExpanded = true;
     }
 
-    private async void OnDebuggerStopped(object? sender, DebugStoppedEventArgs e)
+    private async void OnDebuggerStopped(DebugStoppedMessage msg)
     {
-        var frames = await _debugService.GetStackFramesAsync(e.ThreadId);
+        var frames = await _debugService.GetStackFramesAsync(msg.ThreadId);
         if (frames.Count > 0)
         {
             var currentFrameId = frames[0].Id;
             var scopes = await _debugService.GetScopesAsync(currentFrameId);
-            await Dispatcher.UIThread.InvokeAsync(() => Model.Variables.Clear());
+            Model.Variables.Clear();
             foreach (var scope in scopes)
             {
                 if (scope.VariablesReference > 0)
                 {
                     var vars = await _debugService.GetVariablesAsync(scope.VariablesReference);
-                    await Dispatcher.UIThread.InvokeAsync(() =>
-                    {
-                        foreach (var v in vars)
-                            Model.Variables.Add(new VariableModel(v));
-                    });
+                    foreach (var v in vars)
+                        Model.Variables.Add(new VariableModel(v));
                 }
             }
         }
     }
 
-    private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
+    private void OnDebugStateChanged(DebugStateChangedMessage msg)
     {
         if (_appModel.Workspace is not null)
-            _appModel.Workspace.Debug.State = e.NewState;
+            _appModel.Workspace.Debug.State = msg.NewState;
 
-        if (e.NewState == DebugState.Idle)
-            Dispatcher.UIThread.Post(() => Model.Variables.Clear());
+        if (msg.NewState == DebugState.Idle)
+            Model.Variables.Clear();
     }
 }

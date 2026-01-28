@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Core.Messaging;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Infrastructure.Debugger;
@@ -9,6 +10,7 @@ public sealed class DebugService : IDebugService, IDisposable
 {
     private readonly IBreakpointService _breakpointService;
     private readonly IToolDownloadService _toolDownloadService;
+    private readonly IMessenger _messenger;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<DebugService> _logger;
     private DapClient? _dapClient;
@@ -18,14 +20,11 @@ public sealed class DebugService : IDebugService, IDisposable
     public DebugState State => _state;
     public int? CurrentThreadId => _currentThreadId;
 
-    public event EventHandler<DebugStateChangedEventArgs>? StateChanged;
-    public event EventHandler<DebugStoppedEventArgs>? Stopped;
-    public event EventHandler<DebugOutputEventArgs>? Output;
-
-    public DebugService(IBreakpointService breakpointService, IToolDownloadService toolDownloadService, ILoggerFactory loggerFactory)
+    public DebugService(IBreakpointService breakpointService, IToolDownloadService toolDownloadService, IMessenger messenger, ILoggerFactory loggerFactory)
     {
         _breakpointService = breakpointService;
         _toolDownloadService = toolDownloadService;
+        _messenger = messenger;
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<DebugService>();
     }
@@ -320,7 +319,7 @@ public sealed class DebugService : IDebugService, IDisposable
             _ => StopReason.Step
         };
 
-        Stopped?.Invoke(this, new DebugStoppedEventArgs(stopReason, threadId, description));
+        _messenger.Send(new DebugStoppedMessage(stopReason, threadId, description));
     }
 
     private void HandleOutputEvent(JsonElement body)
@@ -337,14 +336,14 @@ public sealed class DebugService : IDebugService, IDisposable
             _ => OutputCategory.Console
         };
 
-        Output?.Invoke(this, new DebugOutputEventArgs(output, category));
+        _messenger.Send(new DebugOutputMessage(output, category));
     }
 
     private void SetState(DebugState newState)
     {
         var oldState = _state;
         _state = newState;
-        StateChanged?.Invoke(this, new DebugStateChangedEventArgs(oldState, newState));
+        _messenger.Send(new DebugStateChangedMessage(oldState, newState));
     }
 
     public void Dispose()

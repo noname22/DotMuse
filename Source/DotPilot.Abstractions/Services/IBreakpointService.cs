@@ -14,14 +14,6 @@ public interface IBreakpointService
     void ClearAllBreakpoints();
 
     IReadOnlyList<Breakpoint> GetBreakpointsForFile(string filePath);
-
-    event EventHandler<BreakpointChangedEventArgs>? BreakpointChanged;
-}
-
-public sealed class BreakpointChangedEventArgs(Breakpoint breakpoint, BreakpointChangeKind changeKind) : EventArgs
-{
-    public Breakpoint Breakpoint { get; } = breakpoint;
-    public BreakpointChangeKind ChangeKind { get; } = changeKind;
 }
 
 public enum BreakpointChangeKind

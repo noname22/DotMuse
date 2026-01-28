@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DotPilot.Abstractions\DotPilot.Abstractions.csproj" />
+    <ProjectReference Include="..\DotPilot.Core\DotPilot.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

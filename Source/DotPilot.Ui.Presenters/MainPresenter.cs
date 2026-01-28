@@ -143,11 +143,11 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
     private void SubscribeToEvents()
     {
-        _solutionService.SolutionOpened += OnSolutionOpened;
-        _solutionService.SolutionClosed += OnSolutionClosed;
-        _buildService.BuildStarted += OnBuildStarted;
-        _buildService.BuildCompleted += OnBuildCompleted;
-        _debugService.StateChanged += OnDebugStateChanged;
+        _messenger.Register<SolutionLoadedMessage>(this, OnSolutionOpened, ThreadOption.UIThread);
+        _messenger.Register<SolutionClosedMessage>(this, OnSolutionClosed, ThreadOption.UIThread);
+        _messenger.Register<BuildStartedMessage>(this, OnBuildStarted, ThreadOption.UIThread);
+        _messenger.Register<BuildCompletedMessage>(this, OnBuildCompleted, ThreadOption.UIThread);
+        _messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
         _toolDownloadService.DownloadProgress += OnToolDownloadProgress;
         _dockService.ActiveDocumentChanged += OnActiveDocumentChanged;
 
@@ -203,42 +203,36 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         await OpenRecentSolutionAsync(message.FilePath);
     }
 
-    private void OnSolutionOpened(object? sender, SolutionOpenedEventArgs e)
+    private void OnSolutionOpened(SolutionLoadedMessage msg)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            Model.Title = $"DotPilot - {e.Solution.Name}";
-            View.SetTitle(Model.Title);
-            Model.StatusText = $"Opened {e.Solution.Name}";
-            Model.CanBuild = true;
-            Model.CanBuildProject = _trackedDocument is not null;
-            Model.AvailableConfigurations = e.Solution.BuildTypes;
-            Model.AvailablePlatforms = e.Solution.Platforms;
-            Model.SelectedConfiguration = Model.AvailableConfigurations.FirstOrDefault();
-            Model.SelectedPlatform = Model.AvailablePlatforms.FirstOrDefault();
-        });
+        Model.Title = $"DotPilot - {msg.Solution.Name}";
+        View.SetTitle(Model.Title);
+        Model.StatusText = $"Opened {msg.Solution.Name}";
+        Model.CanBuild = true;
+        Model.CanBuildProject = _trackedDocument is not null;
+        Model.AvailableConfigurations = msg.Solution.BuildTypes;
+        Model.AvailablePlatforms = msg.Solution.Platforms;
+        Model.SelectedConfiguration = Model.AvailableConfigurations.FirstOrDefault();
+        Model.SelectedPlatform = Model.AvailablePlatforms.FirstOrDefault();
     }
 
-    private void OnSolutionClosed(object? sender, EventArgs e)
+    private void OnSolutionClosed(SolutionClosedMessage msg)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            Model.Title = "DotPilot";
-            View.SetTitle(Model.Title);
-            Model.StatusText = "Ready";
-            Model.CanBuild = false;
-            Model.CanBuildProject = false;
-            Model.AvailableConfigurations = [];
-            Model.AvailablePlatforms = [];
-            Model.SelectedConfiguration = null;
-            Model.SelectedPlatform = null;
-        });
+        Model.Title = "DotPilot";
+        View.SetTitle(Model.Title);
+        Model.StatusText = "Ready";
+        Model.CanBuild = false;
+        Model.CanBuildProject = false;
+        Model.AvailableConfigurations = [];
+        Model.AvailablePlatforms = [];
+        Model.SelectedConfiguration = null;
+        Model.SelectedPlatform = null;
     }
 
-    private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
+    private void OnBuildStarted(BuildStartedMessage msg)
     {
         Model.IsBuildInProgress = true;
-        Model.StatusText = e.Command switch
+        Model.StatusText = msg.Command switch
         {
             "build --no-incremental" => "Rebuilding...",
             "clean" => "Cleaning...",
@@ -247,24 +241,24 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         };
     }
 
-    private void OnBuildCompleted(object? sender, BuildCompletedEventArgs e)
+    private void OnBuildCompleted(BuildCompletedMessage msg)
     {
         Model.IsBuildInProgress = false;
-        var operation = e.Command switch
+        var operation = msg.Command switch
         {
             "build --no-incremental" => "Rebuild",
             "clean" => "Clean",
             "publish --no-build" => "Publish",
             _ => "Build"
         };
-        Model.StatusText = e.Result.Success
-            ? $"{operation} succeeded ({e.Result.Duration.TotalSeconds:F1}s)"
-            : $"{operation} failed with {e.Result.Diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error)} error(s)";
+        Model.StatusText = msg.Result.Success
+            ? $"{operation} succeeded ({msg.Result.Duration.TotalSeconds:F1}s)"
+            : $"{operation} failed with {msg.Result.Diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error)} error(s)";
     }
 
-    private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
+    private void OnDebugStateChanged(DebugStateChangedMessage msg)
     {
-        Model.DebugState = e.NewState;
+        Model.DebugState = msg.NewState;
         UpdateCanExecute();
     }
 

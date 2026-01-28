@@ -1,8 +1,11 @@
+using DotPilot.Abstractions.Threading;
+
 namespace DotPilot.Core.Messaging;
 
 public interface IMessenger
 {
     void Register<TMessage>(object recipient, Action<TMessage> handler) where TMessage : class;
+    void Register<TMessage>(object recipient, Action<TMessage> handler, ThreadOption threadOption) where TMessage : class;
     void Unregister<TMessage>(object recipient) where TMessage : class;
     void UnregisterAll(object recipient);
     void Send<TMessage>(TMessage message) where TMessage : class;
@@ -12,10 +15,19 @@ public sealed class Messenger : IMessenger
 {
     private readonly Dictionary<Type, List<WeakSubscription>> _subscriptions = [];
     private readonly object _lock = new();
+    private readonly IDispatcher _dispatcher;
 
-    public static Messenger Default { get; } = new();
+    public Messenger(IDispatcher dispatcher)
+    {
+        _dispatcher = dispatcher;
+    }
 
     public void Register<TMessage>(object recipient, Action<TMessage> handler) where TMessage : class
+    {
+        Register(recipient, handler, ThreadOption.PublisherThread);
+    }
+
+    public void Register<TMessage>(object recipient, Action<TMessage> handler, ThreadOption threadOption) where TMessage : class
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(handler);
@@ -29,7 +41,7 @@ public sealed class Messenger : IMessenger
                 _subscriptions[messageType] = list;
             }
 
-            list.Add(new WeakSubscription(recipient, handler));
+            list.Add(new WeakSubscription(recipient, handler, threadOption));
         }
     }
 
@@ -64,7 +76,7 @@ public sealed class Messenger : IMessenger
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        List<Action<TMessage>> handlersToInvoke;
+        List<(Action<TMessage> Handler, ThreadOption ThreadOption)> handlersToInvoke;
 
         lock (_lock)
         {
@@ -76,21 +88,35 @@ public sealed class Messenger : IMessenger
 
             list.RemoveAll(s => !s.IsAlive);
             handlersToInvoke = list
-                .Select(s => s.Handler as Action<TMessage>)
-                .Where(h => h != null)
+                .Select(s => (Handler: s.Handler as Action<TMessage>, s.ThreadOption))
+                .Where(h => h.Handler != null)
                 .ToList()!;
         }
 
-        foreach (var handler in handlersToInvoke)
+        foreach (var (handler, threadOption) in handlersToInvoke)
         {
-            handler(message);
+            switch (threadOption)
+            {
+                case ThreadOption.PublisherThread:
+                    handler(message);
+                    break;
+
+                case ThreadOption.UIThread:
+                    _dispatcher.Post(() => handler(message));
+                    break;
+
+                case ThreadOption.BackgroundThread:
+                    ThreadPool.QueueUserWorkItem(_ => handler(message));
+                    break;
+            }
         }
     }
 
-    private sealed class WeakSubscription(object recipient, Delegate handler)
+    private sealed class WeakSubscription(object recipient, Delegate handler, ThreadOption threadOption)
     {
         private readonly WeakReference _recipientRef = new(recipient);
         public Delegate Handler { get; } = handler;
+        public ThreadOption ThreadOption { get; } = threadOption;
 
         public bool IsAlive => _recipientRef.IsAlive;
         public object? Recipient => _recipientRef.Target;

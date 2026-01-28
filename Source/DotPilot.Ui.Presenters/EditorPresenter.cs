@@ -20,7 +20,6 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
     private readonly IBreakpointService _breakpointService;
     private readonly IMessenger _messenger;
     private readonly WorkspaceManager _workspaceManager;
-    private readonly AppModel _appModel;
 
     private Timer? _textChangeTimer;
     private DocumentId? _pendingDocumentId;
@@ -39,8 +38,7 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
         IRoslynBackgroundWorkService roslynBackgroundWorkService,
         IBreakpointService breakpointService,
         IMessenger messenger,
-        WorkspaceManager workspaceManager,
-        AppModel appModel)
+        WorkspaceManager workspaceManager)
     {
         Model = model;
         _debugService = debugService;
@@ -49,7 +47,6 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
         _breakpointService = breakpointService;
         _messenger = messenger;
         _workspaceManager = workspaceManager;
-        _appModel = appModel;
 
         View = viewFactory.Create<IEditorView>();
         View.DataContext = Model;
@@ -84,14 +81,14 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
 
     private void SubscribeToServiceEvents()
     {
-        _debugService.Stopped += OnDebugStopped;
-        _debugService.StateChanged += OnDebugStateChanged;
+        _messenger.Register<DebugStoppedMessage>(this, OnDebugStopped, ThreadOption.UIThread);
+        _messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
 
-        _diagnosticsService.DiagnosticsChanged += OnDiagnosticsChanged;
-        _diagnosticsService.DiagnosticAdded += OnDiagnosticAdded;
-        _diagnosticsService.DiagnosticsCleared += OnDiagnosticsCleared;
+        _messenger.Register<DiagnosticsChangedMessage>(this, OnDiagnosticsChanged, ThreadOption.UIThread);
+        _messenger.Register<DiagnosticAddedMessage>(this, OnDiagnosticAdded, ThreadOption.UIThread);
+        _messenger.Register<DiagnosticsClearedMessage>(this, OnDiagnosticsCleared, ThreadOption.UIThread);
 
-        _breakpointService.BreakpointChanged += OnBreakpointChanged;
+        _messenger.Register<BreakpointChangedMessage>(this, OnBreakpointChanged, ThreadOption.UIThread);
 
         _roslynBackgroundWorkService.GoToDefinitionReceived += OnGoToDefinitionReceived;
         _roslynBackgroundWorkService.FindImplementationsReceived += OnFindImplementationsReceived;
@@ -100,14 +97,7 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
 
     private void UnsubscribeFromServiceEvents()
     {
-        _debugService.Stopped -= OnDebugStopped;
-        _debugService.StateChanged -= OnDebugStateChanged;
-
-        _diagnosticsService.DiagnosticsChanged -= OnDiagnosticsChanged;
-        _diagnosticsService.DiagnosticAdded -= OnDiagnosticAdded;
-        _diagnosticsService.DiagnosticsCleared -= OnDiagnosticsCleared;
-
-        _breakpointService.BreakpointChanged -= OnBreakpointChanged;
+        _messenger.UnregisterAll(this);
 
         _roslynBackgroundWorkService.GoToDefinitionReceived -= OnGoToDefinitionReceived;
         _roslynBackgroundWorkService.FindImplementationsReceived -= OnFindImplementationsReceived;
@@ -135,16 +125,13 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
         _breakpointService.ToggleBreakpoint(e.FilePath, e.Line);
     }
 
-    private void OnBreakpointChanged(object? sender, BreakpointChangedEventArgs e)
+    private void OnBreakpointChanged(BreakpointChangedMessage msg)
     {
-        if (!string.Equals(e.Breakpoint.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase)) return;
+        if (!string.Equals(msg.Breakpoint.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase)) return;
 
-        Dispatcher.UIThread.Post(() =>
-        {
-            var enabled = e.ChangeKind is BreakpointChangeKind.Added or BreakpointChangeKind.Verified
-                          || (e.ChangeKind == BreakpointChangeKind.Modified && e.Breakpoint.IsEnabled);
-            View.SetBreakpoint(e.Breakpoint.Line, enabled);
-        });
+        var enabled = msg.ChangeKind is BreakpointChangeKind.Added or BreakpointChangeKind.Verified
+                      || (msg.ChangeKind == BreakpointChangeKind.Modified && msg.Breakpoint.IsEnabled);
+        View.SetBreakpoint(msg.Breakpoint.Line, enabled);
     }
 
     private void OnZoomRequested(object? sender, ZoomRequestedEventArgs e)
@@ -246,16 +233,16 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
         }
     }
 
-    private void OnDebugStopped(object? sender, DebugStoppedEventArgs e)
+    private void OnDebugStopped(DebugStoppedMessage msg)
     {
-        _ = UpdateExecutionLineAsync(e.ThreadId);
+        _ = UpdateExecutionLineAsync(msg.ThreadId);
     }
 
-    private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
+    private void OnDebugStateChanged(DebugStateChangedMessage msg)
     {
-        if (e.NewState is DebugState.Running or DebugState.Idle)
+        if (msg.NewState is DebugState.Running or DebugState.Idle)
         {
-            Dispatcher.UIThread.Post(() => View.SetCurrentExecutionLine(null));
+            View.SetCurrentExecutionLine(null);
         }
     }
 
@@ -291,27 +278,27 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
         }
     }
 
-    private void OnDiagnosticsCleared(object? sender, DiagnosticsClearedEventArgs e)
+    private void OnDiagnosticsCleared(DiagnosticsClearedMessage msg)
     {
-        if (e.FilePath is null || string.Equals(e.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
+        if (msg.FilePath is null || string.Equals(msg.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
         {
-            Dispatcher.UIThread.Post(() => View.SetDiagnostics([]));
+            View.SetDiagnostics([]);
         }
     }
 
-    private void OnDiagnosticAdded(object? sender, DiagnosticAddedEventArgs e)
+    private void OnDiagnosticAdded(DiagnosticAddedMessage msg)
     {
-        if (string.Equals(e.Diagnostic.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(msg.Diagnostic.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
         {
-            Dispatcher.UIThread.Post(UpdateDiagnostics);
+            UpdateDiagnostics();
         }
     }
 
-    private void OnDiagnosticsChanged(object? sender, DiagnosticsChangedEventArgs e)
+    private void OnDiagnosticsChanged(DiagnosticsChangedMessage msg)
     {
-        if (e.FilePath is null || string.Equals(e.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
+        if (msg.FilePath is null || string.Equals(msg.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
         {
-            Dispatcher.UIThread.Post(UpdateDiagnostics);
+            UpdateDiagnostics();
         }
     }
 

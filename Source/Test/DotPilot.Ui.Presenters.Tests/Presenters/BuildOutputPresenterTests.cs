@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Models;
-using DotPilot.Abstractions.Services;
-using DotPilot.Abstractions.Threading;
 using DotPilot.Abstractions.Views;
+using DotPilot.Core.Messaging;
 using DotPilot.Ui.Models;
 using DotPilot.Ui.Presenters;
 using Moq;
@@ -14,8 +13,7 @@ public class BuildOutputPresenterTests
 {
     private readonly Mock<IOutputView> _viewMock;
     private readonly Mock<IViewFactory> _viewFactoryMock;
-    private readonly Mock<IBuildService> _buildServiceMock;
-    private readonly Mock<IDispatcher> _dispatcherMock;
+    private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
     private readonly BuildOutputPresenter _sut;
 
@@ -25,17 +23,13 @@ public class BuildOutputPresenterTests
         _viewFactoryMock = new Mock<IViewFactory>();
         _viewFactoryMock.Setup(f => f.Create<IOutputView>()).Returns(_viewMock.Object);
 
-        _buildServiceMock = new Mock<IBuildService>();
-
-        _dispatcherMock = new Mock<IDispatcher>();
-        _dispatcherMock.Setup(d => d.Post(It.IsAny<Action>())).Callback<Action>(action => action());
+        _messenger = new TestMessenger();
 
         _appModel = new AppModel();
 
         _sut = new BuildOutputPresenter(
             _viewFactoryMock.Object,
-            _buildServiceMock.Object,
-            _dispatcherMock.Object,
+            _messenger,
             _appModel);
     }
 
@@ -88,7 +82,7 @@ public class BuildOutputPresenterTests
         _sut.Model.AddLine("pre-existing line");
 
         // Act
-        RaiseBuildStarted("/path/to/project.sln");
+        _messenger.Send(new BuildStartedMessage("/path/to/project.sln", "Build"));
 
         // Assert
         _sut.Model.Lines.Should().HaveCount(2);
@@ -103,7 +97,7 @@ public class BuildOutputPresenterTests
         _appModel.Workspace = new WorkspaceModel();
 
         // Act
-        RaiseBuildStarted("/path/to/project.sln");
+        _messenger.Send(new BuildStartedMessage("/path/to/project.sln", "Build"));
 
         // Assert
         _appModel.Workspace.Build.IsBuilding.Should().BeTrue();
@@ -118,7 +112,7 @@ public class BuildOutputPresenterTests
         _appModel.Workspace.Build.WarningCount = 3;
 
         // Act
-        RaiseBuildStarted("/path/to/project.sln");
+        _messenger.Send(new BuildStartedMessage("/path/to/project.sln", "Build"));
 
         // Assert
         _appModel.Workspace.Build.ErrorCount.Should().Be(0);
@@ -132,7 +126,7 @@ public class BuildOutputPresenterTests
         _appModel.Workspace = null;
 
         // Act & Assert
-        var act = () => RaiseBuildStarted("/path/to/project.sln");
+        var act = () => _messenger.Send(new BuildStartedMessage("/path/to/project.sln", "Build"));
         act.Should().NotThrow();
     }
 
@@ -140,7 +134,7 @@ public class BuildOutputPresenterTests
     public void OnBuildOutput_AddsLineToModel()
     {
         // Act
-        RaiseBuildOutput("Compiling Program.cs...");
+        _messenger.Send(new BuildOutputMessage("Compiling Program.cs...", false));
 
         // Assert
         _sut.Model.Lines.Should().Contain("Compiling Program.cs...");
@@ -150,7 +144,7 @@ public class BuildOutputPresenterTests
     public void OnBuildOutput_CallsScrollToEnd()
     {
         // Act
-        RaiseBuildOutput("some output");
+        _messenger.Send(new BuildOutputMessage("some output", false));
 
         // Assert
         _viewMock.Verify(v => v.ScrollToEnd(), Times.Once);
@@ -160,9 +154,9 @@ public class BuildOutputPresenterTests
     public void OnBuildOutput_AppendsMultipleLines()
     {
         // Act
-        RaiseBuildOutput("Line 1");
-        RaiseBuildOutput("Line 2");
-        RaiseBuildOutput("Line 3");
+        _messenger.Send(new BuildOutputMessage("Line 1", false));
+        _messenger.Send(new BuildOutputMessage("Line 2", false));
+        _messenger.Send(new BuildOutputMessage("Line 3", false));
 
         // Assert
         _sut.Model.Lines.Should().ContainInConsecutiveOrder("Line 1", "Line 2", "Line 3");
@@ -176,7 +170,8 @@ public class BuildOutputPresenterTests
         _appModel.Workspace.Build.IsBuilding = true;
 
         // Act
-        RaiseBuildCompleted(success: true);
+        var result = new BuildResult(true, [], TimeSpan.FromSeconds(1), "");
+        _messenger.Send(new BuildCompletedMessage(result, "Build"));
 
         // Assert
         _appModel.Workspace.Build.IsBuilding.Should().BeFalse();
@@ -189,7 +184,8 @@ public class BuildOutputPresenterTests
         _appModel.Workspace = new WorkspaceModel();
 
         // Act
-        RaiseBuildCompleted(success: true);
+        var result = new BuildResult(true, [], TimeSpan.FromSeconds(1), "");
+        _messenger.Send(new BuildCompletedMessage(result, "Build"));
 
         // Assert
         _appModel.Workspace.Build.LastResult.Should().Be(BuildResultStatus.Success);
@@ -202,7 +198,8 @@ public class BuildOutputPresenterTests
         _appModel.Workspace = new WorkspaceModel();
 
         // Act
-        RaiseBuildCompleted(success: false);
+        var result = new BuildResult(false, [], TimeSpan.FromSeconds(1), "");
+        _messenger.Send(new BuildCompletedMessage(result, "Build"));
 
         // Assert
         _appModel.Workspace.Build.LastResult.Should().Be(BuildResultStatus.Failed);
@@ -215,7 +212,8 @@ public class BuildOutputPresenterTests
         _appModel.Workspace = null;
 
         // Act & Assert
-        var act = () => RaiseBuildCompleted(success: true);
+        var result = new BuildResult(true, [], TimeSpan.FromSeconds(1), "");
+        var act = () => _messenger.Send(new BuildCompletedMessage(result, "Build"));
         act.Should().NotThrow();
     }
 
@@ -226,11 +224,12 @@ public class BuildOutputPresenterTests
         _appModel.Workspace = new WorkspaceModel();
 
         // Act
-        RaiseBuildStarted("/solution/path.sln");
-        RaiseBuildOutput("Restoring packages...");
-        RaiseBuildOutput("Building project...");
-        RaiseBuildOutput("Build succeeded.");
-        RaiseBuildCompleted(success: true);
+        _messenger.Send(new BuildStartedMessage("/solution/path.sln", "Build"));
+        _messenger.Send(new BuildOutputMessage("Restoring packages...", false));
+        _messenger.Send(new BuildOutputMessage("Building project...", false));
+        _messenger.Send(new BuildOutputMessage("Build succeeded.", false));
+        var result = new BuildResult(true, [], TimeSpan.FromSeconds(1), "");
+        _messenger.Send(new BuildCompletedMessage(result, "Build"));
 
         // Assert
         _appModel.Workspace.Build.IsBuilding.Should().BeFalse();
@@ -242,24 +241,5 @@ public class BuildOutputPresenterTests
         _sut.Model.Lines[2].Should().Be("Restoring packages...");
         _sut.Model.Lines[3].Should().Be("Building project...");
         _sut.Model.Lines[4].Should().Be("Build succeeded.");
-    }
-
-    private void RaiseBuildStarted(string targetPath)
-    {
-        _buildServiceMock.Raise(s => s.BuildStarted += null,
-            new BuildStartedEventArgs(targetPath, "Build"));
-    }
-
-    private void RaiseBuildOutput(string message)
-    {
-        _buildServiceMock.Raise(s => s.BuildOutput += null,
-            new BuildOutputEventArgs(message));
-    }
-
-    private void RaiseBuildCompleted(bool success)
-    {
-        var result = new BuildResult(success, [], TimeSpan.FromSeconds(1), "");
-        _buildServiceMock.Raise(s => s.BuildCompleted += null,
-            new BuildCompletedEventArgs(result, "Build"));
     }
 }

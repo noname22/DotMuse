@@ -21,10 +21,6 @@ public interface IDebugService
     Task<IReadOnlyList<Variable>> GetScopesAsync(int frameId, CancellationToken cancellationToken = default);
 
     Task<string?> EvaluateExpressionAsync(string expression, int frameId, CancellationToken cancellationToken = default);
-
-    event EventHandler<DebugStateChangedEventArgs>? StateChanged;
-    event EventHandler<DebugStoppedEventArgs>? Stopped;
-    event EventHandler<DebugOutputEventArgs>? Output;
 }
 
 public enum DebugState
@@ -36,19 +32,6 @@ public enum DebugState
     Stopping
 }
 
-public sealed class DebugStateChangedEventArgs(DebugState oldState, DebugState newState) : EventArgs
-{
-    public DebugState OldState { get; } = oldState;
-    public DebugState NewState { get; } = newState;
-}
-
-public sealed class DebugStoppedEventArgs(StopReason reason, int threadId, string? description = null) : EventArgs
-{
-    public StopReason Reason { get; } = reason;
-    public int ThreadId { get; } = threadId;
-    public string? Description { get; } = description;
-}
-
 public enum StopReason
 {
     Step,
@@ -56,12 +39,6 @@ public enum StopReason
     Exception,
     Pause,
     Entry
-}
-
-public sealed class DebugOutputEventArgs(string output, OutputCategory category = OutputCategory.Console) : EventArgs
-{
-    public string Output { get; } = output;
-    public OutputCategory Category { get; } = category;
 }
 
 public enum OutputCategory

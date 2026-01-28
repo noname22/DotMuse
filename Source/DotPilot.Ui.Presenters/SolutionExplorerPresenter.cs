@@ -64,9 +64,9 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
 
         Model.PropertyChanged += OnModelPropertyChanged;
 
-        _solutionService.SolutionLoading += OnSolutionLoading;
-        _solutionService.SolutionOpened += OnSolutionOpened;
-        _solutionService.SolutionClosed += OnSolutionClosed;
+        messenger.Register<SolutionLoadingMessage>(this, OnSolutionLoading, ThreadOption.UIThread);
+        messenger.Register<SolutionLoadedMessage>(this, OnSolutionOpened, ThreadOption.UIThread);
+        messenger.Register<SolutionClosedMessage>(this, OnSolutionClosed, ThreadOption.UIThread);
 
         if (_solutionService.CurrentSolution is not null)
         {
@@ -82,28 +82,22 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         }
     }
 
-    private void OnSolutionLoading(object? sender, EventArgs e)
+    private void OnSolutionLoading(SolutionLoadingMessage msg)
     {
-        Dispatcher.UIThread.Post(() => Model.IsLoading = true);
+        Model.IsLoading = true;
     }
 
-    private void OnSolutionOpened(object? sender, SolutionOpenedEventArgs e)
+    private void OnSolutionOpened(SolutionLoadedMessage msg)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            Model.IsLoading = false;
-            BuildTree(e.Solution);
-        });
+        Model.IsLoading = false;
+        BuildTree(msg.Solution);
     }
 
-    private void OnSolutionClosed(object? sender, EventArgs e)
+    private void OnSolutionClosed(SolutionClosedMessage msg)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            Model.IsLoading = false;
-            Model.FilterText = string.Empty;
-            Model.RootNodes.Clear();
-        });
+        Model.IsLoading = false;
+        Model.FilterText = string.Empty;
+        Model.RootNodes.Clear();
     }
 
     private void BuildTree(SolutionInfo solution)

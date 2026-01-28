@@ -1,8 +1,9 @@
 using AwesomeAssertions;
 using DotPilot.Abstractions;
+using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
-using DotPilot.Abstractions.Threading;
 using DotPilot.Abstractions.Views;
+using DotPilot.Core.Messaging;
 using DotPilot.Ui.Models;
 using DotPilot.Ui.Presenters;
 using Moq;
@@ -13,8 +14,7 @@ public class DebugOutputPresenterTests
 {
     private readonly Mock<IOutputView> _viewMock;
     private readonly Mock<IViewFactory> _viewFactoryMock;
-    private readonly Mock<IDebugService> _debugServiceMock;
-    private readonly Mock<IDispatcher> _dispatcherMock;
+    private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
     private readonly DebugOutputPresenter _sut;
 
@@ -24,17 +24,13 @@ public class DebugOutputPresenterTests
         _viewFactoryMock = new Mock<IViewFactory>();
         _viewFactoryMock.Setup(f => f.Create<IOutputView>()).Returns(_viewMock.Object);
 
-        _debugServiceMock = new Mock<IDebugService>();
-
-        _dispatcherMock = new Mock<IDispatcher>();
-        _dispatcherMock.Setup(d => d.Post(It.IsAny<Action>())).Callback<Action>(action => action());
+        _messenger = new TestMessenger();
 
         _appModel = new AppModel();
 
         _sut = new DebugOutputPresenter(
             _viewFactoryMock.Object,
-            _debugServiceMock.Object,
-            _dispatcherMock.Object,
+            _messenger,
             _appModel);
     }
 
@@ -84,7 +80,7 @@ public class DebugOutputPresenterTests
     public void OnDebugOutput_AddsLineToModel()
     {
         // Act
-        RaiseDebugOutput("Debug message from application");
+        _messenger.Send(new DebugOutputMessage("Debug message from application", OutputCategory.Console));
 
         // Assert
         _sut.Model.Lines.Should().Contain("Debug message from application");
@@ -94,7 +90,7 @@ public class DebugOutputPresenterTests
     public void OnDebugOutput_CallsScrollToEnd()
     {
         // Act
-        RaiseDebugOutput("some output");
+        _messenger.Send(new DebugOutputMessage("some output", OutputCategory.Console));
 
         // Assert
         _viewMock.Verify(v => v.ScrollToEnd(), Times.Once);
@@ -104,9 +100,9 @@ public class DebugOutputPresenterTests
     public void OnDebugOutput_AppendsMultipleLines()
     {
         // Act
-        RaiseDebugOutput("Line 1");
-        RaiseDebugOutput("Line 2");
-        RaiseDebugOutput("Line 3");
+        _messenger.Send(new DebugOutputMessage("Line 1", OutputCategory.Console));
+        _messenger.Send(new DebugOutputMessage("Line 2", OutputCategory.Console));
+        _messenger.Send(new DebugOutputMessage("Line 3", OutputCategory.Console));
 
         // Assert
         _sut.Model.Lines.Should().ContainInConsecutiveOrder("Line 1", "Line 2", "Line 3");
@@ -119,7 +115,7 @@ public class DebugOutputPresenterTests
         _appModel.Workspace = new WorkspaceModel();
 
         // Act
-        RaiseDebugStateChanged(DebugState.Idle, DebugState.Running);
+        _messenger.Send(new DebugStateChangedMessage(DebugState.Idle, DebugState.Running));
 
         // Assert
         _appModel.Workspace.Debug.State.Should().Be(DebugState.Running);
@@ -132,19 +128,7 @@ public class DebugOutputPresenterTests
         _appModel.Workspace = null;
 
         // Act & Assert
-        var act = () => RaiseDebugStateChanged(DebugState.Idle, DebugState.Running);
+        var act = () => _messenger.Send(new DebugStateChangedMessage(DebugState.Idle, DebugState.Running));
         act.Should().NotThrow();
-    }
-
-    private void RaiseDebugOutput(string message)
-    {
-        _debugServiceMock.Raise(s => s.Output += null,
-            new DebugOutputEventArgs(message));
-    }
-
-    private void RaiseDebugStateChanged(DebugState oldState, DebugState newState)
-    {
-        _debugServiceMock.Raise(s => s.StateChanged += null,
-            new DebugStateChangedEventArgs(oldState, newState));
     }
 }

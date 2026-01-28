@@ -3,6 +3,7 @@ using System.Text;
 using DotPilot.Infrastructure.Build.Sarif;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Core.Messaging;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Infrastructure.Build;
@@ -10,20 +11,17 @@ namespace DotPilot.Infrastructure.Build;
 public class BuildService : IBuildService
 {
     private readonly ISolutionService _solutionService;
+    private readonly IMessenger _messenger;
     private readonly ILogger<BuildService> _logger;
     private CancellationTokenSource? _currentBuildCts;
     private Process? _currentProcess;
 
     public bool IsBuilding => _currentProcess is not null && !_currentProcess.HasExited;
 
-    public event EventHandler<BuildStartedEventArgs>? BuildStarted;
-    public event EventHandler<BuildCompletedEventArgs>? BuildCompleted;
-    public event EventHandler<BuildOutputEventArgs>? BuildOutput;
-    public event EventHandler<DiagnosticReceivedEventArgs>? DiagnosticReceived;
-
-    public BuildService(ISolutionService solutionService, ILogger<BuildService> logger)
+    public BuildService(ISolutionService solutionService, IMessenger messenger, ILogger<BuildService> logger)
     {
         _solutionService = solutionService;
+        _messenger = messenger;
         _logger = logger;
     }
 
@@ -89,7 +87,7 @@ public class BuildService : IBuildService
         _currentBuildCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = _currentBuildCts.Token;
 
-        BuildStarted?.Invoke(this, new BuildStartedEventArgs(solutionPath, command));
+        _messenger.Send(new BuildStartedMessage(solutionPath, command));
 
         var stopwatch = Stopwatch.StartNew();
         var outputBuilder = new StringBuilder();
@@ -119,14 +117,14 @@ public class BuildService : IBuildService
         {
             if (e.Data is null) return;
             outputBuilder.AppendLine(e.Data);
-            BuildOutput?.Invoke(this, new BuildOutputEventArgs(e.Data));
+            _messenger.Send(new BuildOutputMessage(e.Data, false));
         };
 
         _currentProcess.ErrorDataReceived += (_, e) =>
         {
             if (e.Data is null) return;
             outputBuilder.AppendLine(e.Data);
-            BuildOutput?.Invoke(this, new BuildOutputEventArgs(e.Data, isError: true));
+            _messenger.Send(new BuildOutputMessage(e.Data, true));
         };
 
         var diagnostics = new List<DiagnosticInfo>();
@@ -146,10 +144,6 @@ public class BuildService : IBuildService
                 try
                 {
                     diagnostics = await SarifParser.ParseAsync(sarifPath, workingDirectory, _logger, token);
-                    foreach (var diagnostic in diagnostics)
-                    {
-                        DiagnosticReceived?.Invoke(this, new DiagnosticReceivedEventArgs(diagnostic));
-                    }
                 }
                 catch (Exception ex)
                 {
@@ -185,7 +179,7 @@ public class BuildService : IBuildService
         var success = exitCode == 0 && !diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
         var result = new BuildResult(success, diagnostics, stopwatch.Elapsed, outputBuilder.ToString());
 
-        BuildCompleted?.Invoke(this, new BuildCompletedEventArgs(result, command));
+        _messenger.Send(new BuildCompletedMessage(result, command));
 
         return result;
     }

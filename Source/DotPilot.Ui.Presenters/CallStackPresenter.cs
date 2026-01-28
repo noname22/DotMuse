@@ -1,6 +1,5 @@
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions;
-using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
@@ -12,7 +11,6 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
 {
     private readonly IDebugService _debugService;
     private readonly IMessenger _messenger;
-    private readonly IDispatcher _dispatcher;
     private readonly AppModel _appModel;
 
     public ICallStackView View { get; }
@@ -23,12 +21,10 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
         IViewFactory viewFactory,
         IDebugService debugService,
         IMessenger messenger,
-        IDispatcher dispatcher,
         AppModel appModel)
     {
         _debugService = debugService;
         _messenger = messenger;
-        _dispatcher = dispatcher;
         _appModel = appModel;
 
         Model = new CallStackModel();
@@ -38,8 +34,8 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
         View.Id = "CallStack";
 
         View.FrameDoubleClicked += OnFrameDoubleClicked;
-        _debugService.Stopped += OnDebuggerStopped;
-        _debugService.StateChanged += OnDebugStateChanged;
+        messenger.Register<DebugStoppedMessage>(this, OnDebuggerStopped, ThreadOption.UIThread);
+        messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
     }
 
     private void OnFrameDoubleClicked(object? sender, StackFrameModel frame)
@@ -49,25 +45,25 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
         _messenger.Send(new NavigateToLocationMessage(location));
     }
 
-    private async void OnDebuggerStopped(object? sender, DebugStoppedEventArgs e)
+    private async void OnDebuggerStopped(DebugStoppedMessage msg)
     {
-        var frames = await _debugService.GetStackFramesAsync(e.ThreadId);
-        _dispatcher.Post(() =>
-        {
-            Model.Frames.Clear();
-            foreach (var frame in frames)
-                Model.Frames.Add(new StackFrameModel(frame));
-            if (Model.Frames.Count > 0)
-                Model.SelectedFrame = Model.Frames[0];
-        });
+        var frames = await _debugService.GetStackFramesAsync(msg.ThreadId);
+        Model.Frames.Clear();
+        foreach (var frame in frames)
+            Model.Frames.Add(new StackFrameModel(frame));
+        if (Model.Frames.Count > 0)
+            Model.SelectedFrame = Model.Frames[0];
     }
 
-    private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
+    private void OnDebugStateChanged(DebugStateChangedMessage msg)
     {
         if (_appModel.Workspace is not null)
-            _appModel.Workspace.Debug.State = e.NewState;
+            _appModel.Workspace.Debug.State = msg.NewState;
 
-        if (e.NewState == DebugState.Idle)
-            _dispatcher.Post(() => { Model.Frames.Clear(); Model.SelectedFrame = null; });
+        if (msg.NewState == DebugState.Idle)
+        {
+            Model.Frames.Clear();
+            Model.SelectedFrame = null;
+        }
     }
 }

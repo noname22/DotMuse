@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Core.Messaging;
 using DotPilot.Infrastructure.Workspace;
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
@@ -12,8 +13,8 @@ namespace DotPilot.Infrastructure.LanguageServices;
 public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
 {
     private readonly WorkspaceManager _workspaceManager;
-    private readonly IBuildService _buildService;
     private readonly IDocumentService _documentService;
+    private readonly IMessenger _messenger;
     private readonly ILogger<DiagnosticsService> _logger;
     private readonly ConcurrentDictionary<string, Timer> _pendingAnalysisTimers = new();
     private readonly List<DiagnosticInfo> _diagnostics = [];
@@ -44,25 +45,20 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         }
     }
 
-    public event EventHandler<DiagnosticsChangedEventArgs>? DiagnosticsChanged;
-    public event EventHandler<DiagnosticAddedEventArgs>? DiagnosticAdded;
-    public event EventHandler<DiagnosticsClearedEventArgs>? DiagnosticsCleared;
-
     public DiagnosticsService(
         WorkspaceManager workspaceManager,
-        IBuildService buildService,
         IDocumentService documentService,
+        IMessenger messenger,
         ILogger<DiagnosticsService> logger)
     {
         _workspaceManager = workspaceManager;
-        _buildService = buildService;
         _documentService = documentService;
+        _messenger = messenger;
         _logger = logger;
 
         _workspaceManager.DocumentChanged += OnDocumentChanged;
-        _buildService.BuildStarted += OnBuildStarted;
-        _buildService.DiagnosticReceived += OnDiagnosticReceived;
-        _buildService.BuildCompleted += OnBuildCompleted;
+        messenger.Register<BuildStartedMessage>(this, OnBuildStarted);
+        messenger.Register<BuildCompletedMessage>(this, OnBuildCompleted);
     }
 
     private void OnDocumentChanged(object? sender, Workspace.DocumentChangedEventArgs e)
@@ -74,7 +70,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         }
     }
 
-    private void OnBuildStarted(object? sender, BuildStartedEventArgs e)
+    private void OnBuildStarted(BuildStartedMessage msg)
     {
         lock (_lock)
         {
@@ -82,30 +78,24 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
             _diagnostics.Clear();
         }
 
-        DiagnosticsCleared?.Invoke(this, new DiagnosticsClearedEventArgs());
+        _messenger.Send(new DiagnosticsClearedMessage(null));
     }
 
-    private void OnDiagnosticReceived(object? sender, DiagnosticReceivedEventArgs e)
-    {
-        DiagnosticInfo buildDiagnostic;
-        lock (_lock)
-        {
-            buildDiagnostic = e.Diagnostic with
-            {
-                Source = DiagnosticSource.Build,
-                SequenceNumber = _nextSequenceNumber++
-            };
-            _diagnostics.Add(buildDiagnostic);
-        }
-
-        DiagnosticAdded?.Invoke(this, new DiagnosticAddedEventArgs(buildDiagnostic));
-    }
-
-    private void OnBuildCompleted(object? sender, BuildCompletedEventArgs e)
+    private void OnBuildCompleted(BuildCompletedMessage msg)
     {
         lock (_lock)
         {
             _isBuildActive = false;
+
+            foreach (var diagnostic in msg.Result.Diagnostics)
+            {
+                var buildDiagnostic = diagnostic with
+                {
+                    Source = DiagnosticSource.Build,
+                    SequenceNumber = _nextSequenceNumber++
+                };
+                _diagnostics.Add(buildDiagnostic);
+            }
         }
 
         foreach (var document in _documentService.OpenDocuments)
@@ -113,7 +103,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
             InvalidateDocument(document.FilePath);
         }
 
-        DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics));
+        _messenger.Send(new DiagnosticsChangedMessage(CurrentDiagnostics, null));
     }
 
     public void InvalidateDocument(string filePath)
@@ -191,7 +181,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
                 }
             }
 
-            DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(CurrentDiagnostics, filePath));
+            _messenger.Send(new DiagnosticsChangedMessage(CurrentDiagnostics, filePath));
         }
         catch (Exception ex)
         {
@@ -247,7 +237,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
             }
         }
 
-        DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(allDiagnostics));
+        _messenger.Send(new DiagnosticsChangedMessage(allDiagnostics, null));
 
         return allDiagnostics;
     }
@@ -302,9 +292,7 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
     public void Dispose()
     {
         _workspaceManager.DocumentChanged -= OnDocumentChanged;
-        _buildService.BuildStarted -= OnBuildStarted;
-        _buildService.DiagnosticReceived -= OnDiagnosticReceived;
-        _buildService.BuildCompleted -= OnBuildCompleted;
+        _messenger.UnregisterAll(this);
 
         foreach (var timer in _pendingAnalysisTimers.Values)
         {

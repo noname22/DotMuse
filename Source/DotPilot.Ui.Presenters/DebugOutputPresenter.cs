@@ -1,14 +1,12 @@
 using DotPilot.Abstractions;
-using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
-using DotPilot.Abstractions.Services;
+using DotPilot.Core.Messaging;
 
 namespace DotPilot.Ui.Presenters;
 
 public class DebugOutputPresenter : IPresenter<IOutputView, OutputModel>
 {
-    private readonly IDispatcher _dispatcher;
     private readonly AppModel _appModel;
 
     public IOutputView View { get; }
@@ -17,11 +15,9 @@ public class DebugOutputPresenter : IPresenter<IOutputView, OutputModel>
 
     public DebugOutputPresenter(
         IViewFactory viewFactory,
-        IDebugService debugService,
-        IDispatcher dispatcher,
+        IMessenger messenger,
         AppModel appModel)
     {
-        _dispatcher = dispatcher;
         _appModel = appModel;
 
         Model = new OutputModel();
@@ -31,22 +27,19 @@ public class DebugOutputPresenter : IPresenter<IOutputView, OutputModel>
         View.Id = "DebugOutput";
 
         View.ClearRequested += (_, _) => Model.Clear();
-        debugService.Output += OnDebugOutput;
-        debugService.StateChanged += OnDebugStateChanged;
+        messenger.Register<DebugOutputMessage>(this, OnDebugOutput, ThreadOption.UIThread);
+        messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
     }
 
-    private void OnDebugOutput(object? sender, DebugOutputEventArgs e)
+    private void OnDebugOutput(DebugOutputMessage msg)
     {
-        _dispatcher.Post(() =>
-        {
-            Model.AddLine(e.Output);
-            View.ScrollToEnd();
-        });
+        Model.AddLine(msg.Output);
+        View.ScrollToEnd();
     }
 
-    private void OnDebugStateChanged(object? sender, DebugStateChangedEventArgs e)
+    private void OnDebugStateChanged(DebugStateChangedMessage msg)
     {
         if (_appModel.Workspace is not null)
-            _appModel.Workspace.Debug.State = e.NewState;
+            _appModel.Workspace.Debug.State = msg.NewState;
     }
 }

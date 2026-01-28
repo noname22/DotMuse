@@ -1,10 +1,12 @@
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Core.Messaging;
 
 namespace DotPilot.Infrastructure.Debugger;
 
 public sealed class BreakpointService : IBreakpointService
 {
+    private readonly IMessenger _messenger;
     private readonly List<Breakpoint> _breakpoints = [];
     private int _nextId = 1;
     private readonly object _lock = new();
@@ -20,7 +22,10 @@ public sealed class BreakpointService : IBreakpointService
         }
     }
 
-    public event EventHandler<BreakpointChangedEventArgs>? BreakpointChanged;
+    public BreakpointService(IMessenger messenger)
+    {
+        _messenger = messenger;
+    }
 
     public Breakpoint AddBreakpoint(string filePath, int line, string? condition = null)
     {
@@ -41,7 +46,7 @@ public sealed class BreakpointService : IBreakpointService
 
             _breakpoints.Add(breakpoint);
 
-            BreakpointChanged?.Invoke(this, new BreakpointChangedEventArgs(breakpoint, BreakpointChangeKind.Added));
+            _messenger.Send(new BreakpointChangedMessage(breakpoint, BreakpointChangeKind.Added));
 
             return breakpoint;
         }
@@ -56,7 +61,7 @@ public sealed class BreakpointService : IBreakpointService
 
             _breakpoints.Remove(breakpoint);
 
-            BreakpointChanged?.Invoke(this, new BreakpointChangedEventArgs(breakpoint, BreakpointChangeKind.Removed));
+            _messenger.Send(new BreakpointChangedMessage(breakpoint, BreakpointChangeKind.Removed));
         }
     }
 
@@ -69,7 +74,7 @@ public sealed class BreakpointService : IBreakpointService
 
             _breakpoints.Remove(breakpoint);
 
-            BreakpointChanged?.Invoke(this, new BreakpointChangedEventArgs(breakpoint, BreakpointChangeKind.Removed));
+            _messenger.Send(new BreakpointChangedMessage(breakpoint, BreakpointChangeKind.Removed));
         }
     }
 
@@ -100,7 +105,7 @@ public sealed class BreakpointService : IBreakpointService
             var newBreakpoint = oldBreakpoint with { IsEnabled = enabled };
             _breakpoints[index] = newBreakpoint;
 
-            BreakpointChanged?.Invoke(this, new BreakpointChangedEventArgs(newBreakpoint, BreakpointChangeKind.Modified));
+            _messenger.Send(new BreakpointChangedMessage(newBreakpoint, BreakpointChangeKind.Modified));
         }
     }
 
@@ -113,7 +118,7 @@ public sealed class BreakpointService : IBreakpointService
 
             foreach (var breakpoint in breakpointsCopy)
             {
-                BreakpointChanged?.Invoke(this, new BreakpointChangedEventArgs(breakpoint, BreakpointChangeKind.Removed));
+                _messenger.Send(new BreakpointChangedMessage(breakpoint, BreakpointChangeKind.Removed));
             }
         }
     }
@@ -139,7 +144,7 @@ public sealed class BreakpointService : IBreakpointService
             var newBreakpoint = oldBreakpoint with { IsVerified = verified };
             _breakpoints[index] = newBreakpoint;
 
-            BreakpointChanged?.Invoke(this, new BreakpointChangedEventArgs(newBreakpoint, BreakpointChangeKind.Verified));
+            _messenger.Send(new BreakpointChangedMessage(newBreakpoint, BreakpointChangeKind.Verified));
         }
     }
 }

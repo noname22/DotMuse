@@ -1,5 +1,5 @@
-using Avalonia.Threading;
 using DotPilot.Abstractions;
+using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
@@ -9,6 +9,7 @@ namespace DotPilot.Ui.Presenters.Presenters;
 public class BuildOutputPresenter : IPresenter<IOutputView, OutputModel>
 {
     private readonly AppModel _appModel;
+    private readonly IDispatcher _dispatcher;
 
     public IOutputView View { get; }
     public OutputModel Model { get; }
@@ -17,9 +18,11 @@ public class BuildOutputPresenter : IPresenter<IOutputView, OutputModel>
     public BuildOutputPresenter(
         IViewFactory viewFactory,
         IBuildService buildService,
+        IDispatcher dispatcher,
         AppModel appModel)
     {
         _appModel = appModel;
+        _dispatcher = dispatcher;
 
         Model = new OutputModel();
         View = viewFactory.Create<IOutputView>();
@@ -37,11 +40,11 @@ public class BuildOutputPresenter : IPresenter<IOutputView, OutputModel>
     {
         if (_appModel.Workspace is not null)
         {
-            _appModel.Workspace.Build.IsBuilding = true;
             _appModel.Workspace.Build.Reset();
+            _appModel.Workspace.Build.IsBuilding = true;
         }
 
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             Model.Clear();
             Model.AddLine($"Build started: {e.TargetPath}");
@@ -51,7 +54,7 @@ public class BuildOutputPresenter : IPresenter<IOutputView, OutputModel>
 
     private void OnBuildOutput(object? sender, BuildOutputEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             Model.AddLine(e.Message);
             View.ScrollToEnd();

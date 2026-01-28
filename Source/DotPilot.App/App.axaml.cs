@@ -6,7 +6,7 @@ using DotPilot.App.Services;
 using DotPilot.Abstractions.Services;
 using DotPilot.Ui.Abstractions.Services;
 using DotPilot.Ui.Views.Editor;
-using DotPilot.Ui.Presenters.Presenters;
+using DotPilot.Ui.Presenters;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.App;

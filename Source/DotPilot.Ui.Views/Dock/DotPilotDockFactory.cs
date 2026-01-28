@@ -10,7 +10,7 @@ using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Views;
 using DotPilot.Core.Messaging;
 using DotPilot.Ui.Models.Documents;
-using DotPilot.Ui.Presenters.Presenters;
+using DotPilot.Ui.Presenters;
 using DotPilot.Ui.Views.Documents;
 using Microsoft.Extensions.DependencyInjection;
 

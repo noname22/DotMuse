@@ -15,8 +15,6 @@ using DotPilot.Ui.Views.Editor;
 using DotPilot.Infrastructure.LanguageServices;
 using DotPilot.Infrastructure.LanguageServices.Queue;
 using DotPilot.Ui.Presenters;
-using DotPilot.Ui.Presenters.Presenters;
-using DotPilot.Ui.Presenters.Services;
 using DotPilot.Ui.Views;
 using DotPilot.Ui.Views.Dock;
 using DotPilot.Ui.Views.Documents;

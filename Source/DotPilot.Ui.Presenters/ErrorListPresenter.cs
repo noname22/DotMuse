@@ -9,7 +9,7 @@ using DotPilot.Ui.Abstractions.Models;
 using DotPilot.Ui.Abstractions.Views;
 using DotPilot.Core.Messaging;
 
-namespace DotPilot.Ui.Presenters.Presenters;
+namespace DotPilot.Ui.Presenters;
 
 public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
 {

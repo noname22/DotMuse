@@ -1,6 +1,6 @@
 using Avalonia.Input;
 
-namespace DotPilot.Ui.Presenters.Services;
+namespace DotPilot.Ui.Presenters;
 
 public readonly record struct ShortcutBinding(KeyGesture[] Gestures)
 {

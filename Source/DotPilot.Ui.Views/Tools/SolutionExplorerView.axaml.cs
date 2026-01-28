@@ -477,7 +477,7 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
         return menu;
     }
 
-    private DotPilot.Ui.Presenters.Presenters.SolutionExplorerPresenter? GetPresenter()
+    private DotPilot.Ui.Presenters.SolutionExplorerPresenter? GetPresenter()
     {
         // This is a workaround - in a proper MVP setup, the presenter would be injected
         // For now, we can't easily access it from the view

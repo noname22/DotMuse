@@ -4,7 +4,7 @@ using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Abstractions.Services;
 
-namespace DotPilot.Ui.Presenters.Services;
+namespace DotPilot.Ui.Presenters;
 
 public sealed class ShortcutManager : IShortcutManager, IDisposable
 {

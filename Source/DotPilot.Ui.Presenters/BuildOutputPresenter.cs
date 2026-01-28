@@ -4,7 +4,7 @@ using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
 
-namespace DotPilot.Ui.Presenters.Presenters;
+namespace DotPilot.Ui.Presenters;
 
 public class BuildOutputPresenter : IPresenter<IOutputView, OutputModel>
 {

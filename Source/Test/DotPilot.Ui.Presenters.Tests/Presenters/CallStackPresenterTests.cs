@@ -6,7 +6,7 @@ using DotPilot.Abstractions.Threading;
 using DotPilot.Abstractions.Views;
 using DotPilot.Core.Messaging;
 using DotPilot.Ui.Models;
-using DotPilot.Ui.Presenters.Presenters;
+using DotPilot.Ui.Presenters;
 using Moq;
 
 namespace DotPilot.Ui.Presenters.Tests.Presenters;

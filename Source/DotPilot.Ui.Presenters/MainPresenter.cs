@@ -9,7 +9,7 @@ using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 
-namespace DotPilot.Ui.Presenters.Presenters;
+namespace DotPilot.Ui.Presenters;
 
 public class MainPresenter : IPresenter<IMainView, MainModel>
 {

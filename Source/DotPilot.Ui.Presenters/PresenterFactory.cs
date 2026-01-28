@@ -1,7 +1,7 @@
 using DotPilot.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DotPilot.Ui.Presenters.Presenters;
+namespace DotPilot.Ui.Presenters;
 
 public class PresenterFactory : IPresenterFactory
 {

@@ -4,8 +4,4 @@
     <AvaloniaResource Include="Fonts\*.ttf" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Avalonia" />
-  </ItemGroup>
-
 </Project>

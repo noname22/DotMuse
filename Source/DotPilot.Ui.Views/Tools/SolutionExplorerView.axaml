@@ -5,8 +5,6 @@
              xmlns:models="using:DotPilot.Ui.Models"
              xmlns:converters="using:DotPilot.Ui.Views.Converters"
              xmlns:mi="using:Material.Icons.Avalonia"
-             xmlns:i="using:Avalonia.Xaml.Interactivity"
-             xmlns:ic="using:Avalonia.Xaml.Interactions.Custom"
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="450"
              x:Class="DotPilot.Ui.Views.Tools.SolutionExplorerView"
              x:DataType="models:SolutionExplorerModel"

@@ -5,8 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" />
-    <PackageReference Include="Material.Icons" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" />
   </ItemGroup>
 
 </Project>

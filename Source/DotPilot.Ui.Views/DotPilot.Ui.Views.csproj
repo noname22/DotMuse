@@ -12,7 +12,6 @@
     <PackageReference Include="Avalonia.AvaloniaEdit" />
     <PackageReference Include="AvaloniaEdit.TextMate" />
     <PackageReference Include="TextMateSharp.Grammars" />
-    <PackageReference Include="Xaml.Behaviors.Interactions.Custom" />
     <PackageReference Include="Dock.Avalonia" />
     <PackageReference Include="Material.Icons.Avalonia" />
   </ItemGroup>

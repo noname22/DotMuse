@@ -7,12 +7,13 @@
   <ItemGroup>
     <ProjectReference Include="..\DotPilot.Ui.Views\DotPilot.Ui.Views.csproj" />
     <ProjectReference Include="..\DotPilot.Resources\DotPilot.Resources.csproj" />
+    <ProjectReference Include="..\DotPilot.Infrastructure.Build\DotPilot.Infrastructure.Build.csproj" />
+    <ProjectReference Include="..\DotPilot.Infrastructure.Debugger\DotPilot.Infrastructure.Debugger.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
-    <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Dock.Avalonia" />
     <PackageReference Include="Dock.Avalonia.Themes.Fluent" />
     <PackageReference Include="Material.Icons.Avalonia" />

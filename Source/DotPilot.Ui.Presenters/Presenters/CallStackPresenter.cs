@@ -1,6 +1,6 @@
-using Avalonia.Threading;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions;
+using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
@@ -12,6 +12,7 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
 {
     private readonly IDebugService _debugService;
     private readonly IMessenger _messenger;
+    private readonly IDispatcher _dispatcher;
     private readonly AppModel _appModel;
 
     public ICallStackView View { get; }
@@ -22,10 +23,12 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
         IViewFactory viewFactory,
         IDebugService debugService,
         IMessenger messenger,
+        IDispatcher dispatcher,
         AppModel appModel)
     {
         _debugService = debugService;
         _messenger = messenger;
+        _dispatcher = dispatcher;
         _appModel = appModel;
 
         Model = new CallStackModel();
@@ -49,7 +52,7 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
     private async void OnDebuggerStopped(object? sender, DebugStoppedEventArgs e)
     {
         var frames = await _debugService.GetStackFramesAsync(e.ThreadId);
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.Post(() =>
         {
             Model.Frames.Clear();
             foreach (var frame in frames)
@@ -65,6 +68,6 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
             _appModel.Workspace.Debug.State = e.NewState;
 
         if (e.NewState == DebugState.Idle)
-            Dispatcher.UIThread.Post(() => { Model.Frames.Clear(); Model.SelectedFrame = null; });
+            _dispatcher.Post(() => { Model.Frames.Clear(); Model.SelectedFrame = null; });
     }
 }

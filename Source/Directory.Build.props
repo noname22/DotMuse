@@ -6,8 +6,23 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarningsAsErrors />
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-all</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+    <!-- Suppress rules that conflict with project patterns -->
+    <NoWarn>$(NoWarn);MA0048</NoWarn><!-- File name must match type name - project groups related types -->
+    <NoWarn>$(NoWarn);CA1003;MA0046</NoWarn><!-- Event signatures - project uses EventHandler<T> directly -->
+    <NoWarn>$(NoWarn);CA1054</NoWarn><!-- URI parameters should not be strings - project uses custom URI schemes -->
+    <NoWarn>$(NoWarn);CA1848</NoWarn><!-- LoggerMessage delegates - not needed for application code -->
+    <NoWarn>$(NoWarn);CA2007;MA0004</NoWarn><!-- ConfigureAwait - not needed for UI applications -->
+    <NoWarn>$(NoWarn);CA1031</NoWarn><!-- Catch specific exception - background workers need general catch -->
   </PropertyGroup>
+
+  <ItemGroup Label="Analyzers">
+    <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="Meziantou.Analyzer" PrivateAssets="all" />
+  </ItemGroup>
 
   <PropertyGroup>
     <RootNamespace>$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>

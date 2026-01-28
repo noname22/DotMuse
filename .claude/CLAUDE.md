@@ -75,6 +75,10 @@ UI code avoids `async/await` to prevent blocking. Instead, use request/event pat
 - **Desktop:** `Source/DotPilot.App.Desktop/Program.cs`
 - **DI Setup:** `DotPilot.App.Services.ServiceConfiguration`
 
+## Testing
+
+Tests use TUnit, Moq, and AwesomeAssertions. Follow AAA (Arrange-Act-Assert) structure with `// Arrange`, `// Act`, `// Assert` comments. The object under test is stored in `_sut`. Every test must assert against `_sut` behavior, not mock internals. See `TESTS.md` for full conventions.
+
 ## Examples and Reference Code
 The ref/ directory contains code examples and reference code from other projects.
 If there is a need to eg. clone a repository to study its code, it can be cloned there.

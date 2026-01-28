@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -135,6 +136,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         };
 
         var filePath = Path.Combine(workspaceDir, OpenDocumentsFileName);
+        Debug.WriteLine("Saving workspace state");
         await using var stream = File.Create(filePath);
         await JsonSerializer.SerializeAsync(stream, dto, JsonOptions, cancellationToken);
     }

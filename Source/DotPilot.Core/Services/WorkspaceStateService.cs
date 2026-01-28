@@ -18,6 +18,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
     private Func<IEnumerable<string>>? _getOpenWindows;
     private Func<ActiveItemState>? _getActiveItem;
     private CancellationTokenSource? _timerCts;
+    private bool _isStopping;
 
     public string GetWorkspaceDirectory(string solutionPath)
     {
@@ -90,22 +91,30 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
 
     public async Task StopTrackingAsync()
     {
-        if (_currentSolutionPath is null)
+        if (_currentSolutionPath is null || _isStopping)
             return;
 
-        _timerCts?.Cancel();
+        _isStopping = true;
+        try
+        {
+            _timerCts?.Cancel();
 
-        var states = _getDocumentStates?.Invoke() ?? [];
-        var windows = _getOpenWindows?.Invoke() ?? [];
-        var activeItem = _getActiveItem?.Invoke() ?? ActiveItemState.None;
-        await SaveImmediateAsync(_currentSolutionPath, states, windows, activeItem);
+            var states = _getDocumentStates?.Invoke() ?? [];
+            var windows = _getOpenWindows?.Invoke() ?? [];
+            var activeItem = _getActiveItem?.Invoke() ?? ActiveItemState.None;
+            await SaveImmediateAsync(_currentSolutionPath, states, windows, activeItem);
 
-        _timerCts?.Dispose();
-        _timerCts = null;
-        _currentSolutionPath = null;
-        _getDocumentStates = null;
-        _getOpenWindows = null;
-        _getActiveItem = null;
+            _timerCts?.Dispose();
+            _timerCts = null;
+            _currentSolutionPath = null;
+            _getDocumentStates = null;
+            _getOpenWindows = null;
+            _getActiveItem = null;
+        }
+        finally
+        {
+            _isStopping = false;
+        }
     }
 
     public async Task SaveImmediateAsync(

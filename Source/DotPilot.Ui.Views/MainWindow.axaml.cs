@@ -21,7 +21,6 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
 {
     private IServiceProvider? _services;
     private IShortcutManager? _shortcutManager;
-    private IWorkspaceStateService? _workspaceStateService;
     private IMessenger? _messenger;
 
     public event EventHandler? WindowOpened;
@@ -113,7 +112,6 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
         }
 
         _shortcutManager = _services.GetRequiredService<IShortcutManager>();
-        _workspaceStateService = _services.GetRequiredService<IWorkspaceStateService>();
         _messenger = _services.GetRequiredService<IMessenger>();
         _messenger.Register<CloseWindowRequestedMessage>(this, _ => Close());
         SubscribeToShortcutEvents();
@@ -124,15 +122,10 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
         WindowOpened?.Invoke(this, EventArgs.Empty);
     }
 
-    protected override async void OnClosing(WindowClosingEventArgs e)
+    protected override void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
         WindowClosing?.Invoke(this, EventArgs.Empty);
-
-        if (_workspaceStateService is not null)
-        {
-            await _workspaceStateService.StopTrackingAsync();
-        }
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

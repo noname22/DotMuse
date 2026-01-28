@@ -1,10 +1,13 @@
 using AvaloniaEdit.Document;
+using DotPilot.Abstractions;
 using DotPilot.Abstractions.Models;
 
-namespace DotPilot.Ui.Presenters.Dock;
+namespace DotPilot.Ui.Models.Documents;
 
-public class CodeEditorDocumentViewModel : DocumentViewModelBase
+public class CodeEditorDocumentModel : ObservableModel
 {
+    private string _filePath = string.Empty;
+    private bool _isDirty;
     private int _caretLine = 1;
     private int _caretColumn = 1;
     private int _scrollLine;
@@ -13,70 +16,66 @@ public class CodeEditorDocumentViewModel : DocumentViewModelBase
     private DocumentKind _documentKind = DocumentKind.Unknown;
     private double _fontSize = 14.0;
 
+    public string Id { get; }
+
+    public string FilePath
+    {
+        get => _filePath;
+        set
+        {
+            if (SetProperty(ref _filePath, value))
+                OnPropertyChanged(nameof(Title));
+        }
+    }
+
+    public bool IsDirty
+    {
+        get => _isDirty;
+        set
+        {
+            if (SetProperty(ref _isDirty, value))
+                OnPropertyChanged(nameof(Title));
+        }
+    }
+
+    public string Title => IsDirty ? $"{FileName}*" : FileName;
+
+    public string FileName => Path.GetFileName(FilePath);
+
     public int CaretLine
     {
         get => _caretLine;
-        set
-        {
-            if (_caretLine == value) return;
-            _caretLine = value;
-            OnPropertyChanged();
-        }
+        set => SetProperty(ref _caretLine, value);
     }
 
     public int CaretColumn
     {
         get => _caretColumn;
-        set
-        {
-            if (_caretColumn == value) return;
-            _caretColumn = value;
-            OnPropertyChanged();
-        }
+        set => SetProperty(ref _caretColumn, value);
     }
 
     public int ScrollLine
     {
         get => _scrollLine;
-        set
-        {
-            if (_scrollLine == value) return;
-            _scrollLine = value;
-            OnPropertyChanged();
-        }
+        set => SetProperty(ref _scrollLine, value);
     }
 
     public int ScrollColumn
     {
         get => _scrollColumn;
-        set
-        {
-            if (_scrollColumn == value) return;
-            _scrollColumn = value;
-            OnPropertyChanged();
-        }
+        set => SetProperty(ref _scrollColumn, value);
     }
 
     public TextLocation NavigateTo
     {
         get => _navigateTo;
-        set
-        {
-            if (_navigateTo == value) return;
-            _navigateTo = value;
-            OnPropertyChanged();
-        }
+        set => SetProperty(ref _navigateTo, value);
     }
 
     public DocumentKind DocumentKind
     {
         get => _documentKind;
-        set
-        {
-            if (_documentKind == value) return;
-            _documentKind = value;
-            OnPropertyChanged();
-        }
+        set => SetProperty(ref _documentKind, value);
     }
 
     public double FontSize
@@ -92,18 +91,17 @@ public class CodeEditorDocumentViewModel : DocumentViewModelBase
 
     public TextDocument Document { get; }
 
-    public CodeEditorDocumentViewModel()
+    public CodeEditorDocumentModel()
     {
         Id = $"document_{Guid.NewGuid():N}";
         Document = new TextDocument();
     }
 
-    public CodeEditorDocumentViewModel(string filePath, string initialContent) : this()
+    public CodeEditorDocumentModel(string filePath, string initialContent) : this()
     {
         FilePath = filePath;
         Document = new TextDocument(initialContent);
         DocumentKind = GetDocumentKind(filePath);
-        Title = Path.GetFileName(filePath);
     }
 
     private static DocumentKind GetDocumentKind(string filePath)

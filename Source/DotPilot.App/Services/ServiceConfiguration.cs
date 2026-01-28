@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using DotPilot.Infrastructure.Build;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Threading;
@@ -14,10 +13,10 @@ using DotPilot.Ui.Views.Editor;
 using DotPilot.Infrastructure.LanguageServices;
 using DotPilot.Infrastructure.LanguageServices.Queue;
 using DotPilot.Ui.Presenters;
-using DotPilot.Ui.Presenters.Dock;
 using DotPilot.Ui.Presenters.Presenters;
 using DotPilot.Ui.Presenters.Services;
 using DotPilot.Ui.Views;
+using DotPilot.Ui.Views.Dock;
 using DotPilot.Ui.Views.Documents;
 using DotPilot.Ui.Views.Factories;
 using DotPilot.Ui.Views.Threading;
@@ -35,7 +34,7 @@ public static class ServiceConfiguration
         ConfigureLogging(services);
         ConfigureCoreServices(services);
         ConfigureInfrastructureServices(services);
-        ConfigureViewModels(services);
+        ConfigureDockServices(services);
         ConfigureMvpInfrastructure(services);
         ConfigureMvpViews(services);
         ConfigureMvpPresenters(services);
@@ -85,28 +84,20 @@ public static class ServiceConfiguration
         services.AddSingleton<ICodeEditorFactory, CodeEditorFactory>();
     }
 
-    private static void ConfigureViewModels(IServiceCollection services)
+    private static void ConfigureDockServices(IServiceCollection services)
     {
-        services.AddSingleton<DocumentViewFactory>(CreateDocumentView);
-        services.AddSingleton<DotPilotDockFactory>();
-        services.AddTransient<WelcomeDocumentViewModel>();
-    }
-
-    private static Control? CreateDocumentView(object viewModel)
-    {
-        Control? view = viewModel switch
+        services.AddSingleton<DotPilotDockFactory>(sp =>
         {
-            CodeEditorDocumentViewModel => new CodeEditorDocumentView(),
-            WelcomeDocumentViewModel => new WelcomeDocumentView(),
-            _ => null
-        };
-
-        if (view is not null)
-        {
-            view.DataContext = viewModel;
-        }
-
-        return view;
+            var factory = new DotPilotDockFactory(
+                sp,
+                sp.GetRequiredService<IDocumentService>(),
+                sp.GetRequiredService<IMessenger>(),
+                sp.GetRequiredService<IRecentSolutionsService>());
+            var layout = factory.CreateLayout();
+            factory.InitLayout(layout);
+            return factory;
+        });
+        services.AddSingleton<IDocumentDockService>(sp => sp.GetRequiredService<DotPilotDockFactory>());
     }
 
     private static void ConfigureMvpInfrastructure(IServiceCollection services)

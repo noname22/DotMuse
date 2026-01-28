@@ -1,14 +1,13 @@
 using System.ComponentModel;
 using Avalonia.Threading;
 using AvaloniaEdit.Document;
-using Dock.Model.Controls;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions;
 using DotPilot.Ui.Models;
+using DotPilot.Ui.Models.Documents;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
-using DotPilot.Ui.Presenters.Dock;
 
 namespace DotPilot.Ui.Presenters.Presenters;
 
@@ -27,15 +26,13 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
     private readonly IWorkspaceStateService _workspaceStateService;
     private readonly INavigationHistoryService _navigationHistoryService;
     private readonly IMessenger _messenger;
-    private readonly DotPilotDockFactory _dockFactory;
+    private readonly IDocumentDockService _dockService;
 
     public IMainView View { get; }
     public MainModel Model { get; }
     IView IPresenter.View => View;
 
-    public IRootDock? Layout { get; }
-
-    private CodeEditorDocumentViewModel? _trackedDocument;
+    private CodeEditorDocumentModel? _trackedDocument;
     private bool _isNavigating;
 
     public MainPresenter(
@@ -51,7 +48,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         IWorkspaceStateService workspaceStateService,
         INavigationHistoryService navigationHistoryService,
         IMessenger messenger,
-        DotPilotDockFactory dockFactory)
+        IDocumentDockService dockService)
     {
         _solutionService = solutionService;
         _documentService = documentService;
@@ -64,15 +61,13 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _workspaceStateService = workspaceStateService;
         _navigationHistoryService = navigationHistoryService;
         _messenger = messenger;
-        _dockFactory = dockFactory;
+        _dockService = dockService;
 
         Model = new MainModel();
         View = viewFactory.Create<IMainView>();
         View.DataContext = Model;
 
-        Layout = _dockFactory.CreateLayout();
-        _dockFactory.InitLayout(Layout);
-        Model.Layout = Layout;
+        Model.Layout = _dockService.Layout;
 
         SubscribeToEvents();
         RegisterMessages();
@@ -154,7 +149,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _buildService.BuildCompleted += OnBuildCompleted;
         _debugService.StateChanged += OnDebugStateChanged;
         _toolDownloadService.DownloadProgress += OnToolDownloadProgress;
-        ((INotifyPropertyChanged)_dockFactory.DocumentDock!).PropertyChanged += OnDocumentDockPropertyChanged;
+        _dockService.ActiveDocumentChanged += OnActiveDocumentChanged;
 
         Model.PropertyChanged += OnModelPropertyChanged;
     }
@@ -168,7 +163,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
     }
 
     public IEnumerable<DocumentState> GetDocumentStates()
-        => _dockFactory.GetAllDocumentViewModels().Select(vm => new DocumentState(
+        => GetAllDocumentModels().Select(vm => new DocumentState(
             vm.FilePath,
             vm.CaretLine,
             vm.CaretColumn,
@@ -176,11 +171,11 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
             vm.ScrollColumn));
 
     public IEnumerable<string> GetOpenWindows()
-        => _dockFactory.GetOpenWindowNames();
+        => _dockService.GetOpenWindowNames();
 
     public ActiveItemState GetActiveItem()
     {
-        var (filePath, windowName) = _dockFactory.GetActiveItem();
+        var (filePath, windowName) = _dockService.GetActiveItem();
         return new ActiveItemState(filePath, windowName);
     }
 
@@ -279,13 +274,19 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         Model.CanStep = Model.DebugState == DebugState.Paused;
     }
 
-    private void OnDocumentDockPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnActiveDocumentChanged(object? sender, EventArgs e)
     {
-        if (e.PropertyName == nameof(IDocumentDock.ActiveDockable))
-        {
-            UpdateTrackedDocument();
-        }
+        UpdateTrackedDocument();
     }
+
+    private CodeEditorDocumentModel? GetActiveDocumentModel()
+        => _dockService.GetActiveDocumentModel() as CodeEditorDocumentModel;
+
+    private CodeEditorDocumentModel? GetDocumentModel(string filePath)
+        => _dockService.GetDocumentModel(filePath) as CodeEditorDocumentModel;
+
+    private IEnumerable<CodeEditorDocumentModel> GetAllDocumentModels()
+        => _dockService.GetAllDocumentModels().OfType<CodeEditorDocumentModel>();
 
     private void UpdateTrackedDocument()
     {
@@ -300,7 +301,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
             _trackedDocument.PropertyChanged -= OnTrackedDocumentPropertyChanged;
         }
 
-        _trackedDocument = _dockFactory.GetActiveDocumentViewModel();
+        _trackedDocument = GetActiveDocumentModel();
 
         if (_trackedDocument is not null)
         {
@@ -319,11 +320,11 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
     private void OnTrackedDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CodeEditorDocumentViewModel.CaretLine))
+        if (e.PropertyName == nameof(CodeEditorDocumentModel.CaretLine))
         {
             Model.CursorLine = _trackedDocument!.CaretLine;
         }
-        else if (e.PropertyName == nameof(CodeEditorDocumentViewModel.CaretColumn))
+        else if (e.PropertyName == nameof(CodeEditorDocumentModel.CaretColumn))
         {
             Model.CursorColumn = _trackedDocument!.CaretColumn;
         }
@@ -367,7 +368,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
     private NavigationHistoryEntry? GetCurrentNavigationEntry()
     {
-        var activeDoc = _dockFactory.GetActiveDocumentViewModel();
+        var activeDoc = GetActiveDocumentModel();
         if (activeDoc?.FilePath is null) return null;
         return new NavigationHistoryEntry(activeDoc.FilePath, activeDoc.CaretLine, activeDoc.CaretColumn);
     }
@@ -388,12 +389,12 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         await OpenDocumentAsync(location.FilePath, location);
     }
 
-    public async Task<CodeEditorDocumentViewModel?> OpenDocumentAsync(string filePath, Location? location = null)
+    public async Task<CodeEditorDocumentModel?> OpenDocumentAsync(string filePath, Location? location = null)
     {
-        var existing = _dockFactory.GetDocumentViewModel(filePath);
+        var existing = GetDocumentModel(filePath);
         if (existing is not null)
         {
-            _dockFactory.OpenDocument(existing);
+            _dockService.OpenDocument(existing);
             if (location is not null)
             {
                 existing.NavigateTo = new TextLocation(location.StartLine, location.StartColumn);
@@ -403,15 +404,15 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
         await _documentService.OpenDocumentAsync(filePath);
         var content = await File.ReadAllTextAsync(filePath);
-        var viewModel = new CodeEditorDocumentViewModel(filePath, content);
-        viewModel.FontSize = BaseFontSize * Model.ZoomLevel / 100.0;
+        var model = new CodeEditorDocumentModel(filePath, content);
+        model.FontSize = BaseFontSize * Model.ZoomLevel / 100.0;
         if (location is not null)
         {
-            viewModel.NavigateTo = new TextLocation(location.StartLine, location.StartColumn);
+            model.NavigateTo = new TextLocation(location.StartLine, location.StartColumn);
         }
 
-        _dockFactory.OpenDocument(viewModel);
-        return viewModel;
+        _dockService.OpenDocument(model);
+        return model;
     }
 
     public async Task OpenSolutionAsync()
@@ -446,7 +447,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         if (state.OpenDocuments.Count > 0 || state.OpenWindows.Count > 0)
         {
             if (!state.OpenWindows.Contains("welcome"))
-                _dockFactory.CloseWindow("welcome");
+                _dockService.CloseWindow("welcome");
         }
 
         foreach (var docState in state.OpenDocuments)
@@ -462,11 +463,11 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         }
 
         foreach (var windowName in state.OpenWindows)
-            _dockFactory.OpenWindow(windowName);
+            _dockService.OpenWindow(windowName);
 
         var solutionDir = Path.GetDirectoryName(Path.GetFullPath(filePath))!;
         if (state.ActiveItem is not null)
-            _dockFactory.SetActiveItem(state.ActiveItem, solutionDir);
+            _dockService.SetActiveItem(state.ActiveItem, solutionDir);
 
         _workspaceStateService.StartTracking(filePath, GetDocumentStates, GetOpenWindows, GetActiveItem);
     }
@@ -475,7 +476,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
     {
         await _workspaceStateService.StopTrackingAsync();
         await _solutionService.CloseSolutionAsync();
-        _dockFactory.CloseAllDocuments();
+        _dockService.CloseAllDocuments();
     }
 
     public async Task SaveAsync()
@@ -483,11 +484,11 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         if (_documentService.ActiveDocument is null) return;
 
         var filePath = _documentService.ActiveDocument.FilePath;
-        var viewModel = _dockFactory.GetActiveDocumentViewModel();
-        if (viewModel is null) return;
+        var model = GetActiveDocumentModel();
+        if (model is null) return;
 
-        await _documentService.SaveDocumentAsync(filePath, viewModel.Document.Text);
-        viewModel.IsDirty = false;
+        await _documentService.SaveDocumentAsync(filePath, model.Document.Text);
+        model.IsDirty = false;
         Model.StatusText = $"Saved {_documentService.ActiveDocument.Name}";
     }
 
@@ -513,11 +514,11 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
     private async Task SaveAllDirtyDocumentsAsync()
     {
-        var dirtyDocuments = _dockFactory.GetAllDocumentViewModels().Where(d => d.IsDirty).ToList();
+        var dirtyDocuments = GetAllDocumentModels().Where(d => d.IsDirty).ToList();
 
         await _documentService.SaveAllDocumentsAsync(
-            filePath => _dockFactory.GetDocumentViewModel(filePath)?.Document.Text,
-            filePath => _dockFactory.GetDocumentViewModel(filePath)?.IsDirty ?? false);
+            filePath => GetDocumentModel(filePath)?.Document.Text,
+            filePath => GetDocumentModel(filePath)?.IsDirty ?? false);
 
         foreach (var doc in dirtyDocuments)
         {
@@ -736,22 +737,22 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
     public void ShowSolutionExplorer()
     {
-        _dockFactory.ActivateDockable("SolutionExplorer");
+        _dockService.ActivateDockable("SolutionExplorer");
     }
 
     public void ShowErrorList()
     {
-        _dockFactory.ActivateDockable("ErrorList");
+        _dockService.ActivateDockable("ErrorList");
     }
 
     public void ShowBuildOutput()
     {
-        _dockFactory.ActivateDockable("BuildOutput");
+        _dockService.ActivateDockable("BuildOutput");
     }
 
     public void ShowDebugOutput()
     {
-        _dockFactory.ActivateDockable("DebugOutput");
+        _dockService.ActivateDockable("DebugOutput");
     }
 
     public void Exit()
@@ -762,7 +763,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
     private void ApplyZoomToAllDocuments()
     {
         var fontSize = BaseFontSize * Model.ZoomLevel / 100.0;
-        foreach (var doc in _dockFactory.GetAllDocumentViewModels())
+        foreach (var doc in GetAllDocumentModels())
         {
             doc.FontSize = fontSize;
         }

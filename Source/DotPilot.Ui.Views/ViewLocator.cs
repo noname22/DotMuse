@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using DotPilot.Ui.Presenters.Dock;
+using DotPilot.Ui.Models.Documents;
 using DotPilot.Ui.Views.Documents;
 
 namespace DotPilot.Ui.Views;
@@ -13,8 +13,8 @@ public class ViewLocator : IDataTemplate
 
         Control? view = param switch
         {
-            CodeEditorDocumentViewModel => new CodeEditorDocumentView(),
-            WelcomeDocumentViewModel => new WelcomeDocumentView(),
+            CodeEditorDocumentModel => new CodeEditorDocumentView(),
+            WelcomeDocumentModel => new WelcomeDocumentView(),
             _ => CreateDefaultView(param)
         };
 
@@ -44,6 +44,6 @@ public class ViewLocator : IDataTemplate
 
     public bool Match(object? data)
     {
-        return data is DocumentViewModelBase or WelcomeDocumentViewModel;
+        return data is CodeEditorDocumentModel or WelcomeDocumentModel;
     }
 }

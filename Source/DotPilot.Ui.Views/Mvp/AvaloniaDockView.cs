@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using DotPilot.Abstractions;
-using DotPilot.Ui.Presenters.Dock;
+using DotPilot.Ui.Views.Dock;
 
 namespace DotPilot.Ui.Views.Factories;
 

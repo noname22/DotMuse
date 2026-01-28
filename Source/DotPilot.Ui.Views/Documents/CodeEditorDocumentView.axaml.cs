@@ -8,7 +8,7 @@ using DotPilot.Abstractions.Views;
 using DotPilot.Core.Messaging;
 using DotPilot.Ui.Views.Editor;
 using DotPilot.Infrastructure.LanguageServices.Queue;
-using DotPilot.Ui.Presenters.Dock;
+using DotPilot.Ui.Models.Documents;
 using DotPilot.Infrastructure.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Location = DotPilot.Abstractions.Models.Location;
@@ -48,7 +48,7 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not CodeEditorDocumentViewModel vm) return;
+        if (DataContext is not CodeEditorDocumentModel vm) return;
 
         var factory = _services?.GetService<ICodeEditorFactory>()
                       ?? new CodeEditorFactory();

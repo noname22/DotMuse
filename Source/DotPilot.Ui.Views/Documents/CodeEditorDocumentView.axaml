@@ -2,10 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="using:DotPilot.Ui.Presenters.Dock"
+             xmlns:vm="using:DotPilot.Ui.Models.Documents"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="DotPilot.Ui.Views.Documents.CodeEditorDocumentView"
-             x:DataType="vm:CodeEditorDocumentViewModel">
+             x:DataType="vm:CodeEditorDocumentModel">
 
     <Grid x:Name="EditorContainer" />
 </UserControl>

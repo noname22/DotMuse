@@ -1,5 +1,5 @@
-using Avalonia.Threading;
 using DotPilot.Abstractions;
+using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
@@ -8,6 +8,7 @@ namespace DotPilot.Ui.Presenters;
 
 public class DebugOutputPresenter : IPresenter<IOutputView, OutputModel>
 {
+    private readonly IDispatcher _dispatcher;
     private readonly AppModel _appModel;
 
     public IOutputView View { get; }
@@ -17,8 +18,10 @@ public class DebugOutputPresenter : IPresenter<IOutputView, OutputModel>
     public DebugOutputPresenter(
         IViewFactory viewFactory,
         IDebugService debugService,
+        IDispatcher dispatcher,
         AppModel appModel)
     {
+        _dispatcher = dispatcher;
         _appModel = appModel;
 
         Model = new OutputModel();
@@ -34,7 +37,7 @@ public class DebugOutputPresenter : IPresenter<IOutputView, OutputModel>
 
     private void OnDebugOutput(object? sender, DebugOutputEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             Model.AddLine(e.Output);
             View.ScrollToEnd();

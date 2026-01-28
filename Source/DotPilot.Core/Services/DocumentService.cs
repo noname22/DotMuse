@@ -1,11 +1,18 @@
+using System.IO.Abstractions;
 using DotPilot.Abstractions.Services;
 
 namespace DotPilot.Core.Services;
 
 public class DocumentService : IDocumentService
 {
+    private readonly IFileSystem _fs;
     private readonly List<OpenDocument> _openDocuments = [];
     private OpenDocument? _activeDocument;
+
+    public DocumentService(IFileSystem fs)
+    {
+        _fs = fs;
+    }
 
     public IReadOnlyList<OpenDocument> OpenDocuments => _openDocuments.AsReadOnly();
     public OpenDocument? ActiveDocument => _activeDocument;
@@ -57,7 +64,7 @@ public class DocumentService : IDocumentService
         var document = _openDocuments.FirstOrDefault(d => d.FilePath == filePath);
         if (document is null) return;
 
-        await File.WriteAllTextAsync(filePath, content, cancellationToken);
+        await _fs.File.WriteAllTextAsync(filePath, content, cancellationToken);
 
         DocumentSaved?.Invoke(this, new DocumentSavedEventArgs(filePath));
     }

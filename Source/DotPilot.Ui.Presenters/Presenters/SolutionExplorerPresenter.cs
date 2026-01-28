@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO.Abstractions;
 using Avalonia.Threading;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions;
@@ -25,7 +26,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
 
     private readonly ISolutionService _solutionService;
     private readonly IFileDialogService _fileDialogService;
-    private readonly IFileSystemService _fileSystemService;
+    private readonly IFileSystem _fs;
     private readonly IMessenger _messenger;
 
     public ISolutionExplorerView View { get; }
@@ -36,12 +37,12 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         IViewFactory viewFactory,
         ISolutionService solutionService,
         IFileDialogService fileDialogService,
-        IFileSystemService fileSystemService,
+        IFileSystem fs,
         IMessenger messenger)
     {
         _solutionService = solutionService;
         _fileDialogService = fileDialogService;
-        _fileSystemService = fileSystemService;
+        _fs = fs;
         _messenger = messenger;
 
         Model = new SolutionExplorerModel();
@@ -394,7 +395,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
             .Where(n =>
             {
                 var destPath = Path.Combine(targetPath, n.Name);
-                return _fileSystemService.FileExists(destPath) || _fileSystemService.DirectoryExists(destPath);
+                return _fs.File.Exists(destPath) || _fs.Directory.Exists(destPath);
             })
             .ToList();
     }
@@ -415,8 +416,8 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
     private bool IsValidPasteSource(SolutionTreeNodeModel node, string targetPath)
     {
         var sourceExists = node.IsFile
-            ? _fileSystemService.FileExists(node.FilePath)
-            : _fileSystemService.DirectoryExists(node.FilePath);
+            ? _fs.File.Exists(node.FilePath)
+            : _fs.Directory.Exists(node.FilePath);
 
         if (!sourceExists)
             return false;
@@ -450,32 +451,32 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
 
                 if (sourceNode.IsFile)
                 {
-                    if (_fileSystemService.FileExists(destPath))
-                        _fileSystemService.DeleteFile(destPath);
+                    if (_fs.File.Exists(destPath))
+                        _fs.File.Delete(destPath);
 
                     if (operation == ClipboardOperation.Cut)
                     {
-                        _fileSystemService.MoveFile(sourceNode.FilePath, destPath);
+                        _fs.File.Move(sourceNode.FilePath, destPath);
                         RemoveNode(sourceNode);
                     }
                     else
                     {
-                        _fileSystemService.CopyFile(sourceNode.FilePath, destPath, overwrite: false);
+                        _fs.File.Copy(sourceNode.FilePath, destPath, overwrite: false);
                     }
                 }
                 else if (sourceNode.IsDirectory)
                 {
-                    if (_fileSystemService.DirectoryExists(destPath))
-                        _fileSystemService.DeleteDirectory(destPath, recursive: true);
+                    if (_fs.Directory.Exists(destPath))
+                        _fs.Directory.Delete(destPath, recursive: true);
 
                     if (operation == ClipboardOperation.Cut)
                     {
-                        _fileSystemService.MoveDirectory(sourceNode.FilePath, destPath);
+                        _fs.Directory.Move(sourceNode.FilePath, destPath);
                         RemoveNode(sourceNode);
                     }
                     else
                     {
-                        _fileSystemService.CopyDirectory(sourceNode.FilePath, destPath);
+                        CopyDirectory(sourceNode.FilePath, destPath);
                     }
                 }
 
@@ -750,8 +751,8 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         await _solutionService.RemoveProjectFromSolutionAsync(node.ProjectId.Value);
 
         var projectDir = Path.GetDirectoryName(node.FilePath);
-        if (!string.IsNullOrEmpty(projectDir) && _fileSystemService.DirectoryExists(projectDir))
-            _fileSystemService.DeleteDirectory(projectDir, recursive: true);
+        if (!string.IsNullOrEmpty(projectDir) && _fs.Directory.Exists(projectDir))
+            _fs.Directory.Delete(projectDir, recursive: true);
 
         RemoveNode(node);
     }
@@ -776,10 +777,10 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         var parentPath = Path.GetDirectoryName(node.FilePath)!;
         var newPath = Path.Combine(parentPath, name);
 
-        if (_fileSystemService.FileExists(newPath) || _fileSystemService.DirectoryExists(newPath))
+        if (_fs.File.Exists(newPath) || _fs.Directory.Exists(newPath))
             return false;
 
-        _fileSystemService.CreateEmptyFile(newPath);
+        _fs.File.WriteAllText(newPath, string.Empty);
         node.IsNew = false;
         RenameNode(node, name, newPath);
         RepositionNodeAlphabetically(node);
@@ -794,10 +795,10 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         var parentPath = Path.GetDirectoryName(node.FilePath)!;
         var newPath = Path.Combine(parentPath, name);
 
-        if (_fileSystemService.FileExists(newPath) || _fileSystemService.DirectoryExists(newPath))
+        if (_fs.File.Exists(newPath) || _fs.Directory.Exists(newPath))
             return false;
 
-        _fileSystemService.CreateDirectory(newPath);
+        _fs.Directory.CreateDirectory(newPath);
         node.IsNew = false;
         RenameNode(node, name, newPath);
         RepositionNodeAlphabetically(node);
@@ -815,10 +816,10 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         var directory = Path.GetDirectoryName(node.FilePath);
         var newPath = Path.Combine(directory!, newName);
 
-        if (_fileSystemService.FileExists(newPath))
+        if (_fs.File.Exists(newPath))
             return false;
 
-        _fileSystemService.MoveFile(node.FilePath, newPath);
+        _fs.File.Move(node.FilePath, newPath);
         RenameNode(node, newName, newPath);
         return true;
     }
@@ -837,10 +838,10 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
 
     public void DeleteItem(SolutionTreeNodeModel node)
     {
-        if (node.IsFile && _fileSystemService.FileExists(node.FilePath))
-            _fileSystemService.DeleteFile(node.FilePath);
-        else if (node.IsDirectory && _fileSystemService.DirectoryExists(node.FilePath))
-            _fileSystemService.DeleteDirectory(node.FilePath, recursive: true);
+        if (node.IsFile && _fs.File.Exists(node.FilePath))
+            _fs.File.Delete(node.FilePath);
+        else if (node.IsDirectory && _fs.Directory.Exists(node.FilePath))
+            _fs.Directory.Delete(node.FilePath, recursive: true);
 
         RemoveNode(node);
     }
@@ -851,10 +852,10 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
 
         foreach (var node in sortedNodes)
         {
-            if (node.IsFile && _fileSystemService.FileExists(node.FilePath))
-                _fileSystemService.DeleteFile(node.FilePath);
-            else if (node.IsDirectory && _fileSystemService.DirectoryExists(node.FilePath))
-                _fileSystemService.DeleteDirectory(node.FilePath, recursive: true);
+            if (node.IsFile && _fs.File.Exists(node.FilePath))
+                _fs.File.Delete(node.FilePath);
+            else if (node.IsDirectory && _fs.Directory.Exists(node.FilePath))
+                _fs.Directory.Delete(node.FilePath, recursive: true);
 
             RemoveNode(node);
         }
@@ -873,5 +874,16 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
     }
 
     public bool ItemExists(string path) =>
-        _fileSystemService.FileExists(path) || _fileSystemService.DirectoryExists(path);
+        _fs.File.Exists(path) || _fs.Directory.Exists(path);
+
+    private void CopyDirectory(string source, string destination)
+    {
+        _fs.Directory.CreateDirectory(destination);
+
+        foreach (var file in _fs.Directory.GetFiles(source))
+            _fs.File.Copy(file, Path.Combine(destination, Path.GetFileName(file)));
+
+        foreach (var dir in _fs.Directory.GetDirectories(source))
+            CopyDirectory(dir, Path.Combine(destination, Path.GetFileName(dir)));
+    }
 }

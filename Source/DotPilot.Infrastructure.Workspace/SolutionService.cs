@@ -1,3 +1,4 @@
+using System.IO.Abstractions;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using Microsoft.Extensions.Logging;
@@ -11,7 +12,7 @@ namespace DotPilot.Infrastructure.Workspace;
 public sealed class SolutionService : ISolutionService
 {
     private readonly WorkspaceManager _workspaceManager;
-    private readonly IFileSystemService _fileSystemService;
+    private readonly IFileSystem _fs;
     private readonly ILogger<SolutionService> _logger;
     private SolutionInfo? _currentSolution;
 
@@ -25,11 +26,11 @@ public sealed class SolutionService : ISolutionService
 
     public SolutionService(
         WorkspaceManager workspaceManager,
-        IFileSystemService fileSystemService,
+        IFileSystem fs,
         ILogger<SolutionService> logger)
     {
         _workspaceManager = workspaceManager;
-        _fileSystemService = fileSystemService;
+        _fs = fs;
         _logger = logger;
     }
 
@@ -137,7 +138,7 @@ public sealed class SolutionService : ISolutionService
         if (_currentSolution is null)
             throw new InvalidOperationException("No solution is currently open.");
 
-        if (!File.Exists(projectPath))
+        if (!_fs.File.Exists(projectPath))
             throw new FileNotFoundException($"Project file not found: {projectPath}");
 
         _logger.LogInformation("Adding project {ProjectPath} to solution", projectPath);
@@ -201,10 +202,10 @@ public sealed class SolutionService : ISolutionService
         var newProjectPath = Path.Combine(newProjectDir, newCsprojName);
 
         // Check if target directory/file already exists
-        if (shouldRenameDir && _fileSystemService.DirectoryExists(newProjectDir))
+        if (shouldRenameDir && _fs.Directory.Exists(newProjectDir))
             throw new InvalidOperationException($"A directory named '{newName}' already exists.");
 
-        if (!shouldRenameDir && _fileSystemService.FileExists(newProjectPath))
+        if (!shouldRenameDir && _fs.File.Exists(newProjectPath))
             throw new InvalidOperationException($"A project file named '{newCsprojName}' already exists.");
 
         // Step 1: Update project references in other projects
@@ -213,14 +214,14 @@ public sealed class SolutionService : ISolutionService
         // Step 2: Rename directory if it matches the project name
         if (shouldRenameDir)
         {
-            _fileSystemService.MoveDirectory(oldProjectDir, newProjectDir);
+            _fs.Directory.Move(oldProjectDir, newProjectDir);
         }
 
         // Step 3: Rename the .csproj file
         var tempCsprojPath = Path.Combine(newProjectDir, oldCsprojName);
-        if (_fileSystemService.FileExists(tempCsprojPath))
+        if (_fs.File.Exists(tempCsprojPath))
         {
-            _fileSystemService.MoveFile(tempCsprojPath, newProjectPath);
+            _fs.File.Move(tempCsprojPath, newProjectPath);
         }
 
         // Step 4: Update the solution file
@@ -247,10 +248,10 @@ public sealed class SolutionService : ISolutionService
             if (string.Equals(proj.FilePath, oldProjectPath, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            if (!_fileSystemService.FileExists(proj.FilePath))
+            if (!_fs.File.Exists(proj.FilePath))
                 continue;
 
-            var projContent = await File.ReadAllTextAsync(proj.FilePath, cancellationToken);
+            var projContent = await _fs.File.ReadAllTextAsync(proj.FilePath, cancellationToken);
             if (!projContent.Contains(oldProjectFileName, StringComparison.OrdinalIgnoreCase))
                 continue;
 
@@ -266,7 +267,7 @@ public sealed class SolutionService : ISolutionService
 
             if (updatedContent != projContent)
             {
-                await File.WriteAllTextAsync(proj.FilePath, updatedContent, cancellationToken);
+                await _fs.File.WriteAllTextAsync(proj.FilePath, updatedContent, cancellationToken);
                 _logger.LogDebug("Updated project reference in {ProjectPath}", proj.FilePath);
             }
         }
@@ -286,7 +287,7 @@ public sealed class SolutionService : ISolutionService
         var oldRelativePath = Path.GetRelativePath(solutionDir, oldProjectPath);
         var newRelativePath = Path.GetRelativePath(solutionDir, newProjectPath);
 
-        var solutionContent = await File.ReadAllTextAsync(solutionFilePath, cancellationToken);
+        var solutionContent = await _fs.File.ReadAllTextAsync(solutionFilePath, cancellationToken);
 
         // Replace the project path in the solution file
         var updatedContent = solutionContent
@@ -295,7 +296,7 @@ public sealed class SolutionService : ISolutionService
 
         if (updatedContent != solutionContent)
         {
-            await File.WriteAllTextAsync(solutionFilePath, updatedContent, cancellationToken);
+            await _fs.File.WriteAllTextAsync(solutionFilePath, updatedContent, cancellationToken);
             _logger.LogDebug("Updated solution file with new project path");
         }
     }

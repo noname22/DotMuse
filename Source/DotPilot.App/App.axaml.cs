@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using DotPilot.App.Services;
-using DotPilot.Core;
 using DotPilot.Abstractions.Services;
 using DotPilot.Ui.Abstractions.Services;
 using DotPilot.Ui.Views.Editor;
@@ -23,11 +22,12 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        Paths.EnsureHomeExists();
-
         var services = new ServiceCollection();
         ServiceConfiguration.ConfigureServices(services);
         Services = services.BuildServiceProvider();
+
+        var paths = Services.GetRequiredService<IPaths>();
+        paths.EnsureHomeExists();
 
         var preferencesService = Services.GetRequiredService<IPreferencesService>();
         preferencesService.Load();

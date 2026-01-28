@@ -1,20 +1,30 @@
+using System.IO.Abstractions;
+using DotPilot.Abstractions.Services;
+
 namespace DotPilot.Core;
 
-public static class Paths
+public sealed class Paths : IPaths
 {
-    public static string Home { get; } = Path.Combine(
+    private readonly IFileSystem _fs;
+
+    public string Home { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "DotPilot");
 
-    public static string PreferencesFile => Path.Combine(Home, "preferences.toml");
+    public string PreferencesFile => Path.Combine(Home, "preferences.toml");
 
-    public static string RecentSolutionsFile => Path.Combine(Home, "recent-solutions.json");
+    public string RecentSolutionsFile => Path.Combine(Home, "recent-solutions.json");
 
-    public static string WorkspacesDirectory => Path.Combine(Home, "workspaces");
+    public string WorkspacesDirectory => Path.Combine(Home, "workspaces");
 
-    public static void EnsureHomeExists()
+    public Paths(IFileSystem fs)
     {
-        if (!Directory.Exists(Home))
-            Directory.CreateDirectory(Home);
+        _fs = fs;
+    }
+
+    public void EnsureHomeExists()
+    {
+        if (!_fs.Directory.Exists(Home))
+            _fs.Directory.CreateDirectory(Home);
     }
 }

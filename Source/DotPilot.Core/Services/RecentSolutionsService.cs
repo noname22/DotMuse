@@ -1,3 +1,4 @@
+using System.IO.Abstractions;
 using System.Text.Json;
 using DotPilot.Abstractions.Services;
 
@@ -6,6 +7,8 @@ namespace DotPilot.Core.Services;
 public sealed class RecentSolutionsService : IRecentSolutionsService
 {
     private const int MaxRecentSolutions = 11;
+    private readonly IFileSystem _fs;
+    private readonly IPaths _paths;
     private readonly List<RecentSolutionEntry> _recentSolutions = [];
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -16,8 +19,10 @@ public sealed class RecentSolutionsService : IRecentSolutionsService
     public IReadOnlyList<RecentSolutionEntry> RecentSolutions => _recentSolutions.AsReadOnly();
     public event EventHandler? RecentSolutionsChanged;
 
-    public RecentSolutionsService()
+    public RecentSolutionsService(IFileSystem fs, IPaths paths)
     {
+        _fs = fs;
+        _paths = paths;
         Load();
     }
 
@@ -63,13 +68,13 @@ public sealed class RecentSolutionsService : IRecentSolutionsService
 
     private void Load()
     {
-        var filePath = Paths.RecentSolutionsFile;
-        if (!File.Exists(filePath))
+        var filePath = _paths.RecentSolutionsFile;
+        if (!_fs.File.Exists(filePath))
             return;
 
         try
         {
-            var json = File.ReadAllText(filePath);
+            var json = _fs.File.ReadAllText(filePath);
             var data = JsonSerializer.Deserialize<RecentSolutionsData>(json, JsonOptions);
             if (data?.Solutions is not null)
             {
@@ -84,10 +89,10 @@ public sealed class RecentSolutionsService : IRecentSolutionsService
 
     private void Save()
     {
-        Paths.EnsureHomeExists();
+        _paths.EnsureHomeExists();
         var data = new RecentSolutionsData { Solutions = _recentSolutions };
         var json = JsonSerializer.Serialize(data, JsonOptions);
-        File.WriteAllText(Paths.RecentSolutionsFile, json);
+        _fs.File.WriteAllText(_paths.RecentSolutionsFile, json);
     }
 
     private void OnRecentSolutionsChanged()

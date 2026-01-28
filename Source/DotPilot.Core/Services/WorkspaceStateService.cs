@@ -1,5 +1,6 @@
 using System.Buffers.Text;
 using System.Diagnostics;
+using System.IO.Abstractions;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -13,6 +14,8 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
     private const int SaveIntervalMinutes = 5;
     private const string OpenDocumentsFileName = "open-documents.json";
 
+    private readonly IFileSystem _fs;
+    private readonly IPaths _paths;
     private string? _currentSolutionPath;
     private Func<IEnumerable<DocumentState>>? _getDocumentStates;
     private Func<IEnumerable<string>>? _getOpenWindows;
@@ -20,12 +23,18 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
     private CancellationTokenSource? _timerCts;
     private bool _isStopping;
 
+    public WorkspaceStateService(IFileSystem fs, IPaths paths)
+    {
+        _fs = fs;
+        _paths = paths;
+    }
+
     public string GetWorkspaceDirectory(string solutionPath)
     {
         var fullPath = Path.GetFullPath(solutionPath);
         var solutionName = Path.GetFileNameWithoutExtension(fullPath);
         var hash = ComputeHash(fullPath);
-        return Path.Combine(Paths.WorkspacesDirectory, $"{solutionName}.{hash}");
+        return Path.Combine(_paths.WorkspacesDirectory, $"{solutionName}.{hash}");
     }
 
     public async Task<WorkspaceState> LoadStateAsync(string solutionPath, CancellationToken cancellationToken = default)
@@ -33,12 +42,12 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         var workspaceDir = GetWorkspaceDirectory(solutionPath);
         var filePath = Path.Combine(workspaceDir, OpenDocumentsFileName);
 
-        if (!File.Exists(filePath))
+        if (!_fs.File.Exists(filePath))
             return new WorkspaceState([], [], null);
 
         try
         {
-            await using var stream = File.OpenRead(filePath);
+            await using var stream = _fs.File.OpenRead(filePath);
             var dto = await JsonSerializer.DeserializeAsync<WorkspaceStateDto>(stream, cancellationToken: cancellationToken);
 
             if (dto is null)
@@ -55,7 +64,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
                     uri.CaretColumn,
                     uri.ScrollLine,
                     uri.ScrollColumn))
-                .Where(ds => File.Exists(ds.FilePath))
+                .Where(ds => _fs.File.Exists(ds.FilePath))
                 .ToList();
 
             var openWindows = urls
@@ -125,7 +134,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
         CancellationToken cancellationToken = default)
     {
         var workspaceDir = GetWorkspaceDirectory(solutionPath);
-        Directory.CreateDirectory(workspaceDir);
+        _fs.Directory.CreateDirectory(workspaceDir);
 
         var solutionDir = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
         var fileUrls = documentStates
@@ -146,7 +155,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
 
         var filePath = Path.Combine(workspaceDir, OpenDocumentsFileName);
         Debug.WriteLine("Saving workspace state");
-        await using var stream = File.Create(filePath);
+        await using var stream = _fs.File.Create(filePath);
         await JsonSerializer.SerializeAsync(stream, dto, JsonOptions, cancellationToken);
     }
 

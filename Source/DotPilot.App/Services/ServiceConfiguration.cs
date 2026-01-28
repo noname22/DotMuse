@@ -1,9 +1,11 @@
+using System.IO.Abstractions;
 using DotPilot.Infrastructure.Build;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Threading;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
+using DotPilot.Core;
 using DotPilot.Core.Messaging;
 using DotPilot.Core.Services;
 using DotPilot.Infrastructure.Debugger;
@@ -59,7 +61,8 @@ public static class ServiceConfiguration
         services.AddSingleton<IShortcutManager, ShortcutManager>();
         services.AddSingleton<INavigationHistoryService, NavigationHistoryService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
-        services.AddSingleton<IFileSystemService, FileSystemService>();
+        services.AddSingleton<IFileSystem, FileSystem>();
+        services.AddSingleton<IPaths, Paths>();
         services.AddSingleton<AppModel>();
     }
 

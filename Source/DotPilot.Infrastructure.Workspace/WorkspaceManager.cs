@@ -1,10 +1,11 @@
+using DotPilot.Abstractions.Services;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Infrastructure.Workspace;
 
-public sealed class WorkspaceManager : IDisposable
+public sealed class WorkspaceManager : IWorkspaceManager, IDisposable
 {
     private readonly ILogger<WorkspaceManager> _logger;
     private MSBuildWorkspace? _workspace;

@@ -5,6 +5,7 @@ using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Views;
 using DotPilot.Core.Messaging;
 using DotPilot.Tests.Common;
+using DotPilot.Ui.Abstractions.Services;
 using DotPilot.Ui.Models;
 using DotPilot.Ui.Presenters;
 using Moq;
@@ -25,6 +26,8 @@ public class MainPresenterTests
     private readonly Mock<IWorkspaceStateService> _workspaceStateServiceMock;
     private readonly Mock<INavigationHistoryService> _navigationHistoryServiceMock;
     private readonly Mock<IDocumentDockService> _dockServiceMock;
+    private readonly Mock<IShortcutManager> _shortcutManagerMock;
+    private readonly Mock<IPreferencesService> _preferencesServiceMock;
     private readonly TestMessenger _messenger;
     private readonly MainPresenter _sut;
 
@@ -53,6 +56,10 @@ public class MainPresenterTests
         _dockServiceMock = new Mock<IDocumentDockService>();
         _dockServiceMock.Setup(s => s.Layout).Returns(new object());
 
+        _shortcutManagerMock = new Mock<IShortcutManager>();
+        _preferencesServiceMock = new Mock<IPreferencesService>();
+        _preferencesServiceMock.Setup(s => s.Current).Returns(new Preferences());
+
         _messenger = new TestMessenger();
 
         _sut = new MainPresenter(
@@ -67,7 +74,9 @@ public class MainPresenterTests
             _workspaceStateServiceMock.Object,
             _navigationHistoryServiceMock.Object,
             _messenger,
-            _dockServiceMock.Object);
+            _dockServiceMock.Object,
+            _shortcutManagerMock.Object,
+            _preferencesServiceMock.Object);
     }
 
     #region Constructor Tests
@@ -113,6 +122,10 @@ public class MainPresenterTests
         var dockServiceMock = new Mock<IDocumentDockService>();
         dockServiceMock.Setup(s => s.Layout).Returns(new object());
 
+        var shortcutManagerMock = new Mock<IShortcutManager>();
+        var preferencesServiceMock = new Mock<IPreferencesService>();
+        preferencesServiceMock.Setup(s => s.Current).Returns(new Preferences());
+
         // Act
         var presenter = new MainPresenter(
             viewFactoryMock.Object,
@@ -126,7 +139,9 @@ public class MainPresenterTests
             _workspaceStateServiceMock.Object,
             _navigationHistoryServiceMock.Object,
             new TestMessenger(),
-            dockServiceMock.Object);
+            dockServiceMock.Object,
+            shortcutManagerMock.Object,
+            preferencesServiceMock.Object);
 
         // Assert
         presenter.Model.RecentSolutions.Should().HaveCount(2);

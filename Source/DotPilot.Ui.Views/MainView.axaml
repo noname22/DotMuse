@@ -7,7 +7,7 @@
         xmlns:mi="using:Material.Icons.Avalonia"
         xmlns:converters="using:DotPilot.Ui.Views.Converters"
         mc:Ignorable="d" d:DesignWidth="1920" d:DesignHeight="1080"
-        x:Class="DotPilot.Ui.Views.MainWindow"
+        x:Class="DotPilot.Ui.Views.MainView"
         x:DataType="models:MainModel"
         Title="{Binding Title}"
         Width="1920" Height="1080"

@@ -8,9 +8,11 @@ public interface IMainView : IView
     void UpdateMenuGestures(KeyboardShortcutsPreferences shortcuts);
     void UpdateToolbarTooltips(KeyboardShortcutsPreferences shortcuts);
     void Close();
+    Task ShowFatalErrorAsync(string message);
 
     event EventHandler? WindowOpened;
     event EventHandler? WindowClosing;
+    event EventHandler<MainViewKeyEventArgs>? KeyDown;
 
     // File menu events
     event EventHandler? OpenSolutionRequested;

@@ -1,30 +1,25 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using DotPilot.Abstractions.Models;
+using DotPilot.Abstractions.Services;
 using DotPilot.Ui.Models;
 using DotPilot.Abstractions.Views;
-using DotPilot.Abstractions.Services;
-using DotPilot.Ui.Abstractions.Services;
-using DotPilot.Core.Messaging;
 using DotPilot.Ui.Views.Dialogs;
 using DotPilot.Ui.Views.Utilities;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Ui.Views;
 
-public partial class MainWindow : Window, IMainView, IServiceConsumer
+public partial class MainView : Window, IMainView
 {
-    private IServiceProvider? _services;
-    private IShortcutManager? _shortcutManager;
-    private IMessenger? _messenger;
-
     public event EventHandler? WindowOpened;
     public event EventHandler? WindowClosing;
+    public new event EventHandler<MainViewKeyEventArgs>? KeyDown;
 
     // File menu events
     public event EventHandler? OpenSolutionRequested;
@@ -64,15 +59,10 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
     public event EventHandler? NavigateBackRequested;
     public event EventHandler? NavigateForwardRequested;
 
-    public MainWindow()
+    public MainView()
     {
         InitializeComponent();
         RecentSolutionsMenu.SubmenuOpened += OnRecentSolutionsSubmenuOpened;
-    }
-
-    public void InjectServices(IServiceProvider services)
-    {
-        _services = services;
     }
 
     private void OnRecentSolutionsSubmenuOpened(object? sender, RoutedEventArgs e)
@@ -94,31 +84,9 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
         }
     }
 
-    protected override async void OnOpened(EventArgs e)
+    protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-
-        if (_services is null)
-        {
-            throw new InvalidOperationException("Services not injected. View must be created via IViewFactory.");
-        }
-
-        var preferencesService = _services.GetRequiredService<IPreferencesService>();
-        if (preferencesService.LastLoadError is { } error)
-        {
-            var dialog = new ErrorDialog(error);
-            await dialog.ShowDialog(this);
-            Environment.Exit(1);
-        }
-
-        _shortcutManager = _services.GetRequiredService<IShortcutManager>();
-        _messenger = _services.GetRequiredService<IMessenger>();
-        _messenger.Register<CloseWindowRequestedMessage>(this, _ => Close());
-        SubscribeToShortcutEvents();
-
-        UpdateMenuInputGestures(preferencesService.Current.KeyboardShortcuts);
-        UpdateToolbarTooltips(preferencesService.Current.KeyboardShortcuts);
-
         WindowOpened?.Invoke(this, EventArgs.Empty);
     }
 
@@ -132,48 +100,12 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
     {
         base.OnKeyDown(e);
 
-        if (_shortcutManager is not null && !e.Handled &&
-            _shortcutManager.ProcessKeyDown(e.Key, e.KeyModifiers, ShortcutContext.Global))
+        if (!e.Handled)
         {
-            e.Handled = true;
+            var args = new MainViewKeyEventArgs((int)e.Key, (int)e.KeyModifiers);
+            KeyDown?.Invoke(this, args);
+            e.Handled = args.Handled;
         }
-    }
-
-    private void SubscribeToShortcutEvents()
-    {
-        if (_shortcutManager is null) return;
-
-        _shortcutManager.BuildSolutionRequested += (_, _) => BuildSolutionRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.BuildProjectRequested += (_, _) => BuildProjectRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.StartDebuggingRequested += (_, _) => StartDebuggingRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.StopDebuggingRequested += (_, _) => StopDebuggingRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.StepOverRequested += (_, _) => StepOverRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.StepIntoRequested += (_, _) => StepIntoRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.StepOutRequested += (_, _) => StepOutRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.SaveRequested += (_, _) => SaveRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.SaveAllRequested += (_, _) => SaveAllRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.ShowSolutionExplorerRequested += (_, _) => ShowSolutionExplorerRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.ShowErrorListRequested += (_, _) => ShowErrorListRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.ShowBuildOutputRequested += (_, _) => ShowBuildOutputRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.ZoomRequested += (_, args) =>
-        {
-            if (DataContext is MainModel model)
-            {
-                var newZoom = Math.Clamp(model.ZoomLevel + args.Delta, 25, 250);
-                SetZoomRequested?.Invoke(this, newZoom);
-            }
-        };
-        _shortcutManager.ChordStateChanged += (_, args) =>
-        {
-            if (DataContext is MainModel model)
-            {
-                model.ChordStatusText = args.State.IsWaitingForNextKey
-                    ? $"({args.State.PendingChord}) was pressed. Waiting for second key of chord..."
-                    : null;
-            }
-        };
-        _shortcutManager.NavigateBackRequested += (_, _) => NavigateBackRequested?.Invoke(this, EventArgs.Empty);
-        _shortcutManager.NavigateForwardRequested += (_, _) => NavigateForwardRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public void SetTitle(string title)
@@ -182,16 +114,6 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
     }
 
     public void UpdateMenuGestures(KeyboardShortcutsPreferences shortcuts)
-    {
-        UpdateMenuInputGestures(shortcuts);
-    }
-
-    public void UpdateToolbarTooltips(KeyboardShortcutsPreferences shortcuts)
-    {
-        UpdateToolbarTooltipsInternal(shortcuts);
-    }
-
-    private void UpdateMenuInputGestures(KeyboardShortcutsPreferences shortcuts)
     {
         SaveMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.Save);
         SaveAllMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.SaveAll);
@@ -209,7 +131,7 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
         ToggleBreakpointMenuItem.InputGesture = KeyGestureParser.Parse(shortcuts.ToggleBreakpoint);
     }
 
-    private void UpdateToolbarTooltipsInternal(KeyboardShortcutsPreferences shortcuts)
+    public void UpdateToolbarTooltips(KeyboardShortcutsPreferences shortcuts)
     {
         var converter = new FuncValueConverter<DebugState, string>(state => state switch
         {
@@ -228,6 +150,12 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
         StepOutButton.SetValue(ToolTip.TipProperty, $"Step Out ({shortcuts.StepOut})");
         BuildSolutionButton.SetValue(ToolTip.TipProperty, $"Build Solution ({shortcuts.BuildSolution})");
         BuildProjectButton.SetValue(ToolTip.TipProperty, $"Build Project ({shortcuts.BuildProject})");
+    }
+
+    public async Task ShowFatalErrorAsync(string message)
+    {
+        var dialog = new ErrorDialog(message);
+        await dialog.ShowDialog(this);
     }
 
     // File menu click handlers

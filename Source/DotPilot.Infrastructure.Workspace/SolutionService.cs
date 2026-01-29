@@ -11,7 +11,7 @@ namespace DotPilot.Infrastructure.Workspace;
 
 public sealed class SolutionService : ISolutionService
 {
-    private readonly WorkspaceManager _workspaceManager;
+    private readonly IWorkspaceManager _workspaceManager;
     private readonly IFileSystem _fs;
     private readonly IMessenger _messenger;
     private readonly ILogger<SolutionService> _logger;
@@ -20,7 +20,7 @@ public sealed class SolutionService : ISolutionService
     public SolutionInfo? CurrentSolution => _currentSolution;
 
     public SolutionService(
-        WorkspaceManager workspaceManager,
+        IWorkspaceManager workspaceManager,
         IFileSystem fs,
         IMessenger messenger,
         ILogger<SolutionService> logger)

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Avalonia.Input;
 using Avalonia.Threading;
 using AvaloniaEdit.Document;
 using DotPilot.Abstractions.Models;
@@ -8,6 +9,7 @@ using DotPilot.Ui.Models.Documents;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Ui.Abstractions.Services;
 
 namespace DotPilot.Ui.Presenters;
 
@@ -26,6 +28,8 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
     private readonly INavigationHistoryService _navigationHistoryService;
     private readonly IMessenger _messenger;
     private readonly IDocumentDockService _dockService;
+    private readonly IShortcutManager _shortcutManager;
+    private readonly IPreferencesService _preferencesService;
 
     public IMainView View { get; }
     public MainModel Model { get; }
@@ -46,7 +50,9 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         IWorkspaceStateService workspaceStateService,
         INavigationHistoryService navigationHistoryService,
         IMessenger messenger,
-        IDocumentDockService dockService)
+        IDocumentDockService dockService,
+        IShortcutManager shortcutManager,
+        IPreferencesService preferencesService)
     {
         _solutionService = solutionService;
         _documentService = documentService;
@@ -59,6 +65,8 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _navigationHistoryService = navigationHistoryService;
         _messenger = messenger;
         _dockService = dockService;
+        _shortcutManager = shortcutManager;
+        _preferencesService = preferencesService;
 
         Model = new MainModel();
         View = viewFactory.Create<IMainView>();
@@ -106,11 +114,62 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
         View.NavigateBackRequested += async (_, _) => await NavigateBackAsync();
         View.NavigateForwardRequested += async (_, _) => await NavigateForwardAsync();
+        View.KeyDown += OnViewKeyDown;
+
+        SubscribeToShortcutManagerEvents();
     }
 
-    private void OnWindowOpened(object? sender, EventArgs e)
+    private void SubscribeToShortcutManagerEvents()
     {
-        // Additional initialization when window is shown
+        _shortcutManager.BuildSolutionRequested += async (_, _) => await BuildSolutionAsync();
+        _shortcutManager.BuildProjectRequested += async (_, _) => await BuildProjectAsync();
+        _shortcutManager.StartDebuggingRequested += async (_, _) => await StartDebuggingAsync();
+        _shortcutManager.StopDebuggingRequested += async (_, _) => await StopDebuggingAsync();
+        _shortcutManager.StepOverRequested += async (_, _) => await StepOverAsync();
+        _shortcutManager.StepIntoRequested += async (_, _) => await StepIntoAsync();
+        _shortcutManager.StepOutRequested += async (_, _) => await StepOutAsync();
+        _shortcutManager.SaveRequested += async (_, _) => await SaveAsync();
+        _shortcutManager.SaveAllRequested += async (_, _) => await SaveAllAsync();
+        _shortcutManager.ShowSolutionExplorerRequested += (_, _) => ShowSolutionExplorer();
+        _shortcutManager.ShowErrorListRequested += (_, _) => ShowErrorList();
+        _shortcutManager.ShowBuildOutputRequested += (_, _) => ShowBuildOutput();
+        _shortcutManager.ZoomRequested += OnShortcutZoomRequested;
+        _shortcutManager.ChordStateChanged += OnChordStateChanged;
+        _shortcutManager.NavigateBackRequested += async (_, _) => await NavigateBackAsync();
+        _shortcutManager.NavigateForwardRequested += async (_, _) => await NavigateForwardAsync();
+    }
+
+    private void OnViewKeyDown(object? sender, MainViewKeyEventArgs e)
+    {
+        if (_shortcutManager.ProcessKeyDown((Key)e.Key, (KeyModifiers)e.Modifiers, ShortcutContext.Global))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void OnShortcutZoomRequested(object? sender, ZoomEventArgs e)
+    {
+        var newZoom = Math.Clamp(Model.ZoomLevel + e.Delta, 25, 250);
+        SetZoom(newZoom);
+    }
+
+    private void OnChordStateChanged(object? sender, ChordStateChangedEventArgs e)
+    {
+        Model.ChordStatusText = e.State.IsWaitingForNextKey
+            ? $"({e.State.PendingChord}) was pressed. Waiting for second key of chord..."
+            : null;
+    }
+
+    private async void OnWindowOpened(object? sender, EventArgs e)
+    {
+        if (_preferencesService.LastLoadError is { } error)
+        {
+            await View.ShowFatalErrorAsync(error);
+            Environment.Exit(1);
+        }
+
+        View.UpdateMenuGestures(_preferencesService.Current.KeyboardShortcuts);
+        View.UpdateToolbarTooltips(_preferencesService.Current.KeyboardShortcuts);
     }
 
     private async void OnWindowClosing(object? sender, EventArgs e)

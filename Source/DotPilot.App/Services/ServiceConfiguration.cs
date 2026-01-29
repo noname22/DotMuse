@@ -66,6 +66,7 @@ public static class ServiceConfiguration
     private static void ConfigureInfrastructureServices(IServiceCollection services)
     {
         services.AddSingleton<WorkspaceManager>();
+        services.AddSingleton<IWorkspaceManager>(sp => sp.GetRequiredService<WorkspaceManager>());
         services.AddSingleton<ISolutionService>(sp => sp.GetRequiredService<SolutionService>());
         services.AddSingleton<SolutionService>();
         services.AddSingleton<IDocumentService, DocumentService>();
@@ -115,7 +116,7 @@ public static class ServiceConfiguration
         services.AddTransient<IEditorView, EditorView>();
         services.AddTransient<IErrorListView, ErrorListView>();
         services.AddTransient<ILocalsView, LocalsView>();
-        services.AddTransient<IMainView, MainWindow>();
+        services.AddTransient<IMainView, MainView>();
         services.AddTransient<IOutputView, OutputView>();
         services.AddTransient<ISolutionExplorerView, SolutionExplorerView>();
     }

@@ -457,6 +457,44 @@ public class SolutionExplorerPresenter
 }
 ```
 
+## Dependency Injection
+
+All DI-registered components must receive their dependencies through constructor injection. Avoid service locator patterns.
+
+**Rules:**
+- Dependencies must be injected via constructor parameters
+- If a class needs to pass a dependency to another class it creates, inject it in the constructor and pass it explicitly
+- Never inject `IServiceProvider` to pull services later
+- Never use `GetService()`, `GetRequiredService()`, or similar methods
+
+**Why:** Service locator patterns hide dependencies, make testing harder, and create implicit coupling. Constructor injection makes dependencies explicit and enables proper mocking in tests.
+
+```csharp
+// GOOD: Constructor injection
+public class EditorPresenter
+{
+    public EditorPresenter(
+        IViewFactory viewFactory,
+        IRoslynBackgroundWorkService roslynService,
+        DocumentModel model)
+    {
+        _view = viewFactory.CreateEditorView();
+        // ...
+    }
+}
+
+// BAD: Service locator
+public class EditorPresenter
+{
+    public EditorPresenter(IServiceProvider services)
+    {
+        var viewFactory = services.GetRequiredService<IViewFactory>();  // Hidden dependency
+        var roslynService = services.GetRequiredService<IRoslynBackgroundWorkService>();  // Hidden dependency
+        // ...
+    }
+}
+```
+
 ## Do's and Don'ts
 
 ### Do
@@ -465,7 +503,7 @@ public class SolutionExplorerPresenter
 - Use `ObservableCollection<T>` for collections that need change tracking
 - Create view interfaces for all views
 - Create presenter interfaces for all presenters
-- Inject dependencies through constructors
+- Inject dependencies through constructors, never via service locator
 - Subscribe to events in presenters, not views
 - Test business logic by mocking views and services
 - Keep views completely passive—they display and report, nothing more
@@ -477,8 +515,9 @@ public class SolutionExplorerPresenter
 - Have views reference presenters or services
 - Have views subscribe to events and take actions
 - Have views make decisions about what should happen
+- Inject `IServiceProvider` to retrieve services later
+- Use `GetService()` or `GetRequiredService()` anywhere
 - Create view-only properties in models (use view methods instead)
-- Use service locator pattern in views
 - Bypass presenters for business logic
 
 ## Testing

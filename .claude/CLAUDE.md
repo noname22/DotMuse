@@ -53,6 +53,10 @@ Source/
 - **Presenters**: UI business logic. Own views, subscribe to view events, call view methods, orchestrate interactions.
 - **Services**: Business logic not tied to specific views.
 
+### Dependency Injection
+
+All dependencies must be constructor-injected. Never inject `IServiceProvider` or use `GetService()`/`GetRequiredService()`. If a class creates another class that needs a dependency, inject it and pass it explicitly.
+
 ### Background Worker Pattern
 
 UI code avoids `async/await` to prevent blocking. Instead, use request/event pattern:

@@ -1,6 +1,6 @@
 using DotPilot.Core.Messaging;
 
-namespace DotPilot.Infrastructure.Debugger.Tests;
+namespace DotPilot.Tests.Common;
 
 /// <summary>
 /// A test implementation of IMessenger that immediately invokes handlers synchronously,

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DotPilot.Core\DotPilot.Core.csproj" />
+  </ItemGroup>
+
+</Project>

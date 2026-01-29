@@ -3,6 +3,7 @@ using DotPilot.Abstractions;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Core.Messaging;
+using DotPilot.Tests.Common;
 using DotPilot.Ui.Models;
 using DotPilot.Ui.Presenters;
 using Moq;

@@ -14,6 +14,7 @@
   <Project Path="DotPilot.Ui.Views/DotPilot.Ui.Views.csproj" />
   <Folder Name="/Test/">
     <Project Path="Test/DotPilot.Infrastructure.Debugger.Tests/DotPilot.Infrastructure.Debugger.Tests.csproj" />
+    <Project Path="Test/DotPilot.Tests.Common/DotPilot.Tests.Common.csproj" />
     <Project Path="Test/DotPilot.Ui.Presenters.Tests/DotPilot.Ui.Presenters.Tests.csproj" />
   </Folder>
 </Solution>

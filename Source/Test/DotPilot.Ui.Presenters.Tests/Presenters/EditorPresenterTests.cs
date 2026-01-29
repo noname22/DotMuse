@@ -6,6 +6,7 @@ using DotPilot.Abstractions.Views;
 using DotPilot.Core.Messaging;
 using DotPilot.Infrastructure.LanguageServices;
 using DotPilot.Infrastructure.Workspace;
+using DotPilot.Tests.Common;
 using DotPilot.Ui.Models;
 using DotPilot.Ui.Presenters;
 using Microsoft.Extensions.Logging;

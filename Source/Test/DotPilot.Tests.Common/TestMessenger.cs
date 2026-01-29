@@ -66,25 +66,25 @@ public sealed class TestMessenger : IMessenger
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        List<Action<TMessage>> handlersToInvoke;
+        List<Delegate> handlersToInvoke;
 
         lock (_lock)
         {
-            var messageType = typeof(TMessage);
+            // Use runtime type to support polymorphic dispatch (matching production Messenger behavior)
+            var messageType = message.GetType();
             if (!_subscriptions.TryGetValue(messageType, out var list))
             {
                 return;
             }
 
             handlersToInvoke = list
-                .Select(s => s.Handler as Action<TMessage>)
-                .Where(h => h != null)
-                .ToList()!;
+                .Select(s => s.Handler)
+                .ToList();
         }
 
         foreach (var handler in handlersToInvoke)
         {
-            handler(message);
+            handler.DynamicInvoke(message);
         }
     }
 

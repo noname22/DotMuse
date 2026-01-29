@@ -256,7 +256,7 @@ public class DotPilotDockFactory : Factory, IDocumentDockService
         }
     }
 
-    private static Document WrapWelcomeModel(WelcomeDocumentModel model)
+    protected virtual Document WrapWelcomeModel(WelcomeDocumentModel model)
     {
         var view = new WelcomeDocumentView { DataContext = model };
 
@@ -273,7 +273,7 @@ public class DotPilotDockFactory : Factory, IDocumentDockService
         return doc;
     }
 
-    private Document WrapCodeEditorModel(CodeEditorDocumentModel model)
+    protected virtual Document WrapCodeEditorModel(CodeEditorDocumentModel model)
     {
         var view = new CodeEditorDocumentView();
         view.InjectServices(_services);

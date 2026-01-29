@@ -18,5 +18,6 @@
     <Project Path="Test/DotPilot.Infrastructure.LanguageServices.Tests/DotPilot.Infrastructure.LanguageServices.Tests.csproj" />
     <Project Path="Test/DotPilot.Tests.Common/DotPilot.Tests.Common.csproj" />
     <Project Path="Test/DotPilot.Ui.Presenters.Tests/DotPilot.Ui.Presenters.Tests.csproj" />
+    <Project Path="Test/DotPilot.Ui.Views.Tests/DotPilot.Ui.Views.Tests.csproj" />
   </Folder>
 </Solution>

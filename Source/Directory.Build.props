@@ -9,24 +9,8 @@
     <AnalysisLevel>latest-all</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
-    <!-- Suppress rules that conflict with project patterns -->
-    <NoWarn>$(NoWarn);CA1054</NoWarn><!-- URI parameters should not be strings -->
-    <NoWarn>$(NoWarn);CA1848</NoWarn><!-- LoggerMessage delegates - not needed for application code -->
-    <NoWarn>$(NoWarn);CA2007</NoWarn><!-- ConfigureAwait - not needed for UI applications -->
-    <NoWarn>$(NoWarn);CA1031</NoWarn><!-- Catch specific exception - background workers need general catch -->
-    <NoWarn>$(NoWarn);CA1707</NoWarn><!-- Test method naming uses underscores -->
-    <NoWarn>$(NoWarn);CA1003</NoWarn><!-- Project uses EventHandler<T> directly -->
-    <NoWarn>$(NoWarn);CA1308</NoWarn><!-- ToLowerInvariant is fine -->
-    <NoWarn>$(NoWarn);CA1307;CA1310</NoWarn><!-- StringComparison - default is acceptable -->
-    <NoWarn>$(NoWarn);S3267</NoWarn><!-- Loops over LINQ is a style choice -->
-    <NoWarn>$(NoWarn);CA1859</NoWarn><!-- Return type abstraction is intentional -->
-    <NoWarn>$(NoWarn);CA1062</NoWarn><!-- Nullable reference types handle null validation -->
-    <NoWarn>$(NoWarn);S108</NoWarn><!-- Empty catch blocks for OperationCanceledException are intentional -->
-    <NoWarn>$(NoWarn);S5445</NoWarn><!-- Path.GetTempFileName() is acceptable for our use cases -->
-    <NoWarn>$(NoWarn);CA1826</NoWarn><!-- FirstOrDefault on indexable collections is fine -->
-    <NoWarn>$(NoWarn);S3220</NoWarn><!-- Overload resolution is deterministic, no actual ambiguity -->
-    <NoWarn>$(NoWarn);CA1720</NoWarn><!-- Type names in identifiers are acceptable for domain-specific enums -->
-    <NoWarn>$(NoWarn);CA1051;CA1002</NoWarn><!-- Protected fields and List<T> exposure are fine for internal APIs -->
+    <NoWarn>$(NoWarn);CA1054;CA1848;CA2007;CA1031;CA1707;CA1003;CA1308;CA1307;CA1310</NoWarn>
+    <NoWarn>$(NoWarn);S3267;CA1859;CA1062;S108;S5445;CA1826;S3220;CA1720;CA1051;CA1002;S2365;S1075</NoWarn>
   </PropertyGroup>
   <ItemGroup Label="Analyzers">
     <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />

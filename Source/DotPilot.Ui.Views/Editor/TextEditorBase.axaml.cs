@@ -589,6 +589,7 @@ public partial class TextEditorBase : UserControl
         ApplicationCommands.Paste.Execute(null, _editor.TextArea);
     }
 
+#pragma warning disable S3060 // Type tests in base class - requires refactoring to polymorphic dispatch
     private void GoToDefinition_Click(object? sender, RoutedEventArgs e)
     {
         if (this is CSharpCodeEditor csharpEditor)
@@ -606,4 +607,5 @@ public partial class TextEditorBase : UserControl
         if (this is CSharpCodeEditor csharpEditor)
             csharpEditor.NavigateToReferences();
     }
+#pragma warning restore S3060
 }

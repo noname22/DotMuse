@@ -39,17 +39,17 @@ public partial class ErrorListView : UserControl, IErrorListView
     {
         if (e.Key == Key.C && e.KeyModifiers == KeyModifiers.Control)
         {
-            CopySelectedLines();
+            _ = CopySelectedLinesAsync();
             e.Handled = true;
         }
     }
 
     private void CopyLine_Click(object? sender, RoutedEventArgs e)
     {
-        CopySelectedLines();
+        _ = CopySelectedLinesAsync();
     }
 
-    private async void CopySelectedLines()
+    private async Task CopySelectedLinesAsync()
     {
         if (DiagnosticsGrid.SelectedItems?.Count > 0)
         {

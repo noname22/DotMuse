@@ -1,8 +1,9 @@
+using System.Collections.Immutable;
 using Avalonia.Input;
 
 namespace DotPilot.Ui.Presenters;
 
-public readonly record struct ShortcutBinding(KeyGesture[] Gestures)
+public readonly record struct ShortcutBinding(ImmutableArray<KeyGesture> Gestures)
 {
     public bool IsChord => Gestures.Length > 1;
 }

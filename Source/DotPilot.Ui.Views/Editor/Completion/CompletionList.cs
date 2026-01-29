@@ -16,6 +16,7 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
+using System.Collections.Immutable;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
@@ -110,7 +111,7 @@ public class CompletionList : TemplatedControl
     /// <summary>
     /// Gets or sets the array of keys that are supposed to request insertion of the completion.
     /// </summary>
-    public Key[] CompletionAcceptKeys { get; set; } = [Key.Enter, Key.Tab];
+    public ImmutableArray<Key> CompletionAcceptKeys { get; set; } = [Key.Enter, Key.Tab];
 
     /// <summary>
     /// Gets the scroll viewer used in this list box.

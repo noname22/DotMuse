@@ -84,9 +84,8 @@ public sealed class DebugService : IDebugService, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to start debugging");
             await StopDebuggingAsync(cancellationToken);
-            throw;
+            throw new DapException("Failed to start debugging", ex);
         }
     }
 

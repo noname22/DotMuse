@@ -13,6 +13,7 @@
   <Project Path="DotPilot.Ui.Presenters/DotPilot.Ui.Presenters.csproj" />
   <Project Path="DotPilot.Ui.Views/DotPilot.Ui.Views.csproj" />
   <Folder Name="/Test/">
+    <Project Path="Test/DotPilot.Core.Tests/DotPilot.Core.Tests.csproj" />
     <Project Path="Test/DotPilot.Infrastructure.Build.Tests/DotPilot.Infrastructure.Build.Tests.csproj" />
     <Project Path="Test/DotPilot.Infrastructure.Debugger.Tests/DotPilot.Infrastructure.Debugger.Tests.csproj" />
     <Project Path="Test/DotPilot.Infrastructure.LanguageServices.Tests/DotPilot.Infrastructure.LanguageServices.Tests.csproj" />

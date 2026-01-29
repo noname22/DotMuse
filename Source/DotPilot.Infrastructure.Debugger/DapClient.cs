@@ -3,11 +3,12 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DotPilot.Abstractions.Services;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Infrastructure.Debugger;
 
-public sealed class DapClient : IDisposable
+public sealed class DapClient : IDapClient
 {
     private readonly ILogger<DapClient> _logger;
     private Process? _debuggerProcess;
@@ -361,17 +362,6 @@ public sealed class DapClient : IDisposable
         _reader?.Dispose();
         _debuggerProcess?.Dispose();
     }
-}
-
-public sealed record DapEvent(string Event, JsonElement Body);
-
-public sealed record DapBreakpoint(int Line, int? Column = null, string? Condition = null);
-
-public sealed class DapException : Exception
-{
-    public DapException() { }
-    public DapException(string message) : base(message) { }
-    public DapException(string message, Exception innerException) : base(message, innerException) { }
 }
 
 internal static class JsonOptions

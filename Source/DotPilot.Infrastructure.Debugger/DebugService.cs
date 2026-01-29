@@ -11,22 +11,27 @@ public sealed class DebugService : IDebugService, IDisposable
     private readonly IBreakpointService _breakpointService;
     private readonly IToolDownloadService _toolDownloadService;
     private readonly IMessenger _messenger;
-    private readonly ILoggerFactory _loggerFactory;
+    private readonly IDapClientFactory _dapClientFactory;
     private readonly ILogger<DebugService> _logger;
-    private DapClient? _dapClient;
+    private IDapClient? _dapClient;
     private DebugState _state = DebugState.Idle;
     private int? _currentThreadId;
 
     public DebugState State => _state;
     public int? CurrentThreadId => _currentThreadId;
 
-    public DebugService(IBreakpointService breakpointService, IToolDownloadService toolDownloadService, IMessenger messenger, ILoggerFactory loggerFactory)
+    public DebugService(
+        IBreakpointService breakpointService,
+        IToolDownloadService toolDownloadService,
+        IMessenger messenger,
+        IDapClientFactory dapClientFactory,
+        ILogger<DebugService> logger)
     {
         _breakpointService = breakpointService;
         _toolDownloadService = toolDownloadService;
         _messenger = messenger;
-        _loggerFactory = loggerFactory;
-        _logger = loggerFactory.CreateLogger<DebugService>();
+        _dapClientFactory = dapClientFactory;
+        _logger = logger;
     }
 
     public async Task StartDebuggingAsync(DebugConfiguration configuration, CancellationToken cancellationToken = default)
@@ -46,7 +51,7 @@ public sealed class DebugService : IDebugService, IDisposable
             var debuggerPath = await _toolDownloadService.EnsureToolAvailableAsync("netcoredbg", cancellationToken);
             _logger.LogInformation("Debugger path: {Path}", debuggerPath);
 
-            _dapClient = new DapClient(_loggerFactory.CreateLogger<DapClient>());
+            _dapClient = _dapClientFactory.Create();
             _dapClient.EventReceived += OnDapEvent;
 
             _logger.LogInformation("Starting DAP client...");

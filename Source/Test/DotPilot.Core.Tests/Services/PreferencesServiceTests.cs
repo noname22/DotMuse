@@ -77,15 +77,15 @@ public sealed class PreferencesServiceTests
     {
         // Arrange
         const string validToml = """
-            [CodeEditor]
-            ShowColumnRuler = false
-            ColumnRulerPosition = 120
-            ConvertTabsToSpaces = false
-            HighlightCurrentLine = false
-            CodeEditorTheme = "Light"
+            [code_editor]
+            show_column_ruler = false
+            column_ruler_position = 120
+            convert_tabs_to_spaces = false
+            highlight_current_line = false
+            code_editor_theme = "Light"
 
-            [KeyboardShortcuts]
-            GoToDefinition = "F11"
+            [keyboard_shortcuts]
+            go_to_definition = "F11"
             """;
 
         _file.Setup(f => f.Exists(TestPreferencesPath)).Returns(true);
@@ -104,15 +104,15 @@ public sealed class PreferencesServiceTests
     {
         // Arrange
         const string validToml = """
-            [CodeEditor]
-            ShowColumnRuler = false
-            ColumnRulerPosition = 120
-            ConvertTabsToSpaces = false
-            HighlightCurrentLine = false
-            CodeEditorTheme = "Light"
+            [code_editor]
+            show_column_ruler = false
+            column_ruler_position = 120
+            convert_tabs_to_spaces = false
+            highlight_current_line = false
+            code_editor_theme = "Light"
 
-            [KeyboardShortcuts]
-            GoToDefinition = "F11"
+            [keyboard_shortcuts]
+            go_to_definition = "F11"
             """;
 
         _file.Setup(f => f.Exists(TestPreferencesPath)).Returns(true);

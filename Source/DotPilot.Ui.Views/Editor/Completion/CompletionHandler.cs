@@ -95,7 +95,7 @@ public sealed class CompletionHandler : IDisposable
         }
         else
         {
-            ShowCompletionWindow(result.Items, result.TotalCount);
+            ShowCompletionWindow(result.Items);
         }
     }
 
@@ -176,7 +176,7 @@ public sealed class CompletionHandler : IDisposable
         _pendingRequestId = BackgroundWorkService.Request(request);
     }
 
-    private void ShowCompletionWindow(IReadOnlyList<CompletionItem> items, int totalCount)
+    private void ShowCompletionWindow(IReadOnlyList<CompletionItem> items)
     {
         if (_completionWindow is null)
         {

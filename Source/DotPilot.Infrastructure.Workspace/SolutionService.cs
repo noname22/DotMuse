@@ -314,38 +314,6 @@ public sealed class SolutionService : ISolutionService
         }
     }
 
-    private static ProjectInfo? FindProjectByPath(SolutionInfo? solution, string projectPath)
-    {
-        if (solution is null) return null;
-
-        var project = solution.Projects.FirstOrDefault(p =>
-            string.Equals(p.FilePath, projectPath, StringComparison.OrdinalIgnoreCase));
-        if (project is not null) return project;
-
-        foreach (var folder in solution.Folders)
-        {
-            project = FindProjectByPathInFolder(folder, projectPath);
-            if (project is not null) return project;
-        }
-
-        return null;
-    }
-
-    private static ProjectInfo? FindProjectByPathInFolder(SolutionFolder folder, string projectPath)
-    {
-        var project = folder.Projects.FirstOrDefault(p =>
-            string.Equals(p.FilePath, projectPath, StringComparison.OrdinalIgnoreCase));
-        if (project is not null) return project;
-
-        foreach (var subFolder in folder.SubFolders)
-        {
-            project = FindProjectByPathInFolder(subFolder, projectPath);
-            if (project is not null) return project;
-        }
-
-        return null;
-    }
-
     private static ISolutionSerializer? GetSerializerForFile(string filePath)
     {
         return Path.GetExtension(filePath).ToLowerInvariant() switch

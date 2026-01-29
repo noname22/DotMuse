@@ -276,12 +276,7 @@ public class DotPilotDockFactory : Factory, IDocumentDockService
     private Document WrapCodeEditorModel(CodeEditorDocumentModel model)
     {
         var view = new CodeEditorDocumentView();
-
-        if (view is IServiceConsumer consumer)
-        {
-            consumer.InjectServices(_services);
-        }
-
+        view.InjectServices(_services);
         view.DataContext = model;
 
         var doc = new Document

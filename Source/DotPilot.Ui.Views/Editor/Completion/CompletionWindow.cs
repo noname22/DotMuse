@@ -73,8 +73,6 @@ public class CompletionWindow : CompletionWindowBase
 
         LogicalChildren.Add(_toolTip);
 
-        //_toolTip.Closed += (o, e) => ((Popup)o).Child = null;
-
         AttachEvents();
     }
 

@@ -101,7 +101,7 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
                 try
                 {
                     var color = GetColorForSeverity(diagnostic.Original.Severity);
-                    DrawDiagnosticOnLine(textView, drawingContext, visualLine, diagnostic, lineNumber, color);
+                    DrawDiagnosticOnLine(textView, drawingContext, diagnostic, lineNumber, color);
                 }
                 catch (ArgumentOutOfRangeException)
                 {
@@ -121,7 +121,6 @@ public class DiagnosticSquiggleRenderer : IBackgroundRenderer
     private static void DrawDiagnosticOnLine(
         TextView textView,
         DrawingContext context,
-        VisualLine visualLine,
         AdjustedDiagnostic diagnostic,
         int lineNumber,
         Color color)

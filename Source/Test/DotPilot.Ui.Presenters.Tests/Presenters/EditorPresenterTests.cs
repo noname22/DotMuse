@@ -126,7 +126,7 @@ public sealed class EditorPresenterTests : IDisposable
         viewFactoryMock.Setup(f => f.Create<IEditorView>()).Returns(viewMock.Object);
 
         // Act
-        _ = new EditorPresenter(
+        using var presenter = new EditorPresenter(
             viewFactoryMock.Object,
             new EditorModel { FilePath = TestFilePath },
             _debugServiceMock.Object,
@@ -176,7 +176,7 @@ public sealed class EditorPresenterTests : IDisposable
         viewFactoryMock.Setup(f => f.Create<IEditorView>()).Returns(viewMock.Object);
 
         // Act
-        _ = new EditorPresenter(
+        using var presenter = new EditorPresenter(
             viewFactoryMock.Object,
             new EditorModel { FilePath = TestFilePath },
             debugServiceMock.Object,

@@ -8,7 +8,7 @@ using DotPilot.Abstractions.Models;
 
 namespace DotPilot.Ui.Views.Editor;
 
-public sealed class SignatureHelpOverloadProvider : IOverloadProvider, INotifyPropertyChanged
+public sealed class SignatureHelpOverloadProvider : IOverloadProvider
 {
     private static readonly FontFamily MonospaceFont = new("avares://DotPilot.Resources/Fonts#JetBrains Mono");
 

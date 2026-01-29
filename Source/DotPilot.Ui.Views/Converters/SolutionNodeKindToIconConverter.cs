@@ -11,11 +11,14 @@ public class SolutionNodeKindToIconConverter : IValueConverter
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
+        if (value is null)
+            return MaterialIconKind.File;
+
         // Support both MVVM (SolutionNodeKind from VM) and MVP (SolutionNodeKind from Model)
         var kind = value switch
         {
             SolutionNodeKind mvpKind => mvpKind,
-            _ when value?.GetType().Name == "SolutionNodeKind" => MapLegacyKind(value),
+            _ when value.GetType().Name == "SolutionNodeKind" => MapLegacyKind(value),
             _ => (SolutionNodeKind?)null
         };
 

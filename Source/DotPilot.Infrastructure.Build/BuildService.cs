@@ -153,9 +153,9 @@ public class BuildService : IBuildService, IDisposable
                 }
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException ex)
         {
-            _logger.LogInformation("Build cancelled");
+            _logger.LogInformation(ex, "Build cancelled");
         }
         finally
         {

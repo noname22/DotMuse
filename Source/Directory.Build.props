@@ -24,6 +24,9 @@
     <NoWarn>$(NoWarn);S108</NoWarn><!-- Empty catch blocks for OperationCanceledException are intentional -->
     <NoWarn>$(NoWarn);S5445</NoWarn><!-- Path.GetTempFileName() is acceptable for our use cases -->
     <NoWarn>$(NoWarn);CA1826</NoWarn><!-- FirstOrDefault on indexable collections is fine -->
+    <NoWarn>$(NoWarn);S3220</NoWarn><!-- Overload resolution is deterministic, no actual ambiguity -->
+    <NoWarn>$(NoWarn);CA1720</NoWarn><!-- Type names in identifiers are acceptable for domain-specific enums -->
+    <NoWarn>$(NoWarn);CA1051;CA1002</NoWarn><!-- Protected fields and List<T> exposure are fine for internal APIs -->
   </PropertyGroup>
   <ItemGroup Label="Analyzers">
     <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />

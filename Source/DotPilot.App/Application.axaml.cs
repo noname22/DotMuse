@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.App;
 
-public partial class App : Application
+public partial class Application : Avalonia.Application
 {
     public static IServiceProvider Services { get; private set; } = null!;
 

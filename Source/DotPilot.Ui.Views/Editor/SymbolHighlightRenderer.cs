@@ -12,7 +12,7 @@ public sealed class SymbolHighlightRenderer : HighlightRenderer
 
     public void SetHighlights(IReadOnlyList<DocumentHighlight> highlights, TextDocument document)
     {
-        Segments.Clear();
+        _segments.Clear();
 
         foreach (var highlight in highlights)
         {
@@ -26,7 +26,7 @@ public sealed class SymbolHighlightRenderer : HighlightRenderer
 
                 if (startOffset >= 0 && endOffset <= document.TextLength && startOffset < endOffset)
                 {
-                    Segments.Add(new TextSegment
+                    _segments.Add(new TextSegment
                     {
                         StartOffset = startOffset,
                         EndOffset = endOffset

@@ -261,9 +261,10 @@ public sealed class DebugService : IDebugService, IDisposable
 
         var breakpointsByFile = _breakpointService.Breakpoints
             .Where(b => b.IsEnabled)
-            .GroupBy(b => b.FilePath);
+            .GroupBy(b => b.FilePath)
+            .ToList();
 
-        _logger.LogInformation("Setting {Count} breakpoint groups", breakpointsByFile.Count());
+        _logger.LogInformation("Setting {Count} breakpoint groups", breakpointsByFile.Count);
 
         foreach (var group in breakpointsByFile)
         {

@@ -87,9 +87,9 @@ public abstract class BackgroundWorkService<TRequest, TResult> : IAsyncDisposabl
         {
             await _workerTask.WaitAsync(TimeSpan.FromSeconds(5));
         }
-        catch (TimeoutException)
+        catch (TimeoutException ex)
         {
-            _logger.LogWarning("Background worker did not terminate in time");
+            _logger.LogWarning(ex, "Background worker did not terminate in time");
         }
 
         _shutdownCts.Dispose();

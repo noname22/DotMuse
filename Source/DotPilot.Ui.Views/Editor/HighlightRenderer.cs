@@ -9,7 +9,7 @@ public class HighlightRenderer : IBackgroundRenderer
 {
     private readonly TextView _textView;
     private readonly TextEditor _textEditor;
-    protected readonly List<TextSegment> Segments = [];
+    protected readonly List<TextSegment> _segments = [];
 
     public KnownLayer Layer => KnownLayer.Background;
 
@@ -32,32 +32,32 @@ public class HighlightRenderer : IBackgroundRenderer
 
     public void SetSegments(params (int start, int end)[] ranges)
     {
-        Segments.Clear();
+        _segments.Clear();
         foreach (var (start, end) in ranges)
         {
             if (start >= 0 && end > start)
-                Segments.Add(new TextSegment { StartOffset = start, EndOffset = end });
+                _segments.Add(new TextSegment { StartOffset = start, EndOffset = end });
         }
         _textView.InvalidateLayer(Layer);
     }
 
     public void ClearHighlights()
     {
-        if (Segments.Count > 0)
+        if (_segments.Count > 0)
         {
-            Segments.Clear();
+            _segments.Clear();
             _textView.InvalidateLayer(Layer);
         }
     }
 
     public void Draw(TextView textView, DrawingContext drawingContext)
     {
-        if (Segments.Count == 0) return;
+        if (_segments.Count == 0) return;
 
         var document = textView.Document;
         if (document is null) return;
 
-        foreach (var segment in Segments)
+        foreach (var segment in _segments)
         {
             // Skip segments outside the visible area for performance
             if (segment.EndOffset < textView.VisualLines.FirstOrDefault()?.FirstDocumentLine.Offset)

@@ -4,7 +4,7 @@
              xmlns:dock="using:Dock.Avalonia.Themes.Fluent"
              xmlns:mi="using:Material.Icons.Avalonia"
              xmlns:cc="using:AvaloniaEdit.CodeCompletion"
-             x:Class="DotPilot.App.App"
+             x:Class="DotPilot.App.Application"
              RequestedThemeVariant="Dark">
 
     <Application.DataTemplates>

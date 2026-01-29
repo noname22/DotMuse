@@ -3,7 +3,7 @@ using Avalonia.Controls.Primitives;
 
 namespace DotPilot.Ui.Views.Editor.Completion;
 
-internal class PopupWithCustomPosition : Popup
+internal sealed class PopupWithCustomPosition : Popup
 {
     public Point Offset
     {

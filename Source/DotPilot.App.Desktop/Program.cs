@@ -17,7 +17,7 @@ internal static class Program
 
     public static AppBuilder BuildAvaloniaApp()
     {
-        var app = AppBuilder.Configure<App>()
+        var app = AppBuilder.Configure<Application>()
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();

@@ -126,7 +126,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         Model.RootNodes.Add(solutionNode);
     }
 
-    private SolutionTreeNodeModel BuildFolderNode(SolutionFolder folder, SolutionTreeNodeModel parent)
+    private static SolutionTreeNodeModel BuildFolderNode(SolutionFolder folder, SolutionTreeNodeModel parent)
     {
         var folderNode = new SolutionTreeNodeModel(
             folder.Name,

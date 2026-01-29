@@ -87,11 +87,7 @@ public class BreakpointMargin : AbstractMargin
 
     public void ToggleBreakpoint(int line)
     {
-        if (_breakpointLines.Contains(line))
-        {
-            _breakpointLines.Remove(line);
-        }
-        else
+        if (!_breakpointLines.Remove(line))
         {
             _breakpointLines.Add(line);
         }

@@ -77,7 +77,9 @@ UI code avoids `async/await` to prevent blocking. Instead, use request/event pat
 
 ## Testing
 
-Tests use TUnit, Moq, and AwesomeAssertions. Follow AAA (Arrange-Act-Assert) structure with `// Arrange`, `// Act`, `// Assert` comments. The object under test is stored in `_sut`. Every test must assert against `_sut` behavior, not mock internals. See `TESTS.md` for full conventions.
+Tests use TUnit, Moq, and AwesomeAssertions. Follow AAA (Arrange-Act-Assert) structure with `// Arrange`, `// Act`, `// Assert` comments. The object under test is stored in `_sut`. Every test must assert against `_sut` behavior, not mock internals.
+
+Avoid redundant tests — if test A passing guarantees test B would pass, don't write test B. Use parameterized tests (`[Arguments]`) for similar cases. Aim for maximum coverage with minimum tests while keeping each test focused. See `TESTS.md` for full conventions.
 
 ## Examples and Reference Code
 The ref/ directory contains code examples and reference code from other projects.

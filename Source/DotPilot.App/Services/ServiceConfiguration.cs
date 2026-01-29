@@ -69,6 +69,7 @@ public static class ServiceConfiguration
         services.AddSingleton<ISolutionService>(sp => sp.GetRequiredService<SolutionService>());
         services.AddSingleton<SolutionService>();
         services.AddSingleton<IDocumentService, DocumentService>();
+        services.AddSingleton<IProcessRunner, ProcessRunner>();
         services.AddSingleton<IBuildService, BuildService>();
         services.AddSingleton<IDiagnosticsService, DiagnosticsService>();
         services.AddSingleton<ICompletionService, CompletionService>();

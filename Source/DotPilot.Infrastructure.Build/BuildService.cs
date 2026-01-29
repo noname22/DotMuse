@@ -13,17 +13,23 @@ public class BuildService : IBuildService, IDisposable
     private readonly ISolutionService _solutionService;
     private readonly IMessenger _messenger;
     private readonly ILogger<BuildService> _logger;
+    private readonly IProcessRunner _processRunner;
     private CancellationTokenSource? _currentBuildCts;
-    private Process? _currentProcess;
+    private IProcessHandle? _currentProcess;
     private bool _disposed;
 
     public bool IsBuilding => _currentProcess is not null && !_currentProcess.HasExited;
 
-    public BuildService(ISolutionService solutionService, IMessenger messenger, ILogger<BuildService> logger)
+    public BuildService(
+        ISolutionService solutionService,
+        IMessenger messenger,
+        ILogger<BuildService> logger,
+        IProcessRunner processRunner)
     {
         _solutionService = solutionService;
         _messenger = messenger;
         _logger = logger;
+        _processRunner = processRunner;
     }
 
     public Task<BuildResult> BuildSolutionAsync(string? configuration = null, string? platform = null, CancellationToken cancellationToken = default)
@@ -64,7 +70,7 @@ public class BuildService : IBuildService, IDisposable
         _currentBuildCts?.Cancel();
         try
         {
-            _currentProcess?.Kill(entireProcessTree: true);
+            _currentProcess?.Kill();
         }
         catch
         {
@@ -102,41 +108,17 @@ public class BuildService : IBuildService, IDisposable
         var platformArg = !string.IsNullOrEmpty(platform) ? $" -p:Platform=\"{platform}\"" : "";
         var workingDirectory = Path.GetDirectoryName(solutionPath);
 
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "dotnet",
-            Arguments = $"{command} \"{solutionPath}\" --nologo{configArg}{platformArg}{errorLogArg}",
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-            WorkingDirectory = workingDirectory
-        };
-
-        _currentProcess = new Process { StartInfo = startInfo };
-
-        _currentProcess.OutputDataReceived += (_, e) =>
-        {
-            if (e.Data is null) return;
-            outputBuilder.AppendLine(e.Data);
-            _messenger.Send(new BuildOutputMessage(e.Data, false));
-        };
-
-        _currentProcess.ErrorDataReceived += (_, e) =>
-        {
-            if (e.Data is null) return;
-            outputBuilder.AppendLine(e.Data);
-            _messenger.Send(new BuildOutputMessage(e.Data, true));
-        };
-
         var diagnostics = new List<DiagnosticInfo>();
         var exitCode = -1;
 
         try
         {
-            _currentProcess.Start();
-            _currentProcess.BeginOutputReadLine();
-            _currentProcess.BeginErrorReadLine();
+            _currentProcess = _processRunner.Start(
+                "dotnet",
+                $"{command} \"{solutionPath}\" --nologo{configArg}{platformArg}{errorLogArg}",
+                workingDirectory,
+                line => { outputBuilder.AppendLine(line); _messenger.Send(new BuildOutputMessage(line, false)); },
+                line => { outputBuilder.AppendLine(line); _messenger.Send(new BuildOutputMessage(line, true)); });
 
             await _currentProcess.WaitForExitAsync(token);
             exitCode = _currentProcess.ExitCode;
@@ -171,7 +153,7 @@ public class BuildService : IBuildService, IDisposable
                 }
             }
 
-            _currentProcess.Dispose();
+            _currentProcess?.Dispose();
             _currentProcess = null;
             _currentBuildCts = null;
         }

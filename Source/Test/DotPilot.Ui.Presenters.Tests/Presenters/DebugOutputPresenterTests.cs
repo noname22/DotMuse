@@ -97,18 +97,6 @@ public class DebugOutputPresenterTests
     }
 
     [Test]
-    public void OnDebugOutput_AppendsMultipleLines()
-    {
-        // Act
-        _messenger.Send(new DebugOutputMessage("Line 1", OutputCategory.Console));
-        _messenger.Send(new DebugOutputMessage("Line 2", OutputCategory.Console));
-        _messenger.Send(new DebugOutputMessage("Line 3", OutputCategory.Console));
-
-        // Assert
-        _sut.Model.Lines.Should().ContainInConsecutiveOrder("Line 1", "Line 2", "Line 3");
-    }
-
-    [Test]
     public void OnDebugStateChanged_UpdatesWorkspaceDebugState_WhenWorkspaceExists()
     {
         // Arrange

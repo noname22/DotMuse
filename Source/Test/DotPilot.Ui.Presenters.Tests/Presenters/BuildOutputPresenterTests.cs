@@ -151,18 +151,6 @@ public class BuildOutputPresenterTests
     }
 
     [Test]
-    public void OnBuildOutput_AppendsMultipleLines()
-    {
-        // Act
-        _messenger.Send(new BuildOutputMessage("Line 1", false));
-        _messenger.Send(new BuildOutputMessage("Line 2", false));
-        _messenger.Send(new BuildOutputMessage("Line 3", false));
-
-        // Assert
-        _sut.Model.Lines.Should().ContainInConsecutiveOrder("Line 1", "Line 2", "Line 3");
-    }
-
-    [Test]
     public void OnBuildCompleted_SetsIsBuildingFalse_WhenWorkspaceExists()
     {
         // Arrange

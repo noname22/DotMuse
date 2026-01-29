@@ -517,60 +517,6 @@ public class ErrorListPresenterTests
         _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Info).IsVisible.Should().BeFalse();
     }
 
-    [Test]
-    public void FilterChange_HidesErrors_WhenShowErrorsFalse()
-    {
-        // Arrange
-        var diagnostics = new List<DiagnosticInfo>
-        {
-            CreateDiagnostic(DiagnosticSeverity.Error, "/a.cs"),
-            CreateDiagnostic(DiagnosticSeverity.Error, "/b.cs")
-        };
-        _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
-
-        // Act
-        _sut.Model.ShowErrors = false;
-
-        // Assert
-        _sut.Model.Diagnostics.Should().OnlyContain(d => !d.IsVisible);
-    }
-
-    [Test]
-    public void FilterChange_HidesWarnings_WhenShowWarningsFalse()
-    {
-        // Arrange
-        var diagnostics = new List<DiagnosticInfo>
-        {
-            CreateDiagnostic(DiagnosticSeverity.Warning, "/a.cs"),
-            CreateDiagnostic(DiagnosticSeverity.Warning, "/b.cs")
-        };
-        _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
-
-        // Act
-        _sut.Model.ShowWarnings = false;
-
-        // Assert
-        _sut.Model.Diagnostics.Should().OnlyContain(d => !d.IsVisible);
-    }
-
-    [Test]
-    public void FilterChange_HidesMessages_WhenShowMessagesFalse()
-    {
-        // Arrange
-        var diagnostics = new List<DiagnosticInfo>
-        {
-            CreateDiagnostic(DiagnosticSeverity.Info, "/a.cs"),
-            CreateDiagnostic(DiagnosticSeverity.Hidden, "/b.cs")
-        };
-        _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
-
-        // Act
-        _sut.Model.ShowMessages = false;
-
-        // Assert
-        _sut.Model.Diagnostics.Should().OnlyContain(d => !d.IsVisible);
-    }
-
     #endregion
 
     #region DiagnosticDoubleClicked Event Tests

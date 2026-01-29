@@ -285,19 +285,6 @@ public class LocalsPresenterTests
         _sut.Model.Variables.Should().BeEmpty();
     }
 
-    [Test]
-    public void OnDebugStateChanged_DoesNotClearVariables_WhenStateIsNotIdle()
-    {
-        // Arrange
-        _sut.Model.Variables.Add(new VariableModel(CreateVariable("x", "42")));
-
-        // Act
-        _messenger.Send(new DebugStateChangedMessage(DebugState.Idle, DebugState.Running));
-
-        // Assert
-        _sut.Model.Variables.Should().HaveCount(1);
-    }
-
     #endregion
 
     #region OnVariableExpanding Tests

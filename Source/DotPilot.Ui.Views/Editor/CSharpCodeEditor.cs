@@ -20,7 +20,9 @@ using DotPilot.Infrastructure.LanguageServices;
 
 namespace DotPilot.Ui.Views.Editor;
 
+#pragma warning disable CA1001 // Type owns disposable fields - disposed in OnEditorUnloaded (Avalonia lifecycle)
 public class CSharpCodeEditor : TextEditorBase
+#pragma warning restore CA1001
 {
     private DiagnosticSquiggleRenderer? _squiggleRenderer;
     private UnusedCodeDimmer? _unusedCodeDimmer;
@@ -31,9 +33,6 @@ public class CSharpCodeEditor : TextEditorBase
     private Timer? _highlightDebounceTimer;
     private Guid _lastHighlightRequestId;
     private AvaloniaEdit.TextViewPosition? _navigationSourcePosition;
-
-    public SignatureHelpProviderDelegate? SignatureHelpProvider { get; set; }
-    public CompletionProviderDelegate? CompletionProvider { get; set; }
 
     private IRoslynBackgroundWorkService? _roslynBackgroundWorkService;
     private IMessenger? _messenger;
@@ -68,9 +67,9 @@ public class CSharpCodeEditor : TextEditorBase
 
             if (_messenger is not null)
             {
-                _messenger.Register<CompletionResult>(this, OnCompletionReceived);
-                _messenger.Register<SignatureHelpResult>(this, OnSignatureHelpReceived);
-                _messenger.Register<DocumentHighlightResult>(this, OnDocumentHighlightsReceived);
+                _messenger.Register<CompletionResult>(this, OnCompletionReceived, ThreadOption.UIThread);
+                _messenger.Register<SignatureHelpResult>(this, OnSignatureHelpReceived, ThreadOption.UIThread);
+                _messenger.Register<DocumentHighlightResult>(this, OnDocumentHighlightsReceived, ThreadOption.UIThread);
             }
         }
     }
@@ -115,6 +114,15 @@ public class CSharpCodeEditor : TextEditorBase
 
         _highlightDebounceTimer?.Dispose();
         _highlightDebounceTimer = null;
+
+        _completionHandler?.Dispose();
+        _completionHandler = null;
+
+        _signatureHelpHandler?.Dispose();
+        _signatureHelpHandler = null;
+
+        _navigationPopup?.Dispose();
+        _navigationPopup = null;
 
         if (InternalEditor is not null)
         {
@@ -191,65 +199,27 @@ public class CSharpCodeEditor : TextEditorBase
 
         var ch = text[0];
 
-        if (RoslynBackgroundWorkService is not null && _completionHandler is not null && _signatureHelpHandler is not null)
-        {
-            if (ch == '.')
-            {
-                _completionHandler.Close();
-                _completionHandler.ScheduleViaQueue(FilePath, CompletionTriggerKind.TriggerCharacter, '.', debounceMs: 0);
-            }
-            else if ((char.IsLetter(ch) || ch == '_') && !_completionHandler.IsWindowVisible)
-            {
-                _completionHandler.ScheduleViaQueue(FilePath, CompletionTriggerKind.Invoked, null, debounceMs: 250);
-            }
+        if (RoslynBackgroundWorkService is null || _completionHandler is null || _signatureHelpHandler is null) return;
 
-            switch (ch)
-            {
-                case '(':
-                case ',':
-                    _signatureHelpHandler.RequestViaQueue(RoslynBackgroundWorkService, FilePath);
-                    break;
-                case ')':
-                    _signatureHelpHandler.Close();
-                    break;
-            }
+        if (ch == '.')
+        {
+            _completionHandler.Close();
+            _completionHandler.ScheduleViaQueue(FilePath, CompletionTriggerKind.TriggerCharacter, '.', debounceMs: 0);
         }
-        else
+        else if ((char.IsLetter(ch) || ch == '_') && !_completionHandler.IsWindowVisible)
         {
-            if (CompletionProvider is not null && _completionHandler is not null)
-            {
-                var filePath = FilePath;
-                var location = InternalEditor.Document.GetLocation(InternalEditor.CaretOffset);
-                var documentText = InternalEditor.Document.Text;
+            _completionHandler.ScheduleViaQueue(FilePath, CompletionTriggerKind.Invoked, null, debounceMs: 250);
+        }
 
-                if (ch == '.')
-                {
-                    _completionHandler.ScheduleViaDelegate(filePath, location.Line, location.Column, documentText,
-                        CompletionTriggerKind.TriggerCharacter, '.', CompletionProvider, debounceMs: 0);
-                }
-                else if ((char.IsLetter(ch) || ch == '_') && !_completionHandler.IsWindowVisible)
-                {
-                    _completionHandler.ScheduleViaDelegate(filePath, location.Line, location.Column, documentText,
-                        CompletionTriggerKind.Invoked, null, CompletionProvider, debounceMs: 250);
-                }
-            }
-
-            if (SignatureHelpProvider is not null && _signatureHelpHandler is not null)
-            {
-                switch (ch)
-                {
-                    case '(':
-                    case ',':
-                        var filePath = FilePath;
-                        var location = InternalEditor.Document.GetLocation(InternalEditor.CaretOffset);
-                        var documentText = InternalEditor.Document.Text;
-                        _signatureHelpHandler.RequestViaDelegate(filePath, location.Line, location.Column, documentText, SignatureHelpProvider);
-                        break;
-                    case ')':
-                        _signatureHelpHandler.Close();
-                        break;
-                }
-            }
+        switch (ch)
+        {
+            case '(':
+            case ',':
+                _signatureHelpHandler.RequestViaQueue(RoslynBackgroundWorkService, FilePath);
+                break;
+            case ')':
+                _signatureHelpHandler.Close();
+                break;
         }
     }
 

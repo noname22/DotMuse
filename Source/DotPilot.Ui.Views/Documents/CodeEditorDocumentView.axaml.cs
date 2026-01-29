@@ -19,7 +19,9 @@ using EditorNavigationRequestedEventArgs = DotPilot.Ui.Views.Editor.NavigationRe
 
 namespace DotPilot.Ui.Views.Documents;
 
+#pragma warning disable CA1001 // Type owns disposable field - disposed in OnUnloaded (Avalonia lifecycle)
 public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
+#pragma warning restore CA1001
 {
     private IServiceProvider? _services;
     private IDebugService? _debugService;
@@ -88,23 +90,11 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
             csharpEditor.NavigationLocationSelected += OnNavigationLocationSelected;
 
             _roslynBackgroundWorkService = _services?.GetService<IRoslynBackgroundWorkService>();
-            if (_roslynBackgroundWorkService is not null)
-            {
-                csharpEditor.RoslynBackgroundWorkService = _roslynBackgroundWorkService;
-                csharpEditor.Messenger = _messenger;
-                _messenger?.Register<GoToDefinitionResult>(this, OnGoToDefinitionReceived);
-                _messenger?.Register<FindImplementationsResult>(this, OnFindImplementationsReceived);
-                _messenger?.Register<FindReferencesResult>(this, OnFindReferencesReceived);
-            }
-            else
-            {
-                var completionService = _services?.GetService<ICompletionService>();
-                if (completionService is not null)
-                {
-                    csharpEditor.SignatureHelpProvider = completionService.GetSignatureHelpAsync;
-                    csharpEditor.CompletionProvider = completionService.GetCompletionsAsync;
-                }
-            }
+            csharpEditor.RoslynBackgroundWorkService = _roslynBackgroundWorkService;
+            csharpEditor.Messenger = _messenger;
+            _messenger?.Register<GoToDefinitionResult>(this, OnGoToDefinitionReceived);
+            _messenger?.Register<FindImplementationsResult>(this, OnFindImplementationsReceived);
+            _messenger?.Register<FindReferencesResult>(this, OnFindReferencesReceived);
         }
 
         _debugService = _services?.GetService<IDebugService>();

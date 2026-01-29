@@ -132,12 +132,10 @@ public partial class MainWindow : Window, IMainView, IServiceConsumer
     {
         base.OnKeyDown(e);
 
-        if (_shortcutManager is not null && !e.Handled)
+        if (_shortcutManager is not null && !e.Handled &&
+            _shortcutManager.ProcessKeyDown(e.Key, e.KeyModifiers, ShortcutContext.Global))
         {
-            if (_shortcutManager.ProcessKeyDown(e.Key, e.KeyModifiers, ShortcutContext.Global))
-            {
-                e.Handled = true;
-            }
+            e.Handled = true;
         }
     }
 

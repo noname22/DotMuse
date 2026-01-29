@@ -16,12 +16,11 @@ namespace DotPilot.Infrastructure.LanguageServices;
 public sealed class CompletionService : ICompletionService
 {
     private readonly WorkspaceManager _workspaceManager;
-    private readonly ILogger<CompletionService> _logger;
 
     public CompletionService(WorkspaceManager workspaceManager, ILogger<CompletionService> logger)
     {
+        _ = logger; // Reserved for future use
         _workspaceManager = workspaceManager;
-        _logger = logger;
     }
 
     public async Task<CompletionInfo> GetCompletionsAsync(

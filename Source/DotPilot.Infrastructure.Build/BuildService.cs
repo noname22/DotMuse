@@ -8,13 +8,14 @@ using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Infrastructure.Build;
 
-public class BuildService : IBuildService
+public class BuildService : IBuildService, IDisposable
 {
     private readonly ISolutionService _solutionService;
     private readonly IMessenger _messenger;
     private readonly ILogger<BuildService> _logger;
     private CancellationTokenSource? _currentBuildCts;
     private Process? _currentProcess;
+    private bool _disposed;
 
     public bool IsBuilding => _currentProcess is not null && !_currentProcess.HasExited;
 
@@ -84,6 +85,7 @@ public class BuildService : IBuildService
             return new BuildResult(false, [], TimeSpan.Zero, "No solution loaded");
         }
 
+        _currentBuildCts?.Dispose();
         _currentBuildCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = _currentBuildCts.Token;
 
@@ -182,5 +184,23 @@ public class BuildService : IBuildService
         _messenger.Send(new BuildCompletedMessage(result, command));
 
         return result;
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_disposed) return;
+        _disposed = true;
+
+        if (disposing)
+        {
+            _currentBuildCts?.Dispose();
+            _currentProcess?.Dispose();
+        }
     }
 }

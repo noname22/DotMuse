@@ -22,6 +22,8 @@
     <NoWarn>$(NoWarn);CA1859</NoWarn><!-- Return type abstraction is intentional -->
     <NoWarn>$(NoWarn);CA1062</NoWarn><!-- Nullable reference types handle null validation -->
     <NoWarn>$(NoWarn);S108</NoWarn><!-- Empty catch blocks for OperationCanceledException are intentional -->
+    <NoWarn>$(NoWarn);S5445</NoWarn><!-- Path.GetTempFileName() is acceptable for our use cases -->
+    <NoWarn>$(NoWarn);CA1826</NoWarn><!-- FirstOrDefault on indexable collections is fine -->
   </PropertyGroup>
   <ItemGroup Label="Analyzers">
     <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />

@@ -12,7 +12,7 @@ using Location = DotPilot.Abstractions.Models.Location;
 
 namespace DotPilot.Ui.Presenters;
 
-public class EditorPresenter : IPresenter<IEditorView, EditorModel>
+public sealed class EditorPresenter : IPresenter<IEditorView, EditorModel>, IDisposable
 {
     private readonly IDebugService _debugService;
     private readonly IDiagnosticsService _diagnosticsService;
@@ -114,6 +114,8 @@ public class EditorPresenter : IPresenter<IEditorView, EditorModel>
         _textChangeTimer = null;
 
         UnsubscribeFromServiceEvents();
+
+        GC.SuppressFinalize(this);
     }
 
     private void OnBreakpointToggled(object? sender, BreakpointToggledEventArgs e)

@@ -13,7 +13,7 @@ using Moq;
 
 namespace DotPilot.Ui.Presenters.Tests.Presenters;
 
-public class EditorPresenterTests : IDisposable
+public sealed class EditorPresenterTests : IDisposable
 {
     private const string TestFilePath = "/path/to/test/file.cs";
 
@@ -74,6 +74,7 @@ public class EditorPresenterTests : IDisposable
     {
         _sut.Dispose();
         _workspaceManager.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     #region Constructor Tests

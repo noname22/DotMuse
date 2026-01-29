@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -74,7 +75,7 @@ public sealed class DapClient : IDisposable
 
     private async Task InitializeAsync(CancellationToken cancellationToken)
     {
-        var response = await SendRequestAsync("initialize", new
+        await SendRequestAsync("initialize", new
         {
             clientID = "dotpilot",
             clientName = "DotPilot",
@@ -223,7 +224,7 @@ public sealed class DapClient : IDisposable
         {
             await _writer!.WriteAsync(header);
             await _writer.WriteAsync(json);
-            await _writer.FlushAsync();
+            await _writer.FlushAsync(cancellationToken);
         }
         finally
         {
@@ -260,7 +261,7 @@ public sealed class DapClient : IDisposable
                 var contentLengthMatch = System.Text.RegularExpressions.Regex.Match(headers, @"Content-Length:\s*(\d+)");
                 if (!contentLengthMatch.Success) continue;
 
-                var contentLength = int.Parse(contentLengthMatch.Groups[1].Value);
+                var contentLength = int.Parse(contentLengthMatch.Groups[1].Value, CultureInfo.InvariantCulture);
                 var buffer = new char[contentLength];
                 var read = 0;
 
@@ -366,7 +367,12 @@ public sealed record DapEvent(string Event, JsonElement Body);
 
 public sealed record DapBreakpoint(int Line, int? Column = null, string? Condition = null);
 
-public sealed class DapException(string message) : Exception(message);
+public sealed class DapException : Exception
+{
+    public DapException() { }
+    public DapException(string message) : base(message) { }
+    public DapException(string message, Exception innerException) : base(message, innerException) { }
+}
 
 internal static class JsonOptions
 {

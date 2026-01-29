@@ -228,12 +228,9 @@ public class CompletionWindow : CompletionWindowBase
             }
             return;
         }
-        if (offset < StartOffset || offset > EndOffset)
+        if ((offset < StartOffset || offset > EndOffset) && CloseAutomatically)
         {
-            if (CloseAutomatically)
-            {
-                Hide();
-            }
+            Hide();
         }
     }
 

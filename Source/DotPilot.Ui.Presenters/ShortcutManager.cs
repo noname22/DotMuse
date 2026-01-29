@@ -163,13 +163,11 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
             }
 
             // Check single gesture shortcuts
-            if (_singleGestureShortcuts.TryGetValue(shortcutKey, out var singleShortcut))
+            if (_singleGestureShortcuts.TryGetValue(shortcutKey, out var singleShortcut) &&
+                ContextMatches(singleShortcut.Context, context))
             {
-                if (ContextMatches(singleShortcut.Context, context))
-                {
-                    RaiseEvent(singleShortcut.Action);
-                    return true;
-                }
+                RaiseEvent(singleShortcut.Action);
+                return true;
             }
 
             return false;

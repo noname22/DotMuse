@@ -46,14 +46,16 @@ public sealed class NetCoreDbgDownloader
 
             if (PlatformInfo.IsZipArchive(assetName))
             {
-                ExtractZip(tempFile, destinationDirectory);
+                await ZipFile.ExtractToDirectoryAsync(tempFile, destinationDirectory, overwriteFiles: true, cancellationToken);
             }
             else
             {
-                await ExtractTarGzAsync(tempFile, destinationDirectory, cancellationToken);
+                await using var fileStream = new FileStream(tempFile, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
+                await using var gzipStream = new GZipStream(fileStream, CompressionMode.Decompress);
+                await TarFile.ExtractToDirectoryAsync(gzipStream, destinationDirectory, overwriteFiles: true, cancellationToken);
             }
 
-            var executablePath = Path.Combine(destinationDirectory, PlatformInfo.GetExecutableName());
+            var executablePath = Path.Combine(destinationDirectory, "netcoredbg", PlatformInfo.GetExecutableName());
 
             if (!OperatingSystem.IsWindows())
             {
@@ -139,132 +141,6 @@ public sealed class NetCoreDbgDownloader
         }
     }
 
-    private static void ExtractZip(string zipPath, string destinationDirectory)
-    {
-        using var archive = ZipFile.OpenRead(zipPath);
-
-        // The zip usually contains a top-level directory like "netcoredbg"
-        // We want to extract contents directly to destinationDirectory
-        var topLevelPrefix = FindTopLevelDirectory(archive);
-
-        foreach (var entry in archive.Entries)
-        {
-            if (string.IsNullOrEmpty(entry.Name))
-            {
-                continue; // Skip directories
-            }
-
-            var relativePath = entry.FullName;
-            if (topLevelPrefix is not null && relativePath.StartsWith(topLevelPrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                relativePath = relativePath[topLevelPrefix.Length..];
-            }
-
-            var destinationPath = Path.Combine(destinationDirectory, relativePath);
-            var destinationDir = Path.GetDirectoryName(destinationPath);
-
-            if (destinationDir is not null && !Directory.Exists(destinationDir))
-            {
-                Directory.CreateDirectory(destinationDir);
-            }
-
-            entry.ExtractToFile(destinationPath, overwrite: true);
-        }
-    }
-
-    private static string? FindTopLevelDirectory(ZipArchive archive)
-    {
-        var first = archive.Entries.FirstOrDefault();
-        if (first is null) return null;
-
-        var separatorIndex = first.FullName.IndexOf('/');
-        if (separatorIndex < 0)
-        {
-            separatorIndex = first.FullName.IndexOf('\\');
-        }
-
-        if (separatorIndex > 0)
-        {
-            var prefix = first.FullName[..(separatorIndex + 1)];
-            if (archive.Entries.All(e => e.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
-            {
-                return prefix;
-            }
-        }
-
-        return null;
-    }
-
-    private static async Task ExtractTarGzAsync(string tarGzPath, string destinationDirectory, CancellationToken cancellationToken)
-    {
-        await using var fileStream = new FileStream(tarGzPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
-        await using var gzipStream = new GZipStream(fileStream, CompressionMode.Decompress);
-
-        // Read into a memory stream first since TarReader needs seekable stream for some operations
-        using var memoryStream = new MemoryStream();
-        await gzipStream.CopyToAsync(memoryStream, cancellationToken);
-        memoryStream.Position = 0;
-
-        using var tarReader = new TarReader(memoryStream);
-
-        // Find the top-level directory prefix
-        string? topLevelPrefix = null;
-        var entries = new List<(TarEntry Entry, byte[] Data)>();
-
-        while (await tarReader.GetNextEntryAsync(cancellationToken: cancellationToken) is { } entry)
-        {
-            if (topLevelPrefix is null && entry.Name.Contains('/'))
-            {
-                var separatorIndex = entry.Name.IndexOf('/');
-                topLevelPrefix = entry.Name[..(separatorIndex + 1)];
-            }
-
-            if (entry.DataStream is not null)
-            {
-                using var entryMemoryStream = new MemoryStream();
-                await entry.DataStream.CopyToAsync(entryMemoryStream, cancellationToken);
-                entries.Add((entry, entryMemoryStream.ToArray()));
-            }
-            else
-            {
-                entries.Add((entry, []));
-            }
-        }
-
-        foreach (var (entry, data) in entries)
-        {
-            var relativePath = entry.Name;
-            if (topLevelPrefix is not null && relativePath.StartsWith(topLevelPrefix, StringComparison.Ordinal))
-            {
-                relativePath = relativePath[topLevelPrefix.Length..];
-            }
-
-            if (string.IsNullOrEmpty(relativePath))
-            {
-                continue;
-            }
-
-            var destinationPath = Path.Combine(destinationDirectory, relativePath);
-
-            switch (entry.EntryType)
-            {
-                case TarEntryType.Directory:
-                    Directory.CreateDirectory(destinationPath);
-                    break;
-
-                case TarEntryType.RegularFile:
-                    var destinationDir = Path.GetDirectoryName(destinationPath);
-                    if (destinationDir is not null && !Directory.Exists(destinationDir))
-                    {
-                        Directory.CreateDirectory(destinationDir);
-                    }
-
-                    await File.WriteAllBytesAsync(destinationPath, data, cancellationToken);
-                    break;
-            }
-        }
-    }
-
     private static void SetExecutablePermission(string filePath)
     {
         if (!File.Exists(filePath))
@@ -285,7 +161,8 @@ public sealed class NetCoreDbgDownloader
     }
 }
 
-// GitHub API DTOs
+// GitHub API DTOs - instantiated via JsonSerializer.Deserialize
+#pragma warning disable CA1812
 internal sealed class GitHubRelease
 {
     [JsonPropertyName("tag_name")]
@@ -303,3 +180,4 @@ internal sealed class GitHubAsset
     [JsonPropertyName("browser_download_url")]
     public string? BrowserDownloadUrl { get; set; }
 }
+#pragma warning restore CA1812

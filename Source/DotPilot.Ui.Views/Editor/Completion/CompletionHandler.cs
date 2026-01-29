@@ -14,12 +14,10 @@ public sealed class CompletionHandler : IDisposable
 
     private CompletionWindow? _completionWindow;
     private bool _completionWindowVisible;
-    private CancellationTokenSource? _completionCts;
     private Guid? _pendingRequestId;
     private Guid? _currentSessionId;
     private string _lastFilterText = "";
     private int _startOffset;
-    private CompletionTriggerKind _pendingTriggerKind;
     private bool _disposed;
 
     public CompletionHandler(TextEditor editor)
@@ -36,8 +34,6 @@ public sealed class CompletionHandler : IDisposable
     public void ScheduleViaQueue(string filePath, CompletionTriggerKind triggerKind, char? triggerChar, int debounceMs)
     {
         if (BackgroundWorkService is null) return;
-
-        _pendingTriggerKind = triggerKind;
 
         _completionScheduler.Schedule(() =>
         {
@@ -57,21 +53,6 @@ public sealed class CompletionHandler : IDisposable
                 triggerKind, triggerChar, filterText, startOffset);
             _pendingRequestId = BackgroundWorkService.Request(request);
         }, debounceMs);
-    }
-
-    public void ScheduleViaDelegate(
-        string filePath,
-        int line,
-        int column,
-        string documentText,
-        CompletionTriggerKind triggerKind,
-        char? triggerChar,
-        CompletionProviderDelegate provider,
-        int debounceMs)
-    {
-        _completionScheduler.Schedule(
-            () => _ = Task.Run(() => ShowCompletionAsync(filePath, line, column, documentText, triggerKind, triggerChar, provider)),
-            debounceMs);
     }
 
     public void OnCompletionReceived(CompletionResult result)
@@ -145,12 +126,9 @@ public sealed class CompletionHandler : IDisposable
                 }
             }
         }
-        else if (insertionLength > 0)
+        else if (insertionLength > 0 && _completionWindowVisible && _currentSessionId is not null)
         {
-            if (_completionWindowVisible && _currentSessionId is not null)
-            {
-                RequestCompletionFilter();
-            }
+            RequestCompletionFilter();
         }
     }
 
@@ -158,7 +136,6 @@ public sealed class CompletionHandler : IDisposable
     {
         _completionScheduler.Cancel();
         _pendingRequestId = null;
-        _completionCts?.Cancel();
         if (_completionWindowVisible)
         {
             _completionWindowVisible = false;
@@ -179,7 +156,6 @@ public sealed class CompletionHandler : IDisposable
 
         Close();
         _completionScheduler.Dispose();
-        _completionCts?.Dispose();
     }
 
     private void RequestCompletionFilter()
@@ -244,80 +220,6 @@ public sealed class CompletionHandler : IDisposable
         _completionWindow.CompletionList.ReplaceItems(completionDataItems);
         _completionWindow.CompletionList.SelectFirst();
         _completionWindow.UpdateVisibility();
-    }
-
-    private async Task ShowCompletionAsync(
-        string filePath,
-        int line,
-        int column,
-        string documentText,
-        CompletionTriggerKind triggerKind,
-        char? triggerChar,
-        CompletionProviderDelegate provider)
-    {
-        if (_completionCts is not null)
-            await _completionCts.CancelAsync();
-        _completionCts = new CancellationTokenSource();
-        var token = _completionCts.Token;
-
-        try
-        {
-            var completionInfo = await provider(
-                filePath,
-                line,
-                column,
-                documentText,
-                triggerKind,
-                triggerChar,
-                token).ConfigureAwait(false);
-
-            if (completionInfo.Items.Count == 0)
-            {
-                return;
-            }
-
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                // Skip if completion is already visible
-                if (_completionWindowVisible)
-                {
-                    return;
-                }
-
-                // Create completion window (cannot reuse after close - Avalonia disposes it)
-                if (_completionWindow is null)
-                {
-                    _completionWindow = new CompletionWindow(_editor.TextArea);
-                    _completionWindow.Closed += (_, _) =>
-                    {
-                        _completionWindowVisible = false;
-                        _completionWindow = null;
-                    };
-                }
-
-                var startOffset = _completionWindow.StartOffset;
-                if (triggerKind == CompletionTriggerKind.Invoked)
-                {
-                    var offset = _editor.CaretOffset;
-                    var document = _editor.Document;
-                    while (offset > 0 && IsIdentifierChar(document.GetCharAt(offset - 1)))
-                        offset--;
-                    startOffset = offset;
-                    _completionWindow.StartOffset = startOffset;
-                }
-
-                var completionDataItems = completionInfo.Items.Select(item => (ICompletionData)new CompletionData(item));
-                _completionWindow.CompletionList.ReplaceItems(completionDataItems);
-                _completionWindow.CompletionList.SelectFirst();
-                _completionWindow.UpdateVisibility();
-
-                _completionWindowVisible = true;
-                _completionWindow.Show();
-            });
-        }
-        catch (OperationCanceledException)
-        {
-        }
     }
 
     private static bool IsIdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_';

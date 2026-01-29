@@ -14,12 +14,11 @@ namespace DotPilot.Infrastructure.LanguageServices;
 public sealed class NavigationService : INavigationService
 {
     private readonly WorkspaceManager _workspaceManager;
-    private readonly ILogger<NavigationService> _logger;
 
     public NavigationService(WorkspaceManager workspaceManager, ILogger<NavigationService> logger)
     {
+        _ = logger; // Reserved for future use
         _workspaceManager = workspaceManager;
-        _logger = logger;
     }
 
     public async Task<IReadOnlyList<ModelLocation>> GoToDefinitionAsync(
@@ -183,17 +182,15 @@ public sealed class NavigationService : INavigationService
             foreach (var refLocation in referenceGroup.Locations)
             {
                 var mapped = MapReferenceLocation(refLocation);
-                if (mapped is not null && mapped.FilePath == filePath)
-                {
-                    // Avoid duplicates (definition might also be in references)
-                    if (!results.Any(r =>
+                // Avoid duplicates (definition might also be in references)
+                if (mapped is not null && mapped.FilePath == filePath &&
+                    !results.Any(r =>
                         r.StartLine == mapped.StartLine &&
                         r.StartColumn == mapped.StartColumn &&
                         r.EndLine == mapped.EndLine &&
                         r.EndColumn == mapped.EndColumn))
-                    {
-                        results.Add(mapped);
-                    }
+                {
+                    results.Add(mapped);
                 }
             }
         }

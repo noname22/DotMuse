@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
@@ -262,11 +263,11 @@ public sealed class DiagnosticsService : IDiagnosticsService, IDisposable
         var endColumn = lineSpan.EndLinePosition.Character + 1;
         var filePath = location.SourceTree?.FilePath ?? string.Empty;
         var severity = MapSeverity(diagnostic.Severity);
-        var originalLine = $"{filePath}({startLine},{startColumn}): {severity.ToString().ToLowerInvariant()} {diagnostic.Id}: {diagnostic.GetMessage()}";
+        var originalLine = $"{filePath}({startLine},{startColumn}): {severity.ToString().ToLowerInvariant()} {diagnostic.Id}: {diagnostic.GetMessage(CultureInfo.CurrentCulture)}";
 
         return new DiagnosticInfo(
             diagnostic.Id,
-            diagnostic.GetMessage(),
+            diagnostic.GetMessage(CultureInfo.CurrentCulture),
             severity,
             filePath,
             startLine,

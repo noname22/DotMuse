@@ -470,10 +470,10 @@ public class DotPilotDockFactory : Factory, IDocumentDockService
                 _documentDock!.ActiveDockable = wrapper;
             }
         }
-        else if (parsed.Kind == DotPilotUriKind.Window && parsed.Path == "welcome")
+        else if (parsed.Kind == DotPilotUriKind.Window && parsed.Path == "welcome" &&
+            _welcomeWrapper is not null)
         {
-            if (_welcomeWrapper is not null)
-                _documentDock!.ActiveDockable = _welcomeWrapper;
+            _documentDock!.ActiveDockable = _welcomeWrapper;
         }
     }
 

@@ -119,10 +119,10 @@ public static class KeyGestureParser
         }
 
         // Try single digit (0-9)
-        if (keyName.Length == 1 && char.IsDigit(keyName[0]))
+        if (keyName.Length == 1 && char.IsDigit(keyName[0]) &&
+            Enum.TryParse<Key>("D" + keyName[0], out var digitKey))
         {
-            if (Enum.TryParse<Key>("D" + keyName[0], out var digitKey))
-                return digitKey;
+            return digitKey;
         }
 
         // Fallback to enum parsing

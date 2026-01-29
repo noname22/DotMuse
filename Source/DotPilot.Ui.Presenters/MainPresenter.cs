@@ -435,10 +435,10 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
         var state = await _workspaceStateService.LoadStateAsync(filePath);
 
-        if (state.OpenDocuments.Count > 0 || state.OpenWindows.Count > 0)
+        if ((state.OpenDocuments.Count > 0 || state.OpenWindows.Count > 0) &&
+            !state.OpenWindows.Contains("welcome"))
         {
-            if (!state.OpenWindows.Contains("welcome"))
-                _dockService.CloseWindow("welcome");
+            _dockService.CloseWindow("welcome");
         }
 
         foreach (var docState in state.OpenDocuments)

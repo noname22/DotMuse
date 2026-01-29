@@ -29,8 +29,8 @@ public sealed class ToolDownloadService : IToolDownloadService, IDisposable
 
     private async Task<string> EnsureNetCoreDbgAvailableAsync(CancellationToken cancellationToken)
     {
-        var toolsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools", "netcoredbg");
-        var executablePath = Path.Combine(toolsPath, PlatformInfo.GetExecutableName());
+        var toolsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools");
+        var executablePath = Path.Combine(toolsPath, "netcoredbg", PlatformInfo.GetExecutableName());
 
         // Check if already available
         if (File.Exists(executablePath))

@@ -76,11 +76,13 @@ public sealed class Messenger : IMessenger
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        List<(Action<TMessage> Handler, ThreadOption ThreadOption)> handlersToInvoke;
+        // Use runtime type to support polymorphic dispatch (e.g., CompletionResult sent as RoslynWorkResult)
+        var messageType = message.GetType();
+
+        List<(Delegate Handler, ThreadOption ThreadOption)> handlersToInvoke;
 
         lock (_lock)
         {
-            var messageType = typeof(TMessage);
             if (!_subscriptions.TryGetValue(messageType, out var list))
             {
                 return;
@@ -88,9 +90,8 @@ public sealed class Messenger : IMessenger
 
             list.RemoveAll(s => !s.IsAlive);
             handlersToInvoke = list
-                .Select(s => (Handler: s.Handler as Action<TMessage>, s.ThreadOption))
-                .Where(h => h.Handler != null)
-                .ToList()!;
+                .Select(s => (s.Handler, s.ThreadOption))
+                .ToList();
         }
 
         foreach (var (handler, threadOption) in handlersToInvoke)
@@ -98,15 +99,15 @@ public sealed class Messenger : IMessenger
             switch (threadOption)
             {
                 case ThreadOption.PublisherThread:
-                    handler(message);
+                    handler.DynamicInvoke(message);
                     break;
 
                 case ThreadOption.UIThread:
-                    _dispatcher.Post(() => handler(message));
+                    _dispatcher.Post(() => handler.DynamicInvoke(message));
                     break;
 
                 case ThreadOption.BackgroundThread:
-                    ThreadPool.QueueUserWorkItem(_ => handler(message));
+                    ThreadPool.QueueUserWorkItem(_ => handler.DynamicInvoke(message));
                     break;
             }
         }

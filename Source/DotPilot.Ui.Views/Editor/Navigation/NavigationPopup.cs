@@ -14,7 +14,6 @@ namespace DotPilot.Ui.Views.Editor.Navigation;
 
 public sealed class NavigationPopup : IDisposable
 {
-    private readonly TextEditor _editor;
     private readonly TextArea _textArea;
     private Popup? _popup;
     private DataGrid? _dataGrid;
@@ -24,7 +23,6 @@ public sealed class NavigationPopup : IDisposable
 
     public NavigationPopup(TextEditor editor)
     {
-        _editor = editor;
         _textArea = editor.TextArea;
     }
 

@@ -174,7 +174,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
             {
                 if (_currentSolutionPath is not null && _getDocumentStates is not null && _getOpenWindows is not null)
                 {
-                    await SaveImmediateAsync(_currentSolutionPath, _getDocumentStates(), _getOpenWindows(), _getActiveItem?.Invoke() ?? ActiveItemState.None);
+                    await SaveImmediateAsync(_currentSolutionPath, _getDocumentStates(), _getOpenWindows(), _getActiveItem?.Invoke() ?? ActiveItemState.None, cancellationToken);
                 }
             }
         }

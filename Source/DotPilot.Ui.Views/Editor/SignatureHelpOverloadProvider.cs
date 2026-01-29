@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
@@ -40,8 +41,8 @@ public sealed class SignatureHelpOverloadProvider : IOverloadProvider, INotifyPr
     {
         get
         {
-            var width = Count.ToString().Length;
-            return $"{(_selectedIndex + 1).ToString().PadLeft(width)} of {Count}";
+            var width = Count.ToString(CultureInfo.InvariantCulture).Length;
+            return $"{(_selectedIndex + 1).ToString(CultureInfo.InvariantCulture).PadLeft(width)} of {Count}";
         }
     }
 

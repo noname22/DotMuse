@@ -24,7 +24,7 @@ dotnet run --project Source/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj
 
 ## Architecture
 
-DotPilot is a .NET IDE built on Avalonia and Roslyn, using MVP (Model-View-Presenter) architecture. See `ARCHITECTURE.md` for detailed patterns.
+DotPilot is a .NET IDE built on Avalonia and Roslyn, using MVP+ (Model-View-Presenter Plus) architecture. See `ARCHITECTURE.md` for detailed patterns.
 
 ### Project Structure
 
@@ -46,11 +46,11 @@ Source/
 └── DotPilot.Resources/                 # Shared resources, fonts
 ```
 
-### MVP Pattern Summary
+### MVP+ Pattern Summary
 
 - **Models**: Observable data containers inheriting from `ObservableModel`. Pure data with no logic.
-- **Views**: UI layer with interfaces (e.g., `IEditorView`) for testability. Bind to models, expose events.
-- **Presenters**: UI business logic. Create views via `IViewFactory`, orchestrate interactions.
+- **Views**: Passive UI layer. Bind to models for display, expose events for user actions, expose methods for presenter commands. **Views have no reference to presenters or services**—they only know about the model.
+- **Presenters**: UI business logic. Own views, subscribe to view events, call view methods, orchestrate interactions.
 - **Services**: Business logic not tied to specific views.
 
 ### Background Worker Pattern

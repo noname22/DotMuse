@@ -1,6 +1,6 @@
 # DotPilot Architecture
 
-DotPilot uses an MVP-like (Model-View-Presenter) architecture with direct model binding. This document describes the pattern and its conventions.
+DotPilot uses an MVP+ (Model-View-Presenter Plus) architecture. This is a strict variant of MVP where views are completely passive—they only display the model and execute commands from the presenter. This document describes the pattern and its conventions.
 
 ## Overview
 
@@ -15,15 +15,19 @@ DotPilot uses an MVP-like (Model-View-Presenter) architecture with direct model 
                               │
 ┌─────────────┐        ┌──────┴──────┐        ┌─────────────┐
 │    View     │◄───────│  Presenter  │───────►│   Service   │
-│  (IView)    │        │(IPresenter) │        │ (IService)  │
+│  (IView)    │  owns  │(IPresenter) │        │ (IService)  │
 └──────┬──────┘        └─────────────┘        └─────────────┘
        │                      │
-       │ binds                │ creates
+       │ binds (display only) │ creates
        ▼                      ▼
 ┌─────────────┐        ┌─────────────┐
 │    Model    │◄───────│    Model    │
 │(Observable) │        │  (ad-hoc)   │
 └─────────────┘        └─────────────┘
+
+Note: Arrows show ownership/references. The View does NOT have a
+reference back to the Presenter. The Presenter calls View methods
+and subscribes to View events.
 ```
 
 ## Layers
@@ -71,15 +75,18 @@ public abstract class ObservableModel : INotifyPropertyChanged
 
 ### View
 
-Views are the UI layer. They bind to models and expose methods for actions that can't be expressed through binding. All views have interfaces for testability.
+Views are the UI layer. They are completely passive—they only display the model and do what they're told by the presenter. Views have **no reference to the presenter**; they only know about the model.
 
 **Rules:**
 - Views implement an interface (e.g., `IEditorView`)
-- Views bind directly to model properties
-- Views expose methods for complex UI actions
-- Views expose events for user interactions
-- Views contain no business logic
+- Views bind directly to model properties for display
+- Views have **no reference** to the presenter or any services
+- Views expose methods that the presenter calls to command the view
+- Views expose events that the presenter subscribes to for user interactions
+- Views contain **no business logic**—they don't decide what to do, they just report what happened
 - Dockable views also implement `IDockableView` and Avalonia's `IDockable`
+
+**Key principle:** The view is "dumb". It displays data from the model, raises events when the user interacts, and executes commands from the presenter. It never makes decisions about what should happen next.
 
 ```csharp
 public interface IEditorView : IDockableView
@@ -461,12 +468,15 @@ public class SolutionExplorerPresenter
 - Inject dependencies through constructors
 - Subscribe to events in presenters, not views
 - Test business logic by mocking views and services
+- Keep views completely passive—they display and report, nothing more
 
 ### Don't
 
 - Add methods to models
 - Add business logic to views
+- Have views reference presenters or services
 - Have views subscribe to events and take actions
+- Have views make decisions about what should happen
 - Create view-only properties in models (use view methods instead)
 - Use service locator pattern in views
 - Bypass presenters for business logic

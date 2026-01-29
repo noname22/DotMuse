@@ -49,7 +49,7 @@ Source/
 ### MVP+ Pattern Summary
 
 - **Models**: Observable data containers inheriting from `ObservableModel`. Pure data with no logic.
-- **Views**: Passive UI layer. Bind to models for display, expose events for user actions, expose methods for presenter commands. **Views have no reference to presenters or services**—they only know about the model.
+- **Views**: Passive UI layer. Bind to models (display and update), expose events for user actions, expose methods for presenter commands. **Views have no reference to presenters or services**—they only know about the model.
 - **Presenters**: UI business logic. Own views, subscribe to view events, call view methods, orchestrate interactions.
 - **Services**: Business logic not tied to specific views.
 

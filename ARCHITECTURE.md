@@ -1,6 +1,6 @@
 # DotPilot Architecture
 
-DotPilot uses an MVP+ (Model-View-Presenter Plus) architecture. This is a strict variant of MVP where views are completely passive—they only display the model and execute commands from the presenter. This document describes the pattern and its conventions.
+DotPilot uses an MVP+ (Model-View-Presenter Plus) architecture. This is a strict variant of MVP where views are passive—they bind to the model and execute commands from the presenter, but have no reference back to the presenter. This document describes the pattern and its conventions.
 
 ## Overview
 
@@ -18,7 +18,7 @@ DotPilot uses an MVP+ (Model-View-Presenter Plus) architecture. This is a strict
 │  (IView)    │  owns  │(IPresenter) │        │ (IService)  │
 └──────┬──────┘        └─────────────┘        └─────────────┘
        │                      │
-       │ binds (display only) │ creates
+       │ binds                │ creates
        ▼                      ▼
 ┌─────────────┐        ┌─────────────┐
 │    Model    │◄───────│    Model    │
@@ -75,18 +75,18 @@ public abstract class ObservableModel : INotifyPropertyChanged
 
 ### View
 
-Views are the UI layer. They are completely passive—they only display the model and do what they're told by the presenter. Views have **no reference to the presenter**; they only know about the model.
+Views are the UI layer. They are passive—they display the model, update it through binding, and do what they're told by the presenter. Views have **no reference to the presenter**; they only know about the model.
 
 **Rules:**
 - Views implement an interface (e.g., `IEditorView`)
-- Views bind directly to model properties for display
+- Views bind directly to model properties (one-way or two-way)
 - Views have **no reference** to the presenter or any services
 - Views expose methods that the presenter calls to command the view
 - Views expose events that the presenter subscribes to for user interactions
 - Views contain **no business logic**—they don't decide what to do, they just report what happened
 - Dockable views also implement `IDockableView` and Avalonia's `IDockable`
 
-**Key principle:** The view is "dumb". It displays data from the model, raises events when the user interacts, and executes commands from the presenter. It never makes decisions about what should happen next.
+**Key principle:** The view is "dumb". It displays data from the model, may update the model through binding, raises events when the user interacts, and executes commands from the presenter. It never makes decisions about what should happen next.
 
 ```csharp
 public interface IEditorView : IDockableView

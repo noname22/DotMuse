@@ -15,6 +15,7 @@
   <Folder Name="/Test/">
     <Project Path="Test/DotPilot.Infrastructure.Build.Tests/DotPilot.Infrastructure.Build.Tests.csproj" />
     <Project Path="Test/DotPilot.Infrastructure.Debugger.Tests/DotPilot.Infrastructure.Debugger.Tests.csproj" />
+    <Project Path="Test/DotPilot.Infrastructure.LanguageServices.Tests/DotPilot.Infrastructure.LanguageServices.Tests.csproj" />
     <Project Path="Test/DotPilot.Tests.Common/DotPilot.Tests.Common.csproj" />
     <Project Path="Test/DotPilot.Ui.Presenters.Tests/DotPilot.Ui.Presenters.Tests.csproj" />
   </Folder>

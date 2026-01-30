@@ -1,5 +1,3 @@
-using Material.Icons;
-
 namespace DotPilot.Models;
 
 public class DiagnosticItemModel : ObservableModel
@@ -16,20 +14,6 @@ public class DiagnosticItemModel : ObservableModel
     public string? ProjectName { get; }
     public string OriginalLine { get; }
     public long SequenceNumber { get; }
-
-    public string SeverityColor => Severity switch
-    {
-        DiagnosticSeverity.Error => "#F14C4C",
-        DiagnosticSeverity.Warning => "#CCA700",
-        _ => "#3794FF"
-    };
-
-    public MaterialIconKind SeverityIcon => Severity switch
-    {
-        DiagnosticSeverity.Error => MaterialIconKind.AlertCircle,
-        DiagnosticSeverity.Warning => MaterialIconKind.Alert,
-        _ => MaterialIconKind.Information
-    };
 
     public bool IsVisible { get; set => SetProperty(ref field, value); } = true;
 

@@ -20,16 +20,6 @@ public class SolutionTreeNodeModel : ObservableModel
     public SolutionNodeKind Kind { get; set => SetProperty(ref field, value); }
     public bool IsCut { get; set => SetProperty(ref field, value); }
 
-    public bool IsFile => Kind is SolutionNodeKind.CSharpFile or SolutionNodeKind.RazorFile
-        or SolutionNodeKind.XamlFile or SolutionNodeKind.JsonFile
-        or SolutionNodeKind.XmlFile or SolutionNodeKind.File;
-
-    public bool IsDirectory => Kind == SolutionNodeKind.Folder;
-    public bool IsProject => Kind == SolutionNodeKind.Project;
-    public bool IsSolution => Kind == SolutionNodeKind.Solution;
-    public bool CanAddItems => IsDirectory || IsProject;
-    public bool CanDelete => IsFile || IsDirectory;
-
     public SolutionTreeNodeModel(string name, string filePath, SolutionNodeKind kind, SolutionTreeNodeModel? parent, Guid? projectId = null)
     {
         Name = name;

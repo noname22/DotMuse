@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- CA1034 false positive: analyzer doesn't recognize C# 14 extension blocks -->
+    <NoWarn>$(NoWarn);CA1034</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia.AvaloniaEdit" />
     <PackageReference Include="Material.Icons" />

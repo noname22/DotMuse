@@ -2,6 +2,19 @@ namespace DotPilot.Models.Extensions;
 
 public static class SolutionTreeNodeModelExtensions
 {
+    extension(SolutionTreeNodeModel node)
+    {
+        public bool IsFile => node.Kind is SolutionNodeKind.CSharpFile or SolutionNodeKind.RazorFile
+            or SolutionNodeKind.XamlFile or SolutionNodeKind.JsonFile
+            or SolutionNodeKind.XmlFile or SolutionNodeKind.File;
+
+        public bool IsDirectory => node.Kind == SolutionNodeKind.Folder;
+        public bool IsProject => node.Kind == SolutionNodeKind.Project;
+        public bool IsSolution => node.Kind == SolutionNodeKind.Solution;
+        public bool CanAddItems => node.IsDirectory || node.IsProject;
+        public bool CanDelete => node.IsFile || node.IsDirectory;
+    }
+
     public static void Remove(this SolutionTreeNodeModel node) =>
         node.Parent?.Children.Remove(node);
 

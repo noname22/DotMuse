@@ -1,4 +1,5 @@
 using AvaloniaEdit.Document;
+using DotPilot.Models.Extensions;
 
 namespace DotPilot.Models;
 
@@ -31,21 +32,6 @@ public class CodeEditorDocumentModel : ObservableModel
         FileName = Path.GetFileName(filePath);
         Title = FileName;
         Document = new TextDocument(initialContent);
-        DocumentKind = GetDocumentKind(filePath);
-    }
-
-    private static DocumentKind GetDocumentKind(string filePath)
-    {
-        var extension = Path.GetExtension(filePath).ToLowerInvariant();
-        return extension switch
-        {
-            ".cs" => DocumentKind.CSharp,
-            ".razor" or ".cshtml" => DocumentKind.Razor,
-            ".xaml" or ".axaml" => DocumentKind.Xaml,
-            ".json" => DocumentKind.Json,
-            ".xml" or ".csproj" or ".props" or ".targets" or ".slnx" => DocumentKind.Xml,
-            ".md" or ".markdown" => DocumentKind.Markdown,
-            _ => DocumentKind.Text
-        };
+        DocumentKind = CodeEditorDocumentModel.GetDocumentKind(filePath);
     }
 }

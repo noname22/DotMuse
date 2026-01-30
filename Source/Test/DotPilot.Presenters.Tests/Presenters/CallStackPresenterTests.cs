@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
+using DotPilot.Models.Extensions;
 using DotPilot.Tests.Common;
 using DotPilot.Abstractions.Views;
 using DotPilot.Presenters;
@@ -287,16 +288,14 @@ public class CallStackPresenterTests
         _viewMock.Raise(v => v.FrameDoubleClicked += null, this, frame);
     }
 
-    private static StackFrameModel CreateStackFrameModel(string? filePath, int? line, int? column = null)
-    {
-        return new StackFrameModel(new StackFrame(
+    private static StackFrameModel CreateStackFrameModel(string? filePath, int? line, int? column = null) =>
+        StackFrameModelExtensions.FromStackFrame(new StackFrame(
             Id: 1,
             Name: "TestMethod",
             FilePath: filePath,
             Line: line,
             Column: column,
             ModuleName: "TestModule"));
-    }
 
     #endregion
 }

@@ -1,6 +1,7 @@
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
+using DotPilot.Models.Extensions;
 using DotPilot.Abstractions.Views;
 
 namespace DotPilot.Presenters;
@@ -45,7 +46,7 @@ public class CallStackPresenter
         var frames = await _debugService.GetStackFramesAsync(msg.ThreadId);
         _model.Frames.Clear();
         foreach (var frame in frames)
-            _model.Frames.Add(new StackFrameModel(frame));
+            _model.Frames.Add(StackFrameModelExtensions.FromStackFrame(frame));
         if (_model.Frames.Count > 0)
             _model.SelectedFrame = _model.Frames[0];
     }

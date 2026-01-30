@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DotPilot.Models;
+using DotPilot.Models.Extensions;
 using DotPilot.Abstractions.Views;
 using Material.Icons;
 using Material.Icons.Avalonia;

@@ -90,4 +90,51 @@ public static class SolutionTreeNodeModelExtensions
 
         return node.IsVisible;
     }
+
+    public static void ValidateEditingName(this SolutionTreeNodeModel node, string parentPath, string? currentText = null)
+    {
+        node.HasValidationError = false;
+        node.ValidationMessage = null;
+
+        var name = (currentText ?? node.EditingName)?.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            node.HasValidationError = true;
+            node.ValidationMessage = "Name cannot be empty";
+            return;
+        }
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        if (name.IndexOfAny(invalidChars) >= 0)
+        {
+            node.HasValidationError = true;
+            node.ValidationMessage = "Name contains invalid characters";
+            return;
+        }
+
+        if (node.IsNew || name != node.Name)
+        {
+            if (node.IsProject)
+            {
+                var projectDir = Path.GetDirectoryName(node.FilePath)!;
+                var projectParentDir = Path.GetDirectoryName(projectDir)!;
+                var newProjectDir = Path.Combine(projectParentDir, name);
+                if (Directory.Exists(newProjectDir))
+                {
+                    node.HasValidationError = true;
+                    node.ValidationMessage = "A project with this name already exists";
+                }
+            }
+            else
+            {
+                var newPath = Path.Combine(parentPath, name);
+                if (File.Exists(newPath) || Directory.Exists(newPath))
+                {
+                    node.HasValidationError = true;
+                    node.ValidationMessage = node.IsDirectory ? "A folder with this name already exists" : "A file with this name already exists";
+                }
+            }
+        }
+    }
 }

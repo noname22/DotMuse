@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
+using DotPilot.Models.Extensions;
 using DotPilot.Tests.Common;
 using DotPilot.Abstractions.Views;
 using DotPilot.Presenters;

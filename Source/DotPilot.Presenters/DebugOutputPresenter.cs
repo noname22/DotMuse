@@ -1,6 +1,7 @@
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Abstractions.Views;
 using DotPilot.Models;
+using DotPilot.Models.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Presenters;

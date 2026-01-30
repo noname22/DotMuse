@@ -27,10 +27,4 @@ public class DebugModel : ObservableModel
     public bool IsDebugging => State != DebugState.Idle;
     public bool IsPaused => State == DebugState.Paused;
     public bool IsRunning => State == DebugState.Running;
-
-    public void Reset()
-    {
-        State = DebugState.Idle;
-        ActiveThreadId = null;
-    }
 }

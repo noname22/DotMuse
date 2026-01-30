@@ -44,11 +44,4 @@ public class PreferencesModel : ObservableModel
         get => _insertSpaces;
         set => SetProperty(ref _insertSpaces, value);
     }
-
-    public void ApplyFrom(Preferences prefs)
-    {
-        TabSize = prefs.CodeEditor.ConvertTabsToSpaces ? 4 : 8;
-        InsertSpaces = prefs.CodeEditor.ConvertTabsToSpaces;
-        ShowLineNumbers = true;
-    }
 }

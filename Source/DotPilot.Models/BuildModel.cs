@@ -37,14 +37,6 @@ public class BuildModel : ObservableModel
         get => _lastResult;
         set => SetProperty(ref _lastResult, value);
     }
-
-    public void Reset()
-    {
-        IsBuilding = false;
-        CurrentProject = null;
-        ErrorCount = 0;
-        WarningCount = 0;
-    }
 }
 
 public enum BuildResultStatus

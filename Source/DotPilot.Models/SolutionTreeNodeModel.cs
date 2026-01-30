@@ -102,53 +102,6 @@ public class SolutionTreeNodeModel : ObservableModel
         Parent = parent;
         ProjectId = projectId;
     }
-
-    public void ValidateEditingName(string parentPath, string? currentText = null)
-    {
-        HasValidationError = false;
-        ValidationMessage = null;
-
-        var name = (currentText ?? EditingName)?.Trim();
-
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            HasValidationError = true;
-            ValidationMessage = "Name cannot be empty";
-            return;
-        }
-
-        var invalidChars = Path.GetInvalidFileNameChars();
-        if (name.IndexOfAny(invalidChars) >= 0)
-        {
-            HasValidationError = true;
-            ValidationMessage = "Name contains invalid characters";
-            return;
-        }
-
-        if (IsNew || name != Name)
-        {
-            if (IsProject)
-            {
-                var projectDir = Path.GetDirectoryName(FilePath)!;
-                var projectParentDir = Path.GetDirectoryName(projectDir)!;
-                var newProjectDir = Path.Combine(projectParentDir, name);
-                if (Directory.Exists(newProjectDir))
-                {
-                    HasValidationError = true;
-                    ValidationMessage = "A project with this name already exists";
-                }
-            }
-            else
-            {
-                var newPath = Path.Combine(parentPath, name);
-                if (File.Exists(newPath) || Directory.Exists(newPath))
-                {
-                    HasValidationError = true;
-                    ValidationMessage = IsDirectory ? "A folder with this name already exists" : "A file with this name already exists";
-                }
-            }
-        }
-    }
 }
 
 public enum SolutionNodeKind

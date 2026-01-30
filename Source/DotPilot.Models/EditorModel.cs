@@ -32,19 +32,4 @@ public class EditorModel : DocumentModel
         get => _navigateTo;
         set => SetProperty(ref _navigateTo, value);
     }
-
-    public void DetermineDocumentKind()
-    {
-        var ext = Path.GetExtension(FilePath).ToLowerInvariant();
-        DocumentKind = ext switch
-        {
-            ".cs" => DocumentKind.CSharp,
-            ".razor" or ".cshtml" => DocumentKind.Razor,
-            ".xaml" or ".axaml" => DocumentKind.Xaml,
-            ".json" => DocumentKind.Json,
-            ".xml" or ".csproj" or ".props" or ".targets" or ".slnx" => DocumentKind.Xml,
-            ".md" or ".markdown" => DocumentKind.Markdown,
-            _ => DocumentKind.Text
-        };
-    }
 }

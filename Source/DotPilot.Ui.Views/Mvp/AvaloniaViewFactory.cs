@@ -1,5 +1,5 @@
-using DotPilot.Abstractions;
-using DotPilot.Abstractions.Views;
+using DotPilot.Ui.Abstractions;
+using DotPilot.Ui.Abstractions.Views;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Ui.Views.Factories;

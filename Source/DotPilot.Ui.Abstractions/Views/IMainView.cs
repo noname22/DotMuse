@@ -1,6 +1,7 @@
+using Avalonia.Input;
 using DotPilot.Abstractions.Models;
 
-namespace DotPilot.Abstractions.Views;
+namespace DotPilot.Ui.Abstractions.Views;
 
 public interface IMainView : IView
 {
@@ -12,7 +13,7 @@ public interface IMainView : IView
 
     event EventHandler? WindowOpened;
     event EventHandler? WindowClosing;
-    event EventHandler<MainViewKeyEventArgs>? KeyDown;
+    event EventHandler<KeyEventArgs>? KeyDown;
 
     // File menu events
     event EventHandler? OpenSolutionRequested;

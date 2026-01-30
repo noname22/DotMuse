@@ -1,4 +1,4 @@
-using DotPilot.Abstractions;
+using DotPilot.Ui.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Ui.Presenters;

@@ -1,4 +1,4 @@
-namespace DotPilot.Abstractions;
+namespace DotPilot.Ui.Abstractions;
 
 public interface IViewFactory
 {

@@ -1,6 +1,6 @@
 using DotPilot.Abstractions.Models;
 
-namespace DotPilot.Abstractions.Views;
+namespace DotPilot.Ui.Abstractions.Views;
 
 public interface ILocalsView : IDockableView
 {

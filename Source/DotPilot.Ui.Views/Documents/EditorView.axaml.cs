@@ -2,16 +2,16 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Interactivity;
 using DotPilot.Abstractions.Models;
-using DotPilot.Ui.Models;
-using DotPilot.Abstractions.Views;
-using DotPilot.Ui.Views.Editor;
 using DotPilot.Infrastructure.LanguageServices;
+using DotPilot.Ui.Abstractions.Views;
+using DotPilot.Ui.Models;
+using DotPilot.Ui.Views.Editor;
 using Microsoft.Extensions.DependencyInjection;
 using Location = DotPilot.Abstractions.Models.Location;
-using ViewBreakpointToggledEventArgs = DotPilot.Abstractions.Views.BreakpointToggledEventArgs;
-using ViewZoomRequestedEventArgs = DotPilot.Abstractions.Views.ZoomRequestedEventArgs;
-using ViewTextContentChangedEventArgs = DotPilot.Abstractions.Views.TextContentChangedEventArgs;
-using ViewNavigationRequestedEventArgs = DotPilot.Abstractions.Views.NavigationRequestedEventArgs;
+using ViewBreakpointToggledEventArgs = DotPilot.Ui.Abstractions.Views.BreakpointToggledEventArgs;
+using ViewZoomRequestedEventArgs = DotPilot.Ui.Abstractions.Views.ZoomRequestedEventArgs;
+using ViewTextContentChangedEventArgs = DotPilot.Ui.Abstractions.Views.TextContentChangedEventArgs;
+using ViewNavigationRequestedEventArgs = DotPilot.Ui.Abstractions.Views.NavigationRequestedEventArgs;
 
 namespace DotPilot.Ui.Views.Documents;
 

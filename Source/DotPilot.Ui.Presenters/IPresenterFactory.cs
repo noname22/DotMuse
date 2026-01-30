@@ -1,4 +1,4 @@
-using DotPilot.Abstractions;
+using DotPilot.Ui.Abstractions;
 
 namespace DotPilot.Ui.Presenters;
 

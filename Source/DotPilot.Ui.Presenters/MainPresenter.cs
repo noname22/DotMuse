@@ -3,13 +3,13 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using AvaloniaEdit.Document;
 using DotPilot.Abstractions.Models;
-using DotPilot.Abstractions;
-using DotPilot.Ui.Models;
-using DotPilot.Ui.Models.Documents;
-using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Ui.Abstractions;
 using DotPilot.Ui.Abstractions.Services;
+using DotPilot.Ui.Abstractions.Views;
+using DotPilot.Ui.Models;
+using DotPilot.Ui.Models.Documents;
 
 namespace DotPilot.Ui.Presenters;
 
@@ -139,9 +139,9 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _shortcutManager.NavigateForwardRequested += async (_, _) => await NavigateForwardAsync();
     }
 
-    private void OnViewKeyDown(object? sender, MainViewKeyEventArgs e)
+    private void OnViewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (_shortcutManager.ProcessKeyDown((Key)e.Key, (KeyModifiers)e.Modifiers, ShortcutContext.Global))
+        if (_shortcutManager.ProcessKeyDown(e.Key, e.KeyModifiers, ShortcutContext.Global))
         {
             e.Handled = true;
         }

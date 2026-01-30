@@ -5,8 +5,8 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using DotPilot.Ui.Abstractions.Views;
 using DotPilot.Ui.Models;
-using DotPilot.Abstractions.Views;
 
 namespace DotPilot.Ui.Views.Tools;
 

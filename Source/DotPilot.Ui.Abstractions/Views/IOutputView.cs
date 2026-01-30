@@ -1,4 +1,4 @@
-namespace DotPilot.Abstractions.Views;
+namespace DotPilot.Ui.Abstractions.Views;
 
 public interface IOutputView : IDockableView
 {

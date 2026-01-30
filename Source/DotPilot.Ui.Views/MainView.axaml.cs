@@ -8,8 +8,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Ui.Abstractions.Views;
 using DotPilot.Ui.Models;
-using DotPilot.Abstractions.Views;
 using DotPilot.Ui.Views.Dialogs;
 using DotPilot.Ui.Views.Utilities;
 
@@ -19,7 +19,7 @@ public partial class MainView : Window, IMainView
 {
     public event EventHandler? WindowOpened;
     public event EventHandler? WindowClosing;
-    public new event EventHandler<MainViewKeyEventArgs>? KeyDown;
+    public new event EventHandler<KeyEventArgs>? KeyDown;
 
     // File menu events
     public event EventHandler? OpenSolutionRequested;
@@ -102,9 +102,7 @@ public partial class MainView : Window, IMainView
 
         if (!e.Handled)
         {
-            var args = new MainViewKeyEventArgs((int)e.Key, (int)e.KeyModifiers);
-            KeyDown?.Invoke(this, args);
-            e.Handled = args.Handled;
+            KeyDown?.Invoke(this, e);
         }
     }
 

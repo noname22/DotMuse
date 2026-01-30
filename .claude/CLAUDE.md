@@ -13,11 +13,19 @@ dotnet build Source/DotPilot.App/DotPilot.App.csproj
 
 # Run the application
 dotnet run --project Source/DotPilot.App/DotPilot.App.csproj
+
+# Run all tests
+dotnet test Source/DotPilot.slnx
+
+# Run a specific test project
+dotnet test Source/Test/DotPilot.Services.Tests/DotPilot.Services.Tests.csproj
+
+# Run a single test by name filter
+dotnet test Source/DotPilot.slnx --filter "FullyQualifiedName~TestMethodName"
 ```
 
 ## Code Quality
 
-- All warnings are treated as errors (`TreatWarningsAsErrors: true`)
 - Code style is enforced in build (`EnforceCodeStyleInBuild: true`)
 - Nullable reference types are enabled
 - Target framework: .NET 10.0
@@ -34,17 +42,18 @@ Projects use namespace-based flat layout:
 
 ```
 Source/
-├── DotPilot.Abstractions/              # Interfaces and contracts
-├── DotPilot.Core/                      # Core implementations
-├── DotPilot.Infrastructure.Build/      # MSBuild integration
-├── DotPilot.Infrastructure.Debugger/   # Debugging capabilities
-├── DotPilot.Infrastructure.LanguageServices/  # Roslyn code analysis
-├── DotPilot.Infrastructure.Workspace/  # Solution/project management
-├── DotPilot.Models/                    # Observable models
-├── DotPilot.Presenters/                # UI business logic
-├── DotPilot.Views/                     # XAML views
-├── DotPilot.App/                       # App shell, DI configuration, desktop entry point
-└── DotPilot.Resources/                 # Shared resources, fonts
+├── DotPilot.Abstractions/    # Interfaces and contracts
+├── DotPilot.Models/          # Observable models
+├── DotPilot.Services/        # Business logic services
+├── DotPilot.Presenters/      # UI business logic
+├── DotPilot.Views/           # XAML views
+├── DotPilot.App/             # App shell, DI configuration, desktop entry point
+├── DotPilot.Resources/       # Shared resources, fonts
+└── Test/
+    ├── DotPilot.Tests.Common/      # Shared test utilities
+    ├── DotPilot.Services.Tests/    # Service layer tests
+    ├── DotPilot.Presenters.Tests/  # Presenter tests
+    └── DotPilot.Views.Tests/       # View tests
 ```
 
 ### MVP+ Pattern Summary
@@ -119,6 +128,7 @@ Tests use TUnit, Moq, and AwesomeAssertions. Follow AAA (Arrange-Act-Assert) str
 Avoid redundant tests — if test A passing guarantees test B would pass, don't write test B. Use parameterized tests (`[Arguments]`) for similar cases. Aim for maximum coverage with minimum tests while keeping each test focused. See `TESTS.md` for full conventions.
 
 ## Examples and Reference Code
+
 The ref/ directory contains code examples and reference code from other projects.
 If there is a need to eg. clone a repository to study its code, it can be cloned there.
 

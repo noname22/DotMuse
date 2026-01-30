@@ -1,0 +1,26 @@
+using DotPilot.Abstractions.Views;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DotPilot.Views.Factories;
+
+public class AvaloniaViewFactory : IViewFactory
+{
+    private readonly IServiceProvider _services;
+
+    public AvaloniaViewFactory(IServiceProvider services)
+    {
+        _services = services;
+    }
+
+    public TView Create<TView>() where TView : class, IView
+    {
+        var view = _services.GetRequiredService<TView>();
+
+        if (view is IServiceConsumer consumer)
+        {
+            consumer.InjectServices(_services);
+        }
+
+        return view;
+    }
+}

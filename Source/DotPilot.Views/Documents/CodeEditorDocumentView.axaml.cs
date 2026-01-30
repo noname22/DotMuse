@@ -1,0 +1,359 @@
+using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using DotPilot.Abstractions.Services;
+using DotPilot.Abstractions.Messaging;
+using DotPilot.Services;
+using DotPilot.Models;
+using DotPilot.Abstractions.Views;
+using DotPilot.Views.Editor;
+using Microsoft.Extensions.DependencyInjection;
+using Location = DotPilot.Models.Location;
+using EditorBreakpointToggledEventArgs = DotPilot.Views.Editor.BreakpointToggledEventArgs;
+using EditorZoomRequestedEventArgs = DotPilot.Views.Editor.ZoomRequestedEventArgs;
+using EditorTextContentChangedEventArgs = DotPilot.Views.Editor.TextContentChangedEventArgs;
+using EditorNavigationRequestedEventArgs = DotPilot.Views.Editor.NavigationRequestedEventArgs;
+
+namespace DotPilot.Views.Documents;
+
+#pragma warning disable CA1001 // Type owns disposable field - disposed in OnUnloaded (Avalonia lifecycle)
+public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
+#pragma warning restore CA1001
+{
+    private IServiceProvider? _services;
+    private IDebugService? _debugService;
+    private IDiagnosticsService? _diagnosticsService;
+    private IRoslynBackgroundWorkService? _roslynBackgroundWorkService;
+    private IBreakpointService? _breakpointService;
+    private IMessenger? _messenger;
+    private WorkspaceManager? _workspaceManager;
+    private TextEditorBase? _editor;
+    private string? _editorFilePath;
+    private Timer? _textChangeTimer;
+    private Microsoft.CodeAnalysis.DocumentId? _pendingDocumentId;
+    private string? _pendingText;
+
+    public CodeEditorDocumentView()
+    {
+        InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    public void InjectServices(IServiceProvider services)
+    {
+        _services = services;
+    }
+
+    private void OnLoaded(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not CodeEditorDocumentModel vm) return;
+
+        var factory = _services?.GetService<ICodeEditorFactory>()
+                      ?? new CodeEditorFactory();
+        _editor = factory.Create(vm.DocumentKind);
+
+        _editor.Bind(TextEditorBase.DocumentProperty, new Binding("Document"));
+        _editor.Bind(TextEditorBase.FilePathProperty, new Binding("FilePath"));
+        _editor.Bind(TextEditorBase.CaretLineProperty, new Binding("CaretLine") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.CaretColumnProperty, new Binding("CaretColumn") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.ScrollLineProperty, new Binding("ScrollLine") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.ScrollColumnProperty, new Binding("ScrollColumn") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.NavigateToProperty, new Binding("NavigateTo"));
+        _editor.Bind(TextEditorBase.IsModifiedProperty, new Binding("IsDirty") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBase.FontSizeProperty, new Binding("FontSize"));
+        _editor.DataContext = vm;
+
+        var container = this.FindControl<Grid>("EditorContainer");
+        container?.Children.Add(_editor);
+
+        _editorFilePath = vm.FilePath;
+        _editor.BreakpointToggled += OnBreakpointToggled;
+        _editor.ZoomRequested += OnZoomRequested;
+        _editor.TextContentChanged += OnTextContentChanged;
+
+        _workspaceManager = _services?.GetService<WorkspaceManager>();
+        _messenger = _services?.GetService<IMessenger>();
+
+        _breakpointService = _services?.GetService<IBreakpointService>();
+        _messenger?.Register<BreakpointChangedMessage>(this, OnBreakpointChanged);
+        SyncBreakpointsToMargin(_editor);
+
+        if (_editor is CSharpCodeEditor csharpEditor)
+        {
+            csharpEditor.GoToDefinitionRequested += OnGoToDefinitionRequested;
+            csharpEditor.GoToImplementationRequested += OnGoToImplementationRequested;
+            csharpEditor.FindReferencesRequested += OnFindReferencesRequested;
+            csharpEditor.NavigationLocationSelected += OnNavigationLocationSelected;
+
+            _roslynBackgroundWorkService = _services?.GetService<IRoslynBackgroundWorkService>();
+            csharpEditor.RoslynBackgroundWorkService = _roslynBackgroundWorkService;
+            csharpEditor.Messenger = _messenger;
+            _messenger?.Register<GoToDefinitionResult>(this, OnGoToDefinitionReceived);
+            _messenger?.Register<FindImplementationsResult>(this, OnFindImplementationsReceived);
+            _messenger?.Register<FindReferencesResult>(this, OnFindReferencesReceived);
+        }
+
+        _debugService = _services?.GetService<IDebugService>();
+        _messenger?.Register<DebugStoppedMessage>(this, OnDebugStopped);
+        _messenger?.Register<DebugStateChangedMessage>(this, OnDebugStateChanged);
+        if (_debugService is not null && _debugService.State == DebugState.Paused)
+        {
+            _ = UpdateExecutionLineAsync();
+        }
+
+        _diagnosticsService = _services?.GetService<IDiagnosticsService>();
+        _messenger?.Register<DiagnosticsChangedMessage>(this, OnDiagnosticsChanged);
+        _messenger?.Register<DiagnosticAddedMessage>(this, OnDiagnosticAdded);
+        _messenger?.Register<DiagnosticsClearedMessage>(this, OnDiagnosticsCleared);
+        if (_diagnosticsService is not null)
+        {
+            UpdateDiagnostics();
+
+            if (_editorFilePath is not null)
+            {
+                _diagnosticsService.InvalidateDocument(_editorFilePath);
+            }
+        }
+    }
+
+    private void OnUnloaded(object? sender, RoutedEventArgs e)
+    {
+        _textChangeTimer?.Dispose();
+        _textChangeTimer = null;
+
+        if (_editor is { } editor)
+        {
+            editor.BreakpointToggled -= OnBreakpointToggled;
+            editor.ZoomRequested -= OnZoomRequested;
+            editor.TextContentChanged -= OnTextContentChanged;
+
+            if (editor is CSharpCodeEditor csharpEditor)
+            {
+                csharpEditor.GoToDefinitionRequested -= OnGoToDefinitionRequested;
+                csharpEditor.GoToImplementationRequested -= OnGoToImplementationRequested;
+                csharpEditor.FindReferencesRequested -= OnFindReferencesRequested;
+                csharpEditor.NavigationLocationSelected -= OnNavigationLocationSelected;
+                csharpEditor.RoslynBackgroundWorkService = null;
+                csharpEditor.Messenger = null;
+            }
+        }
+
+        _messenger?.UnregisterAll(this);
+    }
+
+    private void OnBreakpointToggled(object? sender, EditorBreakpointToggledEventArgs e)
+    {
+        _breakpointService?.ToggleBreakpoint(e.FilePath, e.Line);
+    }
+
+    private void OnBreakpointChanged(BreakpointChangedMessage msg)
+    {
+        if (_editor is null || _editorFilePath is null) return;
+        if (!string.Equals(msg.Breakpoint.FilePath, _editorFilePath, StringComparison.OrdinalIgnoreCase)) return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            var enabled = msg.ChangeKind is BreakpointChangeKind.Added or BreakpointChangeKind.Verified
+                          || (msg.ChangeKind == BreakpointChangeKind.Modified && msg.Breakpoint.IsEnabled);
+            _editor.SetBreakpoint(msg.Breakpoint.Line, enabled);
+        });
+    }
+
+    private void OnZoomRequested(object? sender, EditorZoomRequestedEventArgs e)
+    {
+        _messenger?.Send(new ZoomRequestedMessage(e.Delta));
+    }
+
+    private void OnGoToDefinitionRequested(object? sender, EditorNavigationRequestedEventArgs e)
+    {
+        _roslynBackgroundWorkService?.Request(new GoToDefinitionRequest(e.FilePath, e.Line, e.Column));
+    }
+
+    private void OnGoToImplementationRequested(object? sender, EditorNavigationRequestedEventArgs e)
+    {
+        _roslynBackgroundWorkService?.Request(new FindImplementationsRequest(e.FilePath, e.Line, e.Column));
+    }
+
+    private void OnGoToDefinitionReceived(GoToDefinitionResult result)
+    {
+        if (result.Success && result.Locations is { Count: > 0 })
+        {
+            NavigateToLocations(result.Locations);
+        }
+    }
+
+    private void OnFindImplementationsReceived(FindImplementationsResult result)
+    {
+        if (result.Success && result.Locations is { Count: > 0 })
+        {
+            NavigateToLocations(result.Locations);
+        }
+    }
+
+    private void OnFindReferencesRequested(object? sender, EditorNavigationRequestedEventArgs e)
+    {
+        _roslynBackgroundWorkService?.Request(new FindReferencesRequest(e.FilePath, e.Line, e.Column));
+    }
+
+    private void OnFindReferencesReceived(FindReferencesResult result)
+    {
+        if (result.Success && result.Locations is { Count: > 0 })
+        {
+            NavigateToLocations(result.Locations, alwaysShowPopup: true);
+        }
+    }
+
+    private void NavigateToLocations(IReadOnlyList<Location> locations, bool alwaysShowPopup = false)
+    {
+        if (locations.Count == 1 && !alwaysShowPopup)
+        {
+            _messenger?.Send(new NavigateToLocationMessage(locations[0]));
+        }
+        else if (_editor is CSharpCodeEditor csharpEditor)
+        {
+            csharpEditor.ShowNavigationPopup(locations);
+        }
+    }
+
+    private void OnNavigationLocationSelected(object? sender, Location location)
+    {
+        _messenger?.Send(new NavigateToLocationMessage(location));
+    }
+
+    private void OnTextContentChanged(object? sender, EditorTextContentChangedEventArgs e)
+    {
+        if (_workspaceManager is null || _editorFilePath is null) return;
+
+        var documentId = _workspaceManager.GetDocumentId(_editorFilePath);
+        if (documentId is null) return;
+
+        _pendingDocumentId = documentId;
+        _pendingText = e.Text;
+
+        if (_textChangeTimer is null)
+        {
+            _textChangeTimer = new Timer(OnTextChangeTimerElapsed, null, 500, Timeout.Infinite);
+        }
+        else
+        {
+            _textChangeTimer.Change(500, Timeout.Infinite);
+        }
+    }
+
+    private void OnTextChangeTimerElapsed(object? state)
+    {
+        var documentId = _pendingDocumentId;
+        var text = _pendingText;
+        if (documentId is null || text is null || _workspaceManager is null) return;
+
+        _pendingText = null;
+
+        _ = _workspaceManager.UpdateDocumentAsync(documentId, text);
+    }
+
+    private void SyncBreakpointsToMargin(TextEditorBase editor)
+    {
+        if (_breakpointService is null) return;
+
+        var breakpoints = _breakpointService.GetBreakpointsForFile(editor.FilePath);
+        foreach (var bp in breakpoints.Where(b => b.IsEnabled))
+        {
+            editor.SetBreakpoint(bp.Line, true);
+        }
+    }
+
+    private void OnDebugStopped(DebugStoppedMessage msg)
+    {
+        _ = UpdateExecutionLineAsync(msg.ThreadId);
+    }
+
+    private void OnDebugStateChanged(DebugStateChangedMessage msg)
+    {
+        if (msg.NewState is DebugState.Running or DebugState.Idle)
+        {
+            Dispatcher.UIThread.Post(() => _editor?.SetCurrentExecutionLine(null));
+        }
+    }
+
+    private async Task UpdateExecutionLineAsync(int? threadId = null)
+    {
+        if (_debugService is null || _editor is null) return;
+        if (_debugService.State != DebugState.Paused) return;
+
+        var tid = threadId ?? _debugService.CurrentThreadId;
+        if (tid is null) return;
+
+        try
+        {
+            var frames = await _debugService.GetStackFramesAsync(tid.Value);
+            if (frames.Count == 0) return;
+
+            var topFrame = frames[0];
+            if (topFrame.FilePath is null || topFrame.Line is null) return;
+
+            var normalizedFramePath = Path.GetFullPath(topFrame.FilePath);
+            var normalizedEditorPath = Path.GetFullPath(_editor.FilePath);
+
+            if (!string.Equals(normalizedFramePath, normalizedEditorPath, StringComparison.OrdinalIgnoreCase))
+            {
+                Dispatcher.UIThread.Post(() => _editor.SetCurrentExecutionLine(null));
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() => _editor.SetCurrentExecutionLine(topFrame.Line));
+        }
+        catch
+        {
+            Dispatcher.UIThread.Post(() => _editor?.SetCurrentExecutionLine(null));
+        }
+    }
+
+    private void OnDiagnosticsCleared(DiagnosticsClearedMessage msg)
+    {
+        var cachedPath = _editorFilePath;
+        if (cachedPath is null) return;
+
+        if (msg.FilePath is null || string.Equals(msg.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_editor is CSharpCodeEditor csharpEditor)
+                {
+                    csharpEditor.SetDiagnostics([]);
+                }
+            });
+        }
+    }
+
+    private void OnDiagnosticAdded(DiagnosticAddedMessage msg)
+    {
+        var cachedPath = _editorFilePath;
+        if (cachedPath is null) return;
+
+        if (string.Equals(msg.Diagnostic.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            Dispatcher.UIThread.Post(UpdateDiagnostics);
+        }
+    }
+
+    private void OnDiagnosticsChanged(DiagnosticsChangedMessage msg)
+    {
+        var cachedPath = _editorFilePath;
+        if (cachedPath is null) return;
+
+        if (msg.FilePath is null || string.Equals(msg.FilePath, cachedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            Dispatcher.UIThread.Post(UpdateDiagnostics);
+        }
+    }
+
+    private void UpdateDiagnostics()
+    {
+        if (_editor is not CSharpCodeEditor csharpEditor || _diagnosticsService is null || _editorFilePath is null) return;
+
+        var diagnostics = _diagnosticsService.GetDiagnosticsForFile(_editorFilePath);
+        csharpEditor.SetDiagnostics(diagnostics.ToList());
+    }
+}

@@ -1,0 +1,409 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:models="using:DotPilot.Models"
+        xmlns:dock="using:Dock.Avalonia.Controls"
+        xmlns:mi="using:Material.Icons.Avalonia"
+        xmlns:converters="using:DotPilot.Views.Converters"
+        mc:Ignorable="d" d:DesignWidth="1920" d:DesignHeight="1080"
+        x:Class="DotPilot.Views.MainView"
+        x:DataType="models:MainModel"
+        Title="{Binding Title}"
+        Width="1920" Height="1080"
+        MinWidth="800" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E1E">
+
+    <Window.Styles>
+        <Style Selector="Menu">
+            <Setter Property="Background" Value="#3C3C3C" />
+        </Style>
+        <Style Selector="MenuItem">
+            <Setter Property="Foreground" Value="#CCCCCC" />
+        </Style>
+        <Style Selector="ComboBox.toolbar">
+            <Setter Property="Background" Value="#2D2D2D" />
+            <Setter Property="BorderBrush" Value="#555555" />
+            <Setter Property="Foreground" Value="#CCCCCC" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Padding" Value="4,0" />
+        </Style>
+    </Window.Styles>
+
+    <DockPanel>
+        <!-- Menu Bar and Toolbar -->
+        <Grid DockPanel.Dock="Top" Background="#3C3C3C" ColumnDefinitions="Auto,*">
+            <Menu Grid.Column="0">
+                <MenuItem Header="_File">
+                    <MenuItem Header="_New File" InputGesture="Ctrl+N">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FilePlus" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Open File..." InputGesture="Ctrl+O">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FileOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Open _Solution..." Click="OnOpenSolution_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FolderOpenOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Recent Solutions"
+                              ItemsSource="{Binding RecentSolutions}"
+                              x:Name="RecentSolutionsMenu">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="History" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                        <MenuItem.Styles>
+                            <Style Selector="MenuItem > MenuItem">
+                                <Setter Property="Header" Value="{Binding Name}" />
+                                <Setter Property="ToolTip.Tip" Value="{Binding FilePath}" />
+                                <Setter Property="Tag" Value="{Binding FilePath}" />
+                            </Style>
+                        </MenuItem.Styles>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem x:Name="SaveMenuItem" Header="_Save" Click="OnSave_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentSave" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="SaveAllMenuItem" Header="Save _All" Click="OnSaveAll_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentSaveAll" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Close Solution" Click="OnCloseSolution_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FolderRemove" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="E_xit" Click="OnExit_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ExitToApp" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Edit">
+                    <MenuItem Header="_Undo" InputGesture="Ctrl+Z">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Undo" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Redo" InputGesture="Ctrl+Y">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Redo" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Cu_t" InputGesture="Ctrl+X">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentCut" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Copy" InputGesture="Ctrl+C">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentCopy" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Paste" InputGesture="Ctrl+V">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentPaste" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Find..." InputGesture="Ctrl+F">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Magnify" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Find and _Replace..." InputGesture="Ctrl+H">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FindReplace" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Go to Line..." InputGesture="Ctrl+G">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FormatListNumbered" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_View">
+                    <MenuItem x:Name="SolutionExplorerMenuItem" Header="Solution _Explorer" Click="OnShowSolutionExplorer_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FileTree" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="ErrorListMenuItem" Header="_Error List" Click="OnShowErrorList_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="AlertCircleOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="BuildOutputMenuItem" Header="_Build Output" Click="OnShowBuildOutput_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Console" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Debug Output" Click="OnShowDebugOutput_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ConsoleLine" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Toggle _Dark Theme" Click="OnToggleTheme_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Brightness6" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Zoom">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="MagnifyPlusOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                        <MenuItem Header="25%" Click="OnSetZoom_Click" Tag="25" />
+                        <MenuItem Header="50%" Click="OnSetZoom_Click" Tag="50" />
+                        <MenuItem Header="75%" Click="OnSetZoom_Click" Tag="75" />
+                        <MenuItem Header="100%" Click="OnSetZoom_Click" Tag="100" />
+                        <MenuItem Header="125%" Click="OnSetZoom_Click" Tag="125" />
+                        <MenuItem Header="150%" Click="OnSetZoom_Click" Tag="150" />
+                        <MenuItem Header="175%" Click="OnSetZoom_Click" Tag="175" />
+                        <MenuItem Header="200%" Click="OnSetZoom_Click" Tag="200" />
+                        <MenuItem Header="250%" Click="OnSetZoom_Click" Tag="250" />
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Build">
+                    <MenuItem x:Name="BuildSolutionMenuItem" Header="_Build Solution" Click="OnBuildSolution_Click" IsEnabled="{Binding CanBuild}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Hammer" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="BuildProjectMenuItem" Header="Build _Project" Click="OnBuildProject_Click" IsEnabled="{Binding CanBuildProject}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="FileDocumentOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Rebuild Solution" Click="OnRebuildSolution_Click" IsEnabled="{Binding CanBuild}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Autorenew" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Clean Solution" Click="OnCleanSolution_Click" IsEnabled="{Binding CanBuild}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Broom" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Publish Solution" Click="OnPublishSolution_Click" IsEnabled="{Binding CanBuild}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="CloudUpload" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Cancel Build" Click="OnCancelBuild_Click" IsEnabled="{Binding IsBuildInProgress}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Cancel" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Debug">
+                    <MenuItem x:Name="StartDebuggingMenuItem" Header="_Start Debugging" Click="OnStartDebugging_Click" IsEnabled="{Binding CanBuild}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Play" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Start _Without Debugging" InputGesture="Ctrl+F5">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="PlayOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="StopDebuggingMenuItem" Header="S_top Debugging" Click="OnStopDebugging_Click" IsEnabled="{Binding CanStop}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Stop" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem x:Name="ContinueMenuItem" Header="_Continue" Click="OnContinue_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="PlayPause" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Pause" Click="OnPause_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="Pause" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem x:Name="StepOverMenuItem" Header="Step _Over" Click="OnStepOver_Click" IsEnabled="{Binding CanStep}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="DebugStepOver" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="StepIntoMenuItem" Header="Step _Into" Click="OnStepInto_Click" IsEnabled="{Binding CanStep}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="DebugStepInto" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="StepOutMenuItem" Header="Step O_ut" Click="OnStepOut_Click" IsEnabled="{Binding CanStep}">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="DebugStepOut" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem x:Name="ToggleBreakpointMenuItem" Header="Toggle _Breakpoint" Click="OnToggleBreakpoint_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="CircleSlice8" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Help">
+                    <MenuItem Header="_About DotPilot">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="InformationOutline" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+            </Menu>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="4,0,0,0" VerticalAlignment="Center">
+                <!-- Navigation group -->
+                <Button ToolTip.Tip="Navigate Back (Ctrl+-)"
+                        Click="OnNavigateBack_Click"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="ArrowLeft" Width="12" Height="12" />
+                </Button>
+                <Button ToolTip.Tip="Navigate Forward (Ctrl+Shift+-)"
+                        Click="OnNavigateForward_Click"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="ArrowRight" Width="12" Height="12" />
+                </Button>
+                <Separator Width="1" Height="18" Background="#555555" Margin="4,0" />
+                <!-- Debug group -->
+                <Button x:Name="StartDebuggingButton"
+                        Click="OnStartDebugging_Click"
+                        IsEnabled="{Binding CanBuild}"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="{Binding DebugState, Converter={x:Static converters:DebugStateToIconConverter.Instance}}"
+                                     Width="12" Height="12" />
+                </Button>
+                <Button x:Name="StopDebuggingButton"
+                        ToolTip.Tip="Stop Debugging"
+                        Click="OnStopDebugging_Click"
+                        IsEnabled="{Binding CanStop}"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="Stop" Width="12" Height="12" />
+                </Button>
+                <Button x:Name="StepOverButton"
+                        ToolTip.Tip="Step Over"
+                        Click="OnStepOver_Click"
+                        IsEnabled="{Binding CanStep}"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="DebugStepOver" Width="12" Height="12" />
+                </Button>
+                <Button x:Name="StepIntoButton"
+                        ToolTip.Tip="Step Into"
+                        Click="OnStepInto_Click"
+                        IsEnabled="{Binding CanStep}"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="DebugStepInto" Width="12" Height="12" />
+                </Button>
+                <Button x:Name="StepOutButton"
+                        ToolTip.Tip="Step Out"
+                        Click="OnStepOut_Click"
+                        IsEnabled="{Binding CanStep}"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="DebugStepOut" Width="12" Height="12" />
+                </Button>
+                <Separator Width="1" Height="18" Background="#555555" Margin="4,0" />
+                <!-- Configuration dropdown -->
+                <ComboBox Classes="toolbar"
+                          ItemsSource="{Binding AvailableConfigurations}"
+                          SelectedItem="{Binding SelectedConfiguration}"
+                          IsEnabled="{Binding CanBuild}"
+                          Width="100"
+                          ToolTip.Tip="Active configuration" />
+                <!-- Platform dropdown -->
+                <ComboBox Classes="toolbar"
+                          ItemsSource="{Binding AvailablePlatforms}"
+                          SelectedItem="{Binding SelectedPlatform}"
+                          IsEnabled="{Binding CanBuild}"
+                          Width="100"
+                          Margin="4,0,0,0"
+                          ToolTip.Tip="Active platform" />
+                <Separator Width="1" Height="18" Background="#555555" Margin="4,0" />
+                <Button x:Name="BuildSolutionButton"
+                        ToolTip.Tip="Build Solution"
+                        Click="OnBuildSolution_Click"
+                        IsEnabled="{Binding CanBuild}"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="Hammer" Width="12" Height="12" />
+                </Button>
+                <Button x:Name="BuildProjectButton"
+                        ToolTip.Tip="Build Project"
+                        Click="OnBuildProject_Click"
+                        IsEnabled="{Binding CanBuildProject}"
+                        Width="24" Height="24">
+                    <mi:MaterialIcon Kind="FileDocument" Width="12" Height="12" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Status Bar -->
+        <Border DockPanel.Dock="Bottom" Background="#007ACC" Height="22" Padding="8,0">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding StatusText}"
+                           Foreground="White"
+                           VerticalAlignment="Center" />
+
+                <TextBlock Grid.Column="1"
+                           IsVisible="{Binding ChordStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Text="{Binding ChordStatusText}"
+                           Foreground="#FFFFCC"
+                           FontStyle="Italic"
+                           VerticalAlignment="Center"
+                           Margin="16,0" />
+
+                <TextBlock Grid.Column="2"
+                           IsVisible="{Binding ShowCursorPosition}"
+                           Foreground="White"
+                           VerticalAlignment="Center"
+                           Margin="16,0">
+                    <Run Text="Ln " /><Run Text="{Binding CursorLine}" /><Run Text=", Col " /><Run Text="{Binding CursorColumn}" />
+                </TextBlock>
+
+                <TextBlock Grid.Column="3"
+                           Text="{Binding ZoomLevel, StringFormat='Zoom: {0}%'}"
+                           Foreground="White"
+                           VerticalAlignment="Center"
+                           Margin="16,0" />
+
+                <ProgressBar Grid.Column="4"
+                             IsVisible="{Binding IsBuildInProgress}"
+                             IsIndeterminate="True"
+                             Width="100"
+                             Height="4"
+                             Margin="16,0" />
+
+                <TextBlock Grid.Column="5"
+                           Text="{Binding DebugState, StringFormat='Debug: {0}'}"
+                           Foreground="White"
+                           VerticalAlignment="Center"
+                           Margin="16,0,0,0" />
+            </Grid>
+        </Border>
+
+        <!-- Main Content - Dock Control -->
+        <dock:DockControl Layout="{Binding Layout}" />
+    </DockPanel>
+</Window>

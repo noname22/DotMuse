@@ -5,15 +5,15 @@
   <Project Path="DotPilot.App.Desktop/DotPilot.App.Desktop.csproj" />
   <Project Path="DotPilot.Services/DotPilot.Services.csproj" />
   <Project Path="DotPilot.Resources/DotPilot.Resources.csproj" />
-  <Project Path="DotPilot.Ui.Presenters/DotPilot.Ui.Presenters.csproj" />
-  <Project Path="DotPilot.Ui.Views/DotPilot.Ui.Views.csproj" />
+  <Project Path="DotPilot.Presenters/DotPilot.Presenters.csproj" />
+  <Project Path="DotPilot.Views/DotPilot.Views.csproj" />
   <Folder Name="/Test/">
     <Project Path="Test/DotPilot.Core.Tests/DotPilot.Core.Tests.csproj" />
     <Project Path="Test/DotPilot.Services.Building.Tests/DotPilot.Services.Building.Tests.csproj" />
     <Project Path="Test/DotPilot.Services.Debugging.Tests/DotPilot.Services.Debugging.Tests.csproj" />
     <Project Path="Test/DotPilot.Services.Tests/DotPilot.Services.Tests.csproj" />
     <Project Path="Test/DotPilot.Tests.Common/DotPilot.Tests.Common.csproj" />
-    <Project Path="Test/DotPilot.Ui.Presenters.Tests/DotPilot.Ui.Presenters.Tests.csproj" />
-    <Project Path="Test/DotPilot.Ui.Views.Tests/DotPilot.Ui.Views.Tests.csproj" />
+    <Project Path="Test/DotPilot.Presenters.Tests/DotPilot.Presenters.Tests.csproj" />
+    <Project Path="Test/DotPilot.Views.Tests/DotPilot.Views.Tests.csproj" />
   </Folder>
 </Solution>

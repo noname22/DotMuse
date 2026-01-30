@@ -40,9 +40,9 @@ Source/
 ├── DotPilot.Infrastructure.Debugger/   # Debugging capabilities
 ├── DotPilot.Infrastructure.LanguageServices/  # Roslyn code analysis
 ├── DotPilot.Infrastructure.Workspace/  # Solution/project management
-├── DotPilot.Ui.Models/                 # Observable models
-├── DotPilot.Ui.Presenters/             # UI business logic
-├── DotPilot.Ui.Views/                  # XAML views
+├── DotPilot.Models/                    # Observable models
+├── DotPilot.Presenters/                # UI business logic
+├── DotPilot.Views/                     # XAML views
 ├── DotPilot.App/                       # App shell, DI configuration
 ├── DotPilot.App.Desktop/               # Desktop entry point
 └── DotPilot.Resources/                 # Shared resources, fonts

@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:models="using:DotPilot.Models"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="200"
+             x:Class="DotPilot.Views.Tools.ErrorListView"
+             x:DataType="models:ErrorListModel"
+             Background="#1E1E1E">
+
+    <DockPanel>
+        <!-- Filter toolbar -->
+        <Border DockPanel.Dock="Top" Background="#2D2D2D" Padding="8,4">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ToggleButton x:Name="ErrorsToggle" IsChecked="{Binding ShowErrors}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <mi:MaterialIcon Kind="AlertCircle" Width="16" Height="16" Foreground="#F14C4C" />
+                        <TextBlock Text="{Binding ErrorCount}" Foreground="#F14C4C" />
+                        <TextBlock Text="Errors" Foreground="#CCCCCC" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <ToggleButton x:Name="WarningsToggle" IsChecked="{Binding ShowWarnings}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <mi:MaterialIcon Kind="Alert" Width="16" Height="16" Foreground="#CCA700" />
+                        <TextBlock Text="{Binding WarningCount}" Foreground="#CCA700" />
+                        <TextBlock Text="Warnings" Foreground="#CCCCCC" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <ToggleButton x:Name="MessagesToggle" IsChecked="{Binding ShowMessages}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <mi:MaterialIcon Kind="Information" Width="16" Height="16" Foreground="#3794FF" />
+                        <TextBlock Text="{Binding MessageCount}" Foreground="#3794FF" />
+                        <TextBlock Text="Messages" Foreground="#CCCCCC" />
+                    </StackPanel>
+                </ToggleButton>
+            </StackPanel>
+        </Border>
+
+        <!-- Diagnostics list -->
+        <DataGrid ItemsSource="{Binding Diagnostics}"
+                  x:Name="DiagnosticsGrid"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserResizeColumns="True"
+                  GridLinesVisibility="None"
+                  HeadersVisibility="Column"
+                  Background="Transparent"
+                  RowBackground="#1E1E1E"
+                  SelectionMode="Extended">
+            <DataGrid.Styles>
+                <Style Selector="DataGridRow">
+                    <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+                </Style>
+            </DataGrid.Styles>
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Copy Line(s)" Click="CopyLine_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="ContentCopy" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Copy Everything" Click="CopyEverything_Click">
+                        <MenuItem.Icon>
+                            <mi:MaterialIcon Kind="SelectAll" Width="16" Height="16" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+            <DataGrid.Resources>
+                <x:Double x:Key="DataGridSortIconMinWidth">0</x:Double>
+            </DataGrid.Resources>
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="" Width="32">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <mi:MaterialIcon Kind="{Binding SeverityIcon}" Width="16" Height="16" Foreground="{Binding SeverityColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Code" Binding="{Binding Id}" Width="80" />
+                <DataGridTextColumn Header="Description" Binding="{Binding Message}" Width="*" />
+                <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="150" />
+                <DataGridTextColumn Header="Line" Binding="{Binding StartLine}" Width="60" />
+                <DataGridTextColumn Header="Project" Binding="{Binding ProjectName}" Width="240" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

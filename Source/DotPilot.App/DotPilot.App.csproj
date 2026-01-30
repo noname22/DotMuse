@@ -5,7 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\DotPilot.Ui.Views\DotPilot.Ui.Views.csproj" />
+    <ProjectReference Include="..\DotPilot.Views\DotPilot.Views.csproj" />
     <ProjectReference Include="..\DotPilot.Resources\DotPilot.Resources.csproj" />
     <ProjectReference Include="..\DotPilot.Services\DotPilot.Services.csproj" />
   </ItemGroup>

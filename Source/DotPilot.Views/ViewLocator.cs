@@ -1,0 +1,49 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using DotPilot.Models;
+using DotPilot.Views.Documents;
+
+namespace DotPilot.Views;
+
+public class ViewLocator : IDataTemplate
+{
+    public Control? Build(object? param)
+    {
+        if (param is null) return null;
+
+        Control? view = param switch
+        {
+            CodeEditorDocumentModel => new CodeEditorDocumentView(),
+            WelcomeDocumentModel => new WelcomeDocumentView(),
+            _ => CreateDefaultView(param)
+        };
+
+        if (view is not null)
+        {
+            view.DataContext = param;
+        }
+
+        return view;
+    }
+
+    private static Control CreateDefaultView(object param)
+    {
+        var name = param.GetType().FullName!
+            .Replace("ViewModel", "View")
+            .Replace("DotPilot.Presenters", "DotPilot.Views");
+
+        var type = Type.GetType(name);
+
+        if (type is not null)
+        {
+            return (Control)Activator.CreateInstance(type)!;
+        }
+
+        return new TextBlock { Text = $"View not found: {name}" };
+    }
+
+    public bool Match(object? data)
+    {
+        return data is CodeEditorDocumentModel or WelcomeDocumentModel;
+    }
+}

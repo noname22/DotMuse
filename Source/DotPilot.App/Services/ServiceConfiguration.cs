@@ -5,7 +5,7 @@ using DotPilot.Abstractions.Threading;
 using DotPilot.Abstractions.Views;
 using DotPilot.Core;
 using DotPilot.Core.Messaging;
-using DotPilot.Infrastructure.Debugger;
+using DotPilot.Services.Debugging;
 using DotPilot.Services;
 using DotPilot.Services.Roslyn;
 using DotPilot.Models;

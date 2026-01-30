@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 using DotPilot.Abstractions.Services;
 using Microsoft.Extensions.Logging;
 
-namespace DotPilot.Infrastructure.Debugger;
+namespace DotPilot.Services.Debugging;
 
 public sealed class DapClient : IDapClient
 {

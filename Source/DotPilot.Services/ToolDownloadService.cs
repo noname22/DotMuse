@@ -1,6 +1,6 @@
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
-using DotPilot.Infrastructure.Debugger;
+using DotPilot.Services.Debugging;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Services;

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace DotPilot.Infrastructure.Debugger;
+namespace DotPilot.Services.Debugging;
 
 /// <summary>
 /// Provides platform detection and maps OS/architecture to GitHub release asset names.

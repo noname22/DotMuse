@@ -322,7 +322,9 @@ public class DocumentDockFactory : Factory, IDocumentDockFactory
 
         model.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(CodeEditorDocumentModel.Title))
+            if (e.PropertyName is nameof(CodeEditorDocumentModel.IsDirty) or nameof(CodeEditorDocumentModel.FileName))
+                model.Title = model.IsDirty ? $"{model.FileName}*" : model.FileName;
+            else if (e.PropertyName == nameof(CodeEditorDocumentModel.Title))
                 doc.Title = model.Title;
         };
 

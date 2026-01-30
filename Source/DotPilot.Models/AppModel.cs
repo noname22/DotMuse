@@ -2,13 +2,7 @@ namespace DotPilot.Models;
 
 public class AppModel : ObservableModel
 {
-    private WorkspaceModel? _workspace;
-
-    public WorkspaceModel? Workspace
-    {
-        get => _workspace;
-        set => SetProperty(ref _workspace, value);
-    }
+    public WorkspaceModel? Workspace { get; set => SetProperty(ref field, value); }
 
     public PreferencesModel Preferences { get; } = new();
 }

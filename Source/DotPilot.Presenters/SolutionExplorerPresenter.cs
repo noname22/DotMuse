@@ -90,7 +90,13 @@ public class SolutionExplorerPresenter
             foreach (var root in _model.RootNodes)
                 root.ApplyFilter(_model.FilterText.Trim());
         }
+        else if (e.PropertyName is nameof(SolutionExplorerModel.ClipboardOperation) or nameof(SolutionExplorerModel.ClipboardNodes))
+        {
+            UpdateCanPaste();
+        }
     }
+
+    private void UpdateCanPaste() => _model.CanPaste = _model.ClipboardOperation != ClipboardOperation.None && _model.ClipboardNodes.Count > 0;
 
     private void OnSolutionLoading(SolutionLoadingMessage msg) => _model.IsLoading = true;
 

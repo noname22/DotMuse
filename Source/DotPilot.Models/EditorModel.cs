@@ -4,32 +4,8 @@ namespace DotPilot.Models;
 
 public class EditorModel : DocumentModel
 {
-    private DocumentKind _documentKind = DocumentKind.Unknown;
-    private TextDocument? _document;
-    private double _fontSize = 14.0;
-    private TextLocation _navigateTo;
-
-    public DocumentKind DocumentKind
-    {
-        get => _documentKind;
-        set => SetProperty(ref _documentKind, value);
-    }
-
-    public TextDocument? Document
-    {
-        get => _document;
-        set => SetProperty(ref _document, value);
-    }
-
-    public double FontSize
-    {
-        get => _fontSize;
-        set => SetProperty(ref _fontSize, value);
-    }
-
-    public TextLocation NavigateTo
-    {
-        get => _navigateTo;
-        set => SetProperty(ref _navigateTo, value);
-    }
+    public DocumentKind DocumentKind { get; set => SetProperty(ref field, value); } = DocumentKind.Unknown;
+    public TextDocument? Document { get; set => SetProperty(ref field, value); }
+    public double FontSize { get; set => SetProperty(ref field, value); } = 14.0;
+    public TextLocation NavigateTo { get; set => SetProperty(ref field, value); }
 }

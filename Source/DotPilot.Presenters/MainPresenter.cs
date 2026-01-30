@@ -213,7 +213,13 @@ public class MainPresenter
         {
             ApplyZoomToAllDocuments();
         }
+        else if (e.PropertyName == nameof(MainModel.CanBuild))
+        {
+            UpdateCanBuildProject();
+        }
     }
+
+    private void UpdateCanBuildProject() => _model.CanBuildProject = _trackedDocument is not null && _model.CanBuild;
 
     public IEnumerable<DocumentState> GetDocumentStates()
         => GetAllDocumentModels().Select(vm => new DocumentState(
@@ -262,7 +268,7 @@ public class MainPresenter
         _view.SetTitle(_model.Title);
         _model.StatusText = $"Opened {msg.Solution.Name}";
         _model.CanBuild = true;
-        _model.CanBuildProject = _trackedDocument is not null;
+        UpdateCanBuildProject();
         _model.AvailableConfigurations = msg.Solution.BuildTypes;
         _model.AvailablePlatforms = msg.Solution.Platforms;
         _model.SelectedConfiguration = _model.AvailableConfigurations.FirstOrDefault();
@@ -275,7 +281,7 @@ public class MainPresenter
         _view.SetTitle(_model.Title);
         _model.StatusText = "Ready";
         _model.CanBuild = false;
-        _model.CanBuildProject = false;
+        UpdateCanBuildProject();
         _model.AvailableConfigurations = [];
         _model.AvailablePlatforms = [];
         _model.SelectedConfiguration = null;
@@ -362,7 +368,7 @@ public class MainPresenter
             _model.ShowCursorPosition = false;
         }
 
-        _model.CanBuildProject = _trackedDocument is not null;
+        UpdateCanBuildProject();
     }
 
     private void OnTrackedDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)

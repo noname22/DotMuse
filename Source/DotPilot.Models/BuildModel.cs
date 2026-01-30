@@ -2,41 +2,11 @@ namespace DotPilot.Models;
 
 public class BuildModel : ObservableModel
 {
-    private bool _isBuilding;
-    private string? _currentProject;
-    private int _errorCount;
-    private int _warningCount;
-    private BuildResultStatus? _lastResult;
-
-    public bool IsBuilding
-    {
-        get => _isBuilding;
-        set => SetProperty(ref _isBuilding, value);
-    }
-
-    public string? CurrentProject
-    {
-        get => _currentProject;
-        set => SetProperty(ref _currentProject, value);
-    }
-
-    public int ErrorCount
-    {
-        get => _errorCount;
-        set => SetProperty(ref _errorCount, value);
-    }
-
-    public int WarningCount
-    {
-        get => _warningCount;
-        set => SetProperty(ref _warningCount, value);
-    }
-
-    public BuildResultStatus? LastResult
-    {
-        get => _lastResult;
-        set => SetProperty(ref _lastResult, value);
-    }
+    public bool IsBuilding { get; set => SetProperty(ref field, value); }
+    public string? CurrentProject { get; set => SetProperty(ref field, value); }
+    public int ErrorCount { get; set => SetProperty(ref field, value); }
+    public int WarningCount { get; set => SetProperty(ref field, value); }
+    public BuildResultStatus? LastResult { get; set => SetProperty(ref field, value); }
 }
 
 public enum BuildResultStatus

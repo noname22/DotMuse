@@ -4,20 +4,14 @@ namespace DotPilot.Models;
 
 public class VariableModel : ObservableModel
 {
-    private bool _isExpanded;
-
     public string Name { get; }
     public string Value { get; }
     public string Type { get; }
     public int VariablesReference { get; }
     public bool HasChildren { get; }
-    public ObservableCollection<VariableModel> Children { get; } = [];
 
-    public bool IsExpanded
-    {
-        get => _isExpanded;
-        set => SetProperty(ref _isExpanded, value);
-    }
+    public ObservableCollection<VariableModel> Children { get; } = [];
+    public bool IsExpanded { get; set => SetProperty(ref field, value); }
 
     public VariableModel(Variable variable)
     {

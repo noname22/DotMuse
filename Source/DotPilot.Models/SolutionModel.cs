@@ -4,20 +4,8 @@ namespace DotPilot.Models;
 
 public class SolutionModel : ObservableModel
 {
-    private string _name = string.Empty;
-    private string _filePath = string.Empty;
-
-    public string Name
-    {
-        get => _name;
-        set => SetProperty(ref _name, value);
-    }
-
-    public string FilePath
-    {
-        get => _filePath;
-        set => SetProperty(ref _filePath, value);
-    }
+    public string Name { get; set => SetProperty(ref field, value); } = string.Empty;
+    public string FilePath { get; set => SetProperty(ref field, value); } = string.Empty;
 
     public ObservableCollection<ProjectModel> Projects { get; } = [];
     public ObservableCollection<SolutionFolderModel> Folders { get; } = [];
@@ -52,6 +40,7 @@ public class SolutionFolderModel : ObservableModel
 {
     public string Name { get; init; } = string.Empty;
     public string Path { get; init; } = string.Empty;
+
     public ObservableCollection<string> Items { get; } = [];
     public ObservableCollection<SolutionFolderModel> Children { get; } = [];
 

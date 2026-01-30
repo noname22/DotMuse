@@ -4,8 +4,6 @@ namespace DotPilot.Models;
 
 public class DiagnosticItemModel : ObservableModel
 {
-    private bool _isVisible = true;
-
     public string Id { get; }
     public string Message { get; }
     public DiagnosticSeverity Severity { get; }
@@ -33,11 +31,7 @@ public class DiagnosticItemModel : ObservableModel
         _ => MaterialIconKind.Information
     };
 
-    public bool IsVisible
-    {
-        get => _isVisible;
-        set => SetProperty(ref _isVisible, value);
-    }
+    public bool IsVisible { get; set => SetProperty(ref field, value); } = true;
 
     public DiagnosticItemModel(DiagnosticInfo diagnostic)
     {

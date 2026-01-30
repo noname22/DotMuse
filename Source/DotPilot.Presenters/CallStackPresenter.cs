@@ -10,21 +10,21 @@ public class CallStackPresenter
     private readonly IDebugService _debugService;
     private readonly IMessenger _messenger;
     private readonly AppModel _appModel;
-
-    public CallStackModel Model { get; }
+    private readonly CallStackModel _model;
 
     public CallStackPresenter(
         ICallStackView view,
         IDebugService debugService,
         IMessenger messenger,
-        AppModel appModel)
+        AppModel appModel,
+        CallStackModel model)
     {
         _debugService = debugService;
         _messenger = messenger;
         _appModel = appModel;
 
-        Model = new CallStackModel();
-        view.DataContext = Model;
+        _model = model;
+        view.DataContext = _model;
         view.Title = "Call Stack";
         view.Id = "CallStack";
 
@@ -43,11 +43,11 @@ public class CallStackPresenter
     private async void OnDebuggerStopped(DebugStoppedMessage msg)
     {
         var frames = await _debugService.GetStackFramesAsync(msg.ThreadId);
-        Model.Frames.Clear();
+        _model.Frames.Clear();
         foreach (var frame in frames)
-            Model.Frames.Add(new StackFrameModel(frame));
-        if (Model.Frames.Count > 0)
-            Model.SelectedFrame = Model.Frames[0];
+            _model.Frames.Add(new StackFrameModel(frame));
+        if (_model.Frames.Count > 0)
+            _model.SelectedFrame = _model.Frames[0];
     }
 
     private void OnDebugStateChanged(DebugStateChangedMessage msg)
@@ -57,8 +57,8 @@ public class CallStackPresenter
 
         if (msg.NewState == DebugState.Idle)
         {
-            Model.Frames.Clear();
-            Model.SelectedFrame = null;
+            _model.Frames.Clear();
+            _model.SelectedFrame = null;
         }
     }
 }

@@ -9,30 +9,30 @@ public class DebugOutputPresenter
 {
     private readonly AppModel _appModel;
     private readonly IOutputView _view;
-
-    public OutputModel Model { get; }
+    private readonly OutputModel _model;
 
     public DebugOutputPresenter(
         [FromKeyedServices("DebugOutput")] IOutputView view,
         IMessenger messenger,
-        AppModel appModel)
+        AppModel appModel,
+        OutputModel model)
     {
         _appModel = appModel;
 
-        Model = new OutputModel();
+        _model = model;
         _view = view;
-        _view.DataContext = Model;
+        _view.DataContext = _model;
         _view.Title = "Debug Output";
         _view.Id = "DebugOutput";
 
-        _view.ClearRequested += (_, _) => Model.Clear();
+        _view.ClearRequested += (_, _) => _model.Clear();
         messenger.Register<DebugOutputMessage>(this, OnDebugOutput, ThreadOption.UIThread);
         messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
     }
 
     private void OnDebugOutput(DebugOutputMessage msg)
     {
-        Model.AddLine(msg.Output);
+        _model.AddLine(msg.Output);
         _view.ScrollToEnd();
     }
 

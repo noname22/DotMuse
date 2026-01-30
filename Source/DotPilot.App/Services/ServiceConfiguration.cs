@@ -26,6 +26,7 @@ internal static class ServiceConfiguration
         ConfigureInfrastructureServices(services);
         ConfigureDockServices(services);
         ConfigureMvpInfrastructure(services);
+        ConfigureMvpModels(services);
         ConfigureMvpViews(services);
         ConfigureMvpPresenters(services);
     }
@@ -120,6 +121,16 @@ internal static class ServiceConfiguration
     {
         services.AddSingleton<IViewFactory, AvaloniaViewFactory>();
         services.AddSingleton<IDockView, AvaloniaDockView>();
+    }
+
+    private static void ConfigureMvpModels(IServiceCollection services)
+    {
+        services.AddTransient<OutputModel>();
+        services.AddTransient<MainModel>();
+        services.AddTransient<SolutionExplorerModel>();
+        services.AddTransient<CallStackModel>();
+        services.AddTransient<LocalsModel>();
+        services.AddTransient<ErrorListModel>();
     }
 
     private static void ConfigureMvpViews(IServiceCollection services)

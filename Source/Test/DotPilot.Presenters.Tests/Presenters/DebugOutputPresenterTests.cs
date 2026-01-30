@@ -13,6 +13,7 @@ public class DebugOutputPresenterTests
     private readonly Mock<IOutputView> _viewMock;
     private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
+    private readonly OutputModel _model;
     private readonly DebugOutputPresenter _sut;
 
     public DebugOutputPresenterTests()
@@ -20,18 +21,20 @@ public class DebugOutputPresenterTests
         _viewMock = new Mock<IOutputView>();
         _messenger = new TestMessenger();
         _appModel = new AppModel();
+        _model = new OutputModel();
 
         _sut = new DebugOutputPresenter(
             _viewMock.Object,
             _messenger,
-            _appModel);
+            _appModel,
+            _model);
     }
 
     [Test]
     public void Constructor_SetsModelAsViewDataContext()
     {
         // Assert
-        _viewMock.VerifySet(v => v.DataContext = _sut.Model, Times.Once);
+        _viewMock.VerifySet(v => v.DataContext = _model, Times.Once);
     }
 
     [Test]
@@ -52,14 +55,14 @@ public class DebugOutputPresenterTests
     public void ClearRequested_ClearsModelLines()
     {
         // Arrange
-        _sut.Model.AddLine("some line");
-        _sut.Model.Lines.Should().NotBeEmpty();
+        _model.AddLine("some line");
+        _model.Lines.Should().NotBeEmpty();
 
         // Act
         _viewMock.Raise(v => v.ClearRequested += null, EventArgs.Empty);
 
         // Assert
-        _sut.Model.Lines.Should().BeEmpty();
+        _model.Lines.Should().BeEmpty();
     }
 
     [Test]
@@ -69,7 +72,7 @@ public class DebugOutputPresenterTests
         _messenger.Send(new DebugOutputMessage("Debug message from application", OutputCategory.Console));
 
         // Assert
-        _sut.Model.Lines.Should().Contain("Debug message from application");
+        _model.Lines.Should().Contain("Debug message from application");
     }
 
     [Test]

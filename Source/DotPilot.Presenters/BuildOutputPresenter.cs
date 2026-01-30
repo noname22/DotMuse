@@ -9,23 +9,23 @@ public class BuildOutputPresenter
 {
     private readonly AppModel _appModel;
     private readonly IOutputView _view;
-
-    public OutputModel Model { get; }
+    private readonly OutputModel _model;
 
     public BuildOutputPresenter(
         [FromKeyedServices("BuildOutput")] IOutputView view,
         IMessenger messenger,
-        AppModel appModel)
+        AppModel appModel,
+        OutputModel model)
     {
         _appModel = appModel;
 
-        Model = new OutputModel();
+        _model = model;
         _view = view;
-        _view.DataContext = Model;
+        _view.DataContext = _model;
         _view.Title = "Build Output";
         _view.Id = "BuildOutput";
 
-        _view.ClearRequested += (_, _) => Model.Clear();
+        _view.ClearRequested += (_, _) => _model.Clear();
         messenger.Register<BuildStartedMessage>(this, OnBuildStarted, ThreadOption.UIThread);
         messenger.Register<BuildOutputMessage>(this, OnBuildOutput, ThreadOption.UIThread);
         messenger.Register<BuildCompletedMessage>(this, OnBuildCompleted, ThreadOption.UIThread);
@@ -39,14 +39,14 @@ public class BuildOutputPresenter
             _appModel.Workspace.Build.IsBuilding = true;
         }
 
-        Model.Clear();
-        Model.AddLine($"Build started: {msg.TargetPath}");
-        Model.AddLine(new string('-', 60));
+        _model.Clear();
+        _model.AddLine($"Build started: {msg.TargetPath}");
+        _model.AddLine(new string('-', 60));
     }
 
     private void OnBuildOutput(BuildOutputMessage msg)
     {
-        Model.AddLine(msg.Message);
+        _model.AddLine(msg.Message);
         _view.ScrollToEnd();
     }
 

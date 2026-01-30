@@ -15,6 +15,7 @@ public class LocalsPresenterTests
     private readonly Mock<IDebugService> _debugServiceMock;
     private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
+    private readonly LocalsModel _model;
     private readonly LocalsPresenter _sut;
 
     public LocalsPresenterTests()
@@ -33,12 +34,14 @@ public class LocalsPresenterTests
 
         _messenger = new TestMessenger();
         _appModel = new AppModel();
+        _model = new LocalsModel();
 
         _sut = new LocalsPresenter(
             _viewMock.Object,
             _debugServiceMock.Object,
             _messenger,
-            _appModel);
+            _appModel,
+            _model);
     }
 
     #region Constructor Tests
@@ -47,7 +50,7 @@ public class LocalsPresenterTests
     public void Constructor_SetsViewDataContextToModel()
     {
         // Assert
-        _viewMock.VerifySet(v => v.DataContext = _sut.Model, Times.Once);
+        _viewMock.VerifySet(v => v.DataContext = _model, Times.Once);
     }
 
     [Test]
@@ -155,11 +158,11 @@ public class LocalsPresenterTests
         await Task.Yield();
 
         // Assert
-        _sut.Model.Variables.Should().HaveCount(2);
-        _sut.Model.Variables[0].Name.Should().Be("x");
-        _sut.Model.Variables[0].Value.Should().Be("42");
-        _sut.Model.Variables[1].Name.Should().Be("name");
-        _sut.Model.Variables[1].Value.Should().Be("\"test\"");
+        _model.Variables.Should().HaveCount(2);
+        _model.Variables[0].Name.Should().Be("x");
+        _model.Variables[0].Value.Should().Be("42");
+        _model.Variables[1].Name.Should().Be("name");
+        _model.Variables[1].Value.Should().Be("\"test\"");
     }
 
     [Test]
@@ -202,14 +205,14 @@ public class LocalsPresenterTests
 
         // Assert
         _debugServiceMock.Verify(s => s.GetScopesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-        _sut.Model.Variables.Should().BeEmpty();
+        _model.Variables.Should().BeEmpty();
     }
 
     [Test]
     public async Task OnDebuggerStopped_ClearsExistingVariables()
     {
         // Arrange
-        _sut.Model.Variables.Add(new VariableModel(CreateVariable("oldVar", "oldValue")));
+        _model.Variables.Add(new VariableModel(CreateVariable("oldVar", "oldValue")));
         var frames = new[] { new StackFrame(1, "Method", "/path/file.cs", 10, 1, "Module") };
         var scopes = new[] { CreateVariable("Locals", "", variablesReference: 10) };
         var variables = new[] { CreateVariable("newVar", "newValue") };
@@ -228,8 +231,8 @@ public class LocalsPresenterTests
         await Task.Yield();
 
         // Assert
-        _sut.Model.Variables.Should().HaveCount(1);
-        _sut.Model.Variables[0].Name.Should().Be("newVar");
+        _model.Variables.Should().HaveCount(1);
+        _model.Variables[0].Name.Should().Be("newVar");
     }
 
     #endregion
@@ -264,13 +267,13 @@ public class LocalsPresenterTests
     public void OnDebugStateChanged_ClearsVariables_WhenStateIsIdle()
     {
         // Arrange
-        _sut.Model.Variables.Add(new VariableModel(CreateVariable("x", "42")));
+        _model.Variables.Add(new VariableModel(CreateVariable("x", "42")));
 
         // Act
         _messenger.Send(new DebugStateChangedMessage(DebugState.Running, DebugState.Idle));
 
         // Assert
-        _sut.Model.Variables.Should().BeEmpty();
+        _model.Variables.Should().BeEmpty();
     }
 
     #endregion

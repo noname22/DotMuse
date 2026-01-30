@@ -9,20 +9,20 @@ public class LocalsPresenter
 {
     private readonly IDebugService _debugService;
     private readonly AppModel _appModel;
-
-    public LocalsModel Model { get; }
+    private readonly LocalsModel _model;
 
     public LocalsPresenter(
         ILocalsView view,
         IDebugService debugService,
         IMessenger messenger,
-        AppModel appModel)
+        AppModel appModel,
+        LocalsModel model)
     {
         _debugService = debugService;
         _appModel = appModel;
 
-        Model = new LocalsModel();
-        view.DataContext = Model;
+        _model = model;
+        view.DataContext = _model;
         view.Title = "Locals";
         view.Id = "Locals";
 
@@ -48,14 +48,14 @@ public class LocalsPresenter
         {
             var currentFrameId = frames[0].Id;
             var scopes = await _debugService.GetScopesAsync(currentFrameId);
-            Model.Variables.Clear();
+            _model.Variables.Clear();
             foreach (var scope in scopes)
             {
                 if (scope.VariablesReference > 0)
                 {
                     var vars = await _debugService.GetVariablesAsync(scope.VariablesReference);
                     foreach (var v in vars)
-                        Model.Variables.Add(new VariableModel(v));
+                        _model.Variables.Add(new VariableModel(v));
                 }
             }
         }
@@ -67,6 +67,6 @@ public class LocalsPresenter
             _appModel.Workspace.Debug.State = msg.NewState;
 
         if (msg.NewState == DebugState.Idle)
-            Model.Variables.Clear();
+            _model.Variables.Clear();
     }
 }

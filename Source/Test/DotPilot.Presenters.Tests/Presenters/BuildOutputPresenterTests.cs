@@ -13,6 +13,7 @@ public class BuildOutputPresenterTests
     private readonly Mock<IOutputView> _viewMock;
     private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
+    private readonly OutputModel _model;
     private readonly BuildOutputPresenter _sut;
 
     public BuildOutputPresenterTests()
@@ -20,18 +21,20 @@ public class BuildOutputPresenterTests
         _viewMock = new Mock<IOutputView>();
         _messenger = new TestMessenger();
         _appModel = new AppModel();
+        _model = new OutputModel();
 
         _sut = new BuildOutputPresenter(
             _viewMock.Object,
             _messenger,
-            _appModel);
+            _appModel,
+            _model);
     }
 
     [Test]
     public void Constructor_SetsModelAsViewDataContext()
     {
         // Assert
-        _viewMock.VerifySet(v => v.DataContext = _sut.Model, Times.Once);
+        _viewMock.VerifySet(v => v.DataContext = _model, Times.Once);
     }
 
     [Test]
@@ -52,29 +55,29 @@ public class BuildOutputPresenterTests
     public void ClearRequested_ClearsModelLines()
     {
         // Arrange
-        _sut.Model.AddLine("some line");
-        _sut.Model.Lines.Should().NotBeEmpty();
+        _model.AddLine("some line");
+        _model.Lines.Should().NotBeEmpty();
 
         // Act
         _viewMock.Raise(v => v.ClearRequested += null, EventArgs.Empty);
 
         // Assert
-        _sut.Model.Lines.Should().BeEmpty();
+        _model.Lines.Should().BeEmpty();
     }
 
     [Test]
     public void OnBuildStarted_ClearsModelAndAddsHeaderLines()
     {
         // Arrange
-        _sut.Model.AddLine("pre-existing line");
+        _model.AddLine("pre-existing line");
 
         // Act
         _messenger.Send(new BuildStartedMessage("/path/to/project.sln", "Build"));
 
         // Assert
-        _sut.Model.Lines.Should().HaveCount(2);
-        _sut.Model.Lines[0].Should().Be("Build started: /path/to/project.sln");
-        _sut.Model.Lines[1].Should().Be(new string('-', 60));
+        _model.Lines.Should().HaveCount(2);
+        _model.Lines[0].Should().Be("Build started: /path/to/project.sln");
+        _model.Lines[1].Should().Be(new string('-', 60));
     }
 
     [Test]
@@ -124,7 +127,7 @@ public class BuildOutputPresenterTests
         _messenger.Send(new BuildOutputMessage("Compiling Program.cs...", false));
 
         // Assert
-        _sut.Model.Lines.Should().Contain("Compiling Program.cs...");
+        _model.Lines.Should().Contain("Compiling Program.cs...");
     }
 
     [Test]
@@ -210,11 +213,11 @@ public class BuildOutputPresenterTests
         _appModel.Workspace.Build.IsBuilding.Should().BeFalse();
         _appModel.Workspace.Build.LastResult.Should().Be(BuildResultStatus.Success);
 
-        _sut.Model.Lines.Should().HaveCount(5);
-        _sut.Model.Lines[0].Should().Be("Build started: /solution/path.sln");
-        _sut.Model.Lines[1].Should().Be(new string('-', 60));
-        _sut.Model.Lines[2].Should().Be("Restoring packages...");
-        _sut.Model.Lines[3].Should().Be("Building project...");
-        _sut.Model.Lines[4].Should().Be("Build succeeded.");
+        _model.Lines.Should().HaveCount(5);
+        _model.Lines[0].Should().Be("Build started: /solution/path.sln");
+        _model.Lines[1].Should().Be(new string('-', 60));
+        _model.Lines[2].Should().Be("Restoring packages...");
+        _model.Lines[3].Should().Be("Building project...");
+        _model.Lines[4].Should().Be("Build succeeded.");
     }
 }

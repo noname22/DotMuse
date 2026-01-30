@@ -13,6 +13,7 @@ public class ErrorListPresenterTests
     private readonly Mock<IErrorListView> _viewMock;
     private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
+    private readonly ErrorListModel _model;
     private readonly ErrorListPresenter _sut;
 
     public ErrorListPresenterTests()
@@ -20,8 +21,9 @@ public class ErrorListPresenterTests
         _viewMock = new Mock<IErrorListView>();
         _messenger = new TestMessenger();
         _appModel = new AppModel();
+        _model = new ErrorListModel();
 
-        _sut = new ErrorListPresenter(_viewMock.Object, _messenger, _appModel);
+        _sut = new ErrorListPresenter(_viewMock.Object, _messenger, _appModel, _model);
     }
 
     private static DiagnosticInfo CreateDiagnostic(
@@ -46,7 +48,7 @@ public class ErrorListPresenterTests
     public void Constructor_SetsViewDataContextToModel()
     {
         // Assert
-        _viewMock.VerifySet(v => v.DataContext = _sut.Model, Times.Once);
+        _viewMock.VerifySet(v => v.DataContext = _model, Times.Once);
     }
 
     [Test]
@@ -81,7 +83,7 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Assert
-        _sut.Model.Diagnostics.Should().HaveCount(2);
+        _model.Diagnostics.Should().HaveCount(2);
     }
 
     [Test]
@@ -98,8 +100,8 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Assert
-        _sut.Model.Diagnostics.Should().HaveCount(1);
-        _sut.Model.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Error);
+        _model.Diagnostics.Should().HaveCount(1);
+        _model.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
     [Test]
@@ -117,9 +119,9 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Assert
-        _sut.Model.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Error);
-        _sut.Model.Diagnostics[1].Severity.Should().Be(DiagnosticSeverity.Warning);
-        _sut.Model.Diagnostics[2].Severity.Should().Be(DiagnosticSeverity.Info);
+        _model.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Error);
+        _model.Diagnostics[1].Severity.Should().Be(DiagnosticSeverity.Warning);
+        _model.Diagnostics[2].Severity.Should().Be(DiagnosticSeverity.Info);
     }
 
     [Test]
@@ -136,8 +138,8 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Assert
-        _sut.Model.Diagnostics[0].FilePath.Should().Be("/a.cs");
-        _sut.Model.Diagnostics[1].FilePath.Should().Be("/z.cs");
+        _model.Diagnostics[0].FilePath.Should().Be("/a.cs");
+        _model.Diagnostics[1].FilePath.Should().Be("/z.cs");
     }
 
     [Test]
@@ -154,8 +156,8 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Assert
-        _sut.Model.Diagnostics[0].StartLine.Should().Be(5);
-        _sut.Model.Diagnostics[1].StartLine.Should().Be(20);
+        _model.Diagnostics[0].StartLine.Should().Be(5);
+        _model.Diagnostics[1].StartLine.Should().Be(20);
     }
 
     [Test]
@@ -173,7 +175,7 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Assert
-        _sut.Model.ErrorCount.Should().Be(2);
+        _model.ErrorCount.Should().Be(2);
     }
 
     [Test]
@@ -192,7 +194,7 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Assert
-        _sut.Model.WarningCount.Should().Be(3);
+        _model.WarningCount.Should().Be(3);
     }
 
     [Test]
@@ -210,7 +212,7 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Assert
-        _sut.Model.MessageCount.Should().Be(2);
+        _model.MessageCount.Should().Be(2);
     }
 
     [Test]
@@ -245,7 +247,7 @@ public class ErrorListPresenterTests
 
         // Act & Assert - Should not throw
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
-        _sut.Model.ErrorCount.Should().Be(1);
+        _model.ErrorCount.Should().Be(1);
     }
 
     [Test]
@@ -258,7 +260,7 @@ public class ErrorListPresenterTests
             CreateDiagnostic(DiagnosticSeverity.Error, "/b.cs")
         };
         _messenger.Send(new DiagnosticsChangedMessage(initialDiagnostics, null));
-        _sut.Model.Diagnostics.Should().HaveCount(2);
+        _model.Diagnostics.Should().HaveCount(2);
 
         var newDiagnostics = new List<DiagnosticInfo>
         {
@@ -269,15 +271,15 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(newDiagnostics, null));
 
         // Assert
-        _sut.Model.Diagnostics.Should().HaveCount(1);
-        _sut.Model.Diagnostics[0].FilePath.Should().Be("/c.cs");
+        _model.Diagnostics.Should().HaveCount(1);
+        _model.Diagnostics[0].FilePath.Should().Be("/c.cs");
     }
 
     [Test]
     public void OnDiagnosticsChanged_AppliesCurrentFilters()
     {
         // Arrange
-        _sut.Model.ShowErrors = false;
+        _model.ShowErrors = false;
         var diagnostics = new List<DiagnosticInfo>
         {
             CreateDiagnostic(DiagnosticSeverity.Error),
@@ -288,8 +290,8 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Assert
-        _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeFalse();
-        _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Warning).IsVisible.Should().BeTrue();
+        _model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeFalse();
+        _model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Warning).IsVisible.Should().BeTrue();
     }
 
     #endregion
@@ -306,7 +308,7 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticAddedMessage(diagnostic));
 
         // Assert
-        _sut.Model.Diagnostics.Should().HaveCount(1);
+        _model.Diagnostics.Should().HaveCount(1);
     }
 
     [Test]
@@ -319,7 +321,7 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticAddedMessage(diagnostic));
 
         // Assert
-        _sut.Model.Diagnostics.Should().BeEmpty();
+        _model.Diagnostics.Should().BeEmpty();
     }
 
     [Test]
@@ -338,16 +340,16 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticAddedMessage(newDiagnostic));
 
         // Assert - Should maintain severity order: errors first, then warnings
-        _sut.Model.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Error);
-        _sut.Model.Diagnostics[1].Severity.Should().Be(DiagnosticSeverity.Error);
-        _sut.Model.Diagnostics[2].Severity.Should().Be(DiagnosticSeverity.Warning);
+        _model.Diagnostics[0].Severity.Should().Be(DiagnosticSeverity.Error);
+        _model.Diagnostics[1].Severity.Should().Be(DiagnosticSeverity.Error);
+        _model.Diagnostics[2].Severity.Should().Be(DiagnosticSeverity.Warning);
     }
 
     [Test]
     public void OnDiagnosticAdded_UpdatesCounts()
     {
         // Arrange
-        _sut.Model.ErrorCount.Should().Be(0);
+        _model.ErrorCount.Should().Be(0);
 
         // Act
         _messenger.Send(new DiagnosticAddedMessage(CreateDiagnostic(DiagnosticSeverity.Error)));
@@ -355,22 +357,22 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticAddedMessage(CreateDiagnostic(DiagnosticSeverity.Info)));
 
         // Assert
-        _sut.Model.ErrorCount.Should().Be(1);
-        _sut.Model.WarningCount.Should().Be(1);
-        _sut.Model.MessageCount.Should().Be(1);
+        _model.ErrorCount.Should().Be(1);
+        _model.WarningCount.Should().Be(1);
+        _model.MessageCount.Should().Be(1);
     }
 
     [Test]
     public void OnDiagnosticAdded_AppliesCurrentFilter()
     {
         // Arrange
-        _sut.Model.ShowErrors = false;
+        _model.ShowErrors = false;
 
         // Act
         _messenger.Send(new DiagnosticAddedMessage(CreateDiagnostic(DiagnosticSeverity.Error)));
 
         // Assert
-        _sut.Model.Diagnostics[0].IsVisible.Should().BeFalse();
+        _model.Diagnostics[0].IsVisible.Should().BeFalse();
     }
 
     #endregion
@@ -387,13 +389,13 @@ public class ErrorListPresenterTests
             CreateDiagnostic(DiagnosticSeverity.Warning)
         };
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
-        _sut.Model.Diagnostics.Should().HaveCount(2);
+        _model.Diagnostics.Should().HaveCount(2);
 
         // Act
         _messenger.Send(new DiagnosticsClearedMessage(null));
 
         // Assert
-        _sut.Model.Diagnostics.Should().BeEmpty();
+        _model.Diagnostics.Should().BeEmpty();
     }
 
     [Test]
@@ -407,17 +409,17 @@ public class ErrorListPresenterTests
             CreateDiagnostic(DiagnosticSeverity.Info)
         };
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
-        _sut.Model.ErrorCount.Should().Be(1);
-        _sut.Model.WarningCount.Should().Be(1);
-        _sut.Model.MessageCount.Should().Be(1);
+        _model.ErrorCount.Should().Be(1);
+        _model.WarningCount.Should().Be(1);
+        _model.MessageCount.Should().Be(1);
 
         // Act
         _messenger.Send(new DiagnosticsClearedMessage(null));
 
         // Assert
-        _sut.Model.ErrorCount.Should().Be(0);
-        _sut.Model.WarningCount.Should().Be(0);
-        _sut.Model.MessageCount.Should().Be(0);
+        _model.ErrorCount.Should().Be(0);
+        _model.WarningCount.Should().Be(0);
+        _model.MessageCount.Should().Be(0);
     }
 
     [Test]
@@ -455,14 +457,14 @@ public class ErrorListPresenterTests
             CreateDiagnostic(DiagnosticSeverity.Warning)
         };
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
-        _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeTrue();
+        _model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeTrue();
 
         // Act
-        _sut.Model.ShowErrors = false;
+        _model.ShowErrors = false;
 
         // Assert
-        _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeFalse();
-        _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Warning).IsVisible.Should().BeTrue();
+        _model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeFalse();
+        _model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Warning).IsVisible.Should().BeTrue();
     }
 
     [Test]
@@ -477,11 +479,11 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Act
-        _sut.Model.ShowWarnings = false;
+        _model.ShowWarnings = false;
 
         // Assert
-        _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeTrue();
-        _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Warning).IsVisible.Should().BeFalse();
+        _model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeTrue();
+        _model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Warning).IsVisible.Should().BeFalse();
     }
 
     [Test]
@@ -496,11 +498,11 @@ public class ErrorListPresenterTests
         _messenger.Send(new DiagnosticsChangedMessage(diagnostics, null));
 
         // Act
-        _sut.Model.ShowMessages = false;
+        _model.ShowMessages = false;
 
         // Assert
-        _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeTrue();
-        _sut.Model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Info).IsVisible.Should().BeFalse();
+        _model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Error).IsVisible.Should().BeTrue();
+        _model.Diagnostics.First(d => d.Severity == DiagnosticSeverity.Info).IsVisible.Should().BeFalse();
     }
 
     #endregion
@@ -517,7 +519,7 @@ public class ErrorListPresenterTests
 
         var diagnostic = CreateDiagnostic(DiagnosticSeverity.Error, "/test/file.cs", 10, 5);
         _messenger.Send(new DiagnosticsChangedMessage([diagnostic], null));
-        var item = _sut.Model.Diagnostics[0];
+        var item = _model.Diagnostics[0];
 
         // Act
         _viewMock.Raise(v => v.DiagnosticDoubleClicked += null, this, item);
@@ -544,7 +546,7 @@ public class ErrorListPresenterTests
             EndLine: 42,
             EndColumn: 20);
         _messenger.Send(new DiagnosticsChangedMessage([diagnostic], null));
-        var item = _sut.Model.Diagnostics[0];
+        var item = _model.Diagnostics[0];
 
         // Act
         _viewMock.Raise(v => v.DiagnosticDoubleClicked += null, this, item);

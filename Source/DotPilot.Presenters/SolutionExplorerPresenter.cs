@@ -27,8 +27,7 @@ public class SolutionExplorerPresenter
     private readonly IMessenger _messenger;
     private readonly IProcessRunner _processRunner;
     private readonly ISolutionExplorerView _view;
-
-    public SolutionExplorerModel Model { get; }
+    private readonly SolutionExplorerModel _model;
 
     public SolutionExplorerPresenter(
         ISolutionExplorerView view,
@@ -36,7 +35,8 @@ public class SolutionExplorerPresenter
         IFileDialogService fileDialogService,
         IFileSystem fs,
         IMessenger messenger,
-        IProcessRunner processRunner)
+        IProcessRunner processRunner,
+        SolutionExplorerModel model)
     {
         _solutionService = solutionService;
         _fileDialogService = fileDialogService;
@@ -44,9 +44,9 @@ public class SolutionExplorerPresenter
         _messenger = messenger;
         _processRunner = processRunner;
 
-        Model = new SolutionExplorerModel();
+        _model = model;
         _view = view;
-        _view.DataContext = Model;
+        _view.DataContext = _model;
         _view.Title = "Solution Explorer";
         _view.Id = "SolutionExplorer";
 
@@ -69,7 +69,7 @@ public class SolutionExplorerPresenter
         _view.EditSolutionFileRequested += OnViewEditSolutionFileRequested;
         _view.AddExistingProjectRequested += OnViewAddExistingProjectRequested;
 
-        Model.PropertyChanged += OnModelPropertyChanged;
+        _model.PropertyChanged += OnModelPropertyChanged;
 
         messenger.Register<SolutionLoadingMessage>(this, OnSolutionLoading, ThreadOption.UIThread);
         messenger.Register<SolutionLoadedMessage>(this, OnSolutionOpened, ThreadOption.UIThread);
@@ -83,31 +83,31 @@ public class SolutionExplorerPresenter
 
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(Model.FilterText))
+        if (e.PropertyName == nameof(SolutionExplorerModel.FilterText))
         {
-            foreach (var root in Model.RootNodes)
-                root.ApplyFilter(Model.FilterText.Trim());
+            foreach (var root in _model.RootNodes)
+                root.ApplyFilter(_model.FilterText.Trim());
         }
     }
 
-    private void OnSolutionLoading(SolutionLoadingMessage msg) => Model.IsLoading = true;
+    private void OnSolutionLoading(SolutionLoadingMessage msg) => _model.IsLoading = true;
 
     private void OnSolutionOpened(SolutionLoadedMessage msg)
     {
-        Model.IsLoading = false;
+        _model.IsLoading = false;
         BuildTree(msg.Solution);
     }
 
     private void OnSolutionClosed(SolutionClosedMessage msg)
     {
-        Model.IsLoading = false;
-        Model.FilterText = string.Empty;
-        Model.RootNodes.Clear();
+        _model.IsLoading = false;
+        _model.FilterText = string.Empty;
+        _model.RootNodes.Clear();
     }
 
     private void BuildTree(SolutionInfo solution)
     {
-        Model.RootNodes.Clear();
+        _model.RootNodes.Clear();
 
         var solutionNode = new SolutionTreeNodeModel(
             solution.Name,
@@ -128,7 +128,7 @@ public class SolutionExplorerPresenter
         }
 
         solutionNode.IsExpanded = true;
-        Model.RootNodes.Add(solutionNode);
+        _model.RootNodes.Add(solutionNode);
     }
 
     private static SolutionTreeNodeModel BuildFolderNode(SolutionFolder folder, SolutionTreeNodeModel parent)
@@ -227,8 +227,8 @@ public class SolutionExplorerPresenter
 
     private void OnViewSelectionChanged(object? sender, IReadOnlyList<SolutionTreeNodeModel> selectedNodes)
     {
-        Model.SelectedNodes = selectedNodes;
-        Model.SelectedNode = selectedNodes.Count > 0 ? selectedNodes[0] : null;
+        _model.SelectedNodes = selectedNodes;
+        _model.SelectedNode = selectedNodes.Count > 0 ? selectedNodes[0] : null;
     }
 
     private void OnViewNodeDoubleClicked(object? sender, SolutionTreeNodeModel node)
@@ -240,19 +240,19 @@ public class SolutionExplorerPresenter
 
     private void OnViewCopyRequested(object? sender, EventArgs e)
     {
-        if (Model.SelectedNodes.Count == 0) return;
+        if (_model.SelectedNodes.Count == 0) return;
         ClearCutState();
-        Model.ClipboardNodes = Model.SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
-        Model.ClipboardOperation = ClipboardOperation.Copy;
+        _model.ClipboardNodes = _model.SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
+        _model.ClipboardOperation = ClipboardOperation.Copy;
     }
 
     private void OnViewCutRequested(object? sender, EventArgs e)
     {
-        if (Model.SelectedNodes.Count == 0) return;
+        if (_model.SelectedNodes.Count == 0) return;
         ClearCutState();
-        Model.ClipboardNodes = Model.SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
-        Model.ClipboardOperation = ClipboardOperation.Cut;
-        foreach (var node in Model.ClipboardNodes)
+        _model.ClipboardNodes = _model.SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
+        _model.ClipboardOperation = ClipboardOperation.Cut;
+        foreach (var node in _model.ClipboardNodes)
             node.IsCut = true;
     }
 
@@ -269,9 +269,9 @@ public class SolutionExplorerPresenter
 
     private void OnViewRenameRequested(object? sender, EventArgs e)
     {
-        if (Model.SelectedNodes.Count != 1) return;
+        if (_model.SelectedNodes.Count != 1) return;
 
-        var node = Model.SelectedNodes[0];
+        var node = _model.SelectedNodes[0];
         if (node.IsFile)
             _view.StartInlineEdit(node, InlineEditMode.RenameFile);
         else if (node.IsProject)
@@ -353,9 +353,9 @@ public class SolutionExplorerPresenter
     private async Task PerformPasteAsync(SolutionTreeNodeModel targetNode)
     {
         if (!targetNode.CanAddItems) return;
-        if (!Model.CanPaste) return;
+        if (!_model.CanPaste) return;
 
-        var validNodes = GetValidPasteSources(targetNode, Model.ClipboardNodes);
+        var validNodes = GetValidPasteSources(targetNode, _model.ClipboardNodes);
         if (validNodes.Count == 0)
         {
             ClearClipboard();
@@ -371,19 +371,19 @@ public class SolutionExplorerPresenter
                 return;
         }
 
-        PasteItems(targetNode, validNodes, Model.ClipboardOperation);
+        PasteItems(targetNode, validNodes, _model.ClipboardOperation);
     }
 
     private void ClearClipboard()
     {
         ClearCutState();
-        Model.ClipboardNodes = [];
-        Model.ClipboardOperation = ClipboardOperation.None;
+        _model.ClipboardNodes = [];
+        _model.ClipboardOperation = ClipboardOperation.None;
     }
 
     private void ClearCutState()
     {
-        foreach (var node in Model.ClipboardNodes)
+        foreach (var node in _model.ClipboardNodes)
             node.IsCut = false;
     }
 
@@ -502,8 +502,8 @@ public class SolutionExplorerPresenter
 
     private async Task PerformDeleteAsync()
     {
-        var projectNodes = Model.SelectedNodes.Where(n => n.IsProject).ToList();
-        var deletableNodes = Model.SelectedNodes.Where(n => n.CanDelete).ToList();
+        var projectNodes = _model.SelectedNodes.Where(n => n.IsProject).ToList();
+        var deletableNodes = _model.SelectedNodes.Where(n => n.CanDelete).ToList();
 
         if (projectNodes.Count == 0 && deletableNodes.Count == 0)
             return;
@@ -550,7 +550,7 @@ public class SolutionExplorerPresenter
                 node.IsNew = false;
                 node.Rename(name, newPath, GetNodeKindFromExtension);
                 node.RepositionAlphabetically();
-                Model.SelectedNode = node;
+                _model.SelectedNode = node;
                 _view.SelectNode(node);
                 _view.FocusNode(node);
                 break;
@@ -565,7 +565,7 @@ public class SolutionExplorerPresenter
                 node.IsNew = false;
                 node.Rename(name, newPath, GetNodeKindFromExtension);
                 node.RepositionAlphabetically();
-                Model.SelectedNode = node;
+                _model.SelectedNode = node;
                 _view.SelectNode(node);
                 _view.FocusNode(node);
                 break;

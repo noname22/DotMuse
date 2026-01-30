@@ -20,6 +20,7 @@ public class SolutionExplorerPresenterTests
     private readonly Mock<IDirectory> _directoryMock;
     private readonly Mock<IProcessRunner> _processRunnerMock;
     private readonly TestMessenger _messenger;
+    private readonly SolutionExplorerModel _model;
     private readonly SolutionExplorerPresenter _sut;
 
     public SolutionExplorerPresenterTests()
@@ -36,6 +37,7 @@ public class SolutionExplorerPresenterTests
 
         _processRunnerMock = new Mock<IProcessRunner>();
         _messenger = new TestMessenger();
+        _model = new SolutionExplorerModel();
 
         _sut = new SolutionExplorerPresenter(
             _viewMock.Object,
@@ -43,7 +45,8 @@ public class SolutionExplorerPresenterTests
             _fileDialogServiceMock.Object,
             _fileSystemMock.Object,
             _messenger,
-            _processRunnerMock.Object);
+            _processRunnerMock.Object,
+            _model);
     }
 
     #region Constructor Tests
@@ -52,7 +55,7 @@ public class SolutionExplorerPresenterTests
     public void Constructor_SetsViewDataContextToModel()
     {
         // Assert
-        _viewMock.VerifySet(v => v.DataContext = _sut.Model, Times.Once);
+        _viewMock.VerifySet(v => v.DataContext = _model, Times.Once);
     }
 
     [Test]
@@ -76,7 +79,8 @@ public class SolutionExplorerPresenterTests
             _fileDialogServiceMock.Object,
             _fileSystemMock.Object,
             new TestMessenger(),
-            _processRunnerMock.Object);
+            _processRunnerMock.Object,
+            new SolutionExplorerModel());
 
         // Assert
         viewMock.VerifyAdd(v => v.SelectionChanged += It.IsAny<EventHandler<IReadOnlyList<SolutionTreeNodeModel>>>(), Times.Once);
@@ -108,19 +112,21 @@ public class SolutionExplorerPresenterTests
         solutionServiceMock.Setup(s => s.CurrentSolution).Returns(solution);
 
         var viewMock = new Mock<ISolutionExplorerView>();
+        var model = new SolutionExplorerModel();
 
         // Act
-        var presenter = new SolutionExplorerPresenter(
+        _ = new SolutionExplorerPresenter(
             viewMock.Object,
             solutionServiceMock.Object,
             _fileDialogServiceMock.Object,
             _fileSystemMock.Object,
             new TestMessenger(),
-            _processRunnerMock.Object);
+            _processRunnerMock.Object,
+            model);
 
         // Assert
-        presenter.Model.RootNodes.Should().HaveCount(1);
-        presenter.Model.RootNodes[0].Name.Should().Be("ExistingSolution");
+        model.RootNodes.Should().HaveCount(1);
+        model.RootNodes[0].Name.Should().Be("ExistingSolution");
     }
 
     #endregion
@@ -131,29 +137,29 @@ public class SolutionExplorerPresenterTests
     public void OnSolutionLoading_SetsIsLoadingTrue()
     {
         // Arrange
-        _sut.Model.IsLoading = false;
+        _model.IsLoading = false;
 
         // Act
         _messenger.Send(new SolutionLoadingMessage());
 
         // Assert
-        _sut.Model.IsLoading.Should().BeTrue();
+        _model.IsLoading.Should().BeTrue();
     }
 
     [Test]
     public void OnSolutionLoaded_SetsIsLoadingFalseAndBuildsTree()
     {
         // Arrange
-        _sut.Model.IsLoading = true;
+        _model.IsLoading = true;
         var solution = CreateTestSolution("TestSolution");
 
         // Act
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        _sut.Model.IsLoading.Should().BeFalse();
-        _sut.Model.RootNodes.Should().HaveCount(1);
-        _sut.Model.RootNodes[0].Name.Should().Be("TestSolution");
+        _model.IsLoading.Should().BeFalse();
+        _model.RootNodes.Should().HaveCount(1);
+        _model.RootNodes[0].Name.Should().Be("TestSolution");
     }
 
     [Test]
@@ -162,27 +168,27 @@ public class SolutionExplorerPresenterTests
         // Arrange
         var solution = CreateTestSolution("TestSolution");
         _messenger.Send(new SolutionLoadedMessage(solution));
-        _sut.Model.FilterText = "filter";
+        _model.FilterText = "filter";
 
         // Act
         _messenger.Send(new SolutionClosedMessage());
 
         // Assert
-        _sut.Model.RootNodes.Should().BeEmpty();
-        _sut.Model.FilterText.Should().BeEmpty();
+        _model.RootNodes.Should().BeEmpty();
+        _model.FilterText.Should().BeEmpty();
     }
 
     [Test]
     public void OnSolutionClosed_SetsIsLoadingFalse()
     {
         // Arrange
-        _sut.Model.IsLoading = true;
+        _model.IsLoading = true;
 
         // Act
         _messenger.Send(new SolutionClosedMessage());
 
         // Assert
-        _sut.Model.IsLoading.Should().BeFalse();
+        _model.IsLoading.Should().BeFalse();
     }
 
     #endregion
@@ -199,8 +205,8 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        _sut.Model.RootNodes.Should().HaveCount(1);
-        var root = _sut.Model.RootNodes[0];
+        _model.RootNodes.Should().HaveCount(1);
+        var root = _model.RootNodes[0];
         root.Kind.Should().Be(SolutionNodeKind.Solution);
         root.Name.Should().Be("MySolution");
         root.FilePath.Should().Be("/path/to/MySolution.sln");
@@ -226,7 +232,7 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        var root = _sut.Model.RootNodes[0];
+        var root = _model.RootNodes[0];
         root.Children.Should().HaveCount(3);
         root.Children[0].Name.Should().Be("Alpha");
         root.Children[1].Name.Should().Be("Middle");
@@ -253,7 +259,7 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        var root = _sut.Model.RootNodes[0];
+        var root = _model.RootNodes[0];
         root.Children.Should().HaveCount(3);
         root.Children[0].Name.Should().Be("Apple");
         root.Children[1].Name.Should().Be("Banana");
@@ -278,7 +284,7 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        var root = _sut.Model.RootNodes[0];
+        var root = _model.RootNodes[0];
         root.Children.Should().HaveCount(1);
         root.Children[0].Name.Should().Be("Outer");
         root.Children[0].Children.Should().HaveCount(1);
@@ -307,7 +313,7 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        var root = _sut.Model.RootNodes[0];
+        var root = _model.RootNodes[0];
         var projectNode = root.Children[0];
         projectNode.Children.Should().HaveCount(2);
         projectNode.Children[0].Name.Should().Be("File1.cs");
@@ -337,7 +343,7 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        var projectNode = _sut.Model.RootNodes[0].Children[0];
+        var projectNode = _model.RootNodes[0].Children[0];
         projectNode.Children.Should().HaveCount(2);
 
         // Root document first (empty folder key comes before "Controllers")
@@ -372,7 +378,7 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        var projectNode = _sut.Model.RootNodes[0].Children[0];
+        var projectNode = _model.RootNodes[0].Children[0];
         projectNode.Children.Should().HaveCount(1);
         projectNode.Children[0].Name.Should().Be("Valid.cs");
     }
@@ -387,7 +393,7 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        _sut.Model.RootNodes[0].IsExpanded.Should().BeTrue();
+        _model.RootNodes[0].IsExpanded.Should().BeTrue();
     }
 
     #endregion
@@ -495,7 +501,7 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        var projectNode = _sut.Model.RootNodes[0].Children[0];
+        var projectNode = _model.RootNodes[0].Children[0];
         projectNode.Children[0].Kind.Should().Be(SolutionNodeKind.CSharpFile);
         projectNode.Children[1].Kind.Should().Be(SolutionNodeKind.JsonFile);
         projectNode.Children[2].Kind.Should().Be(SolutionNodeKind.RazorFile);
@@ -522,7 +528,7 @@ public class SolutionExplorerPresenterTests
         _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)nodes);
 
         // Assert
-        _sut.Model.SelectedNodes.Should().HaveCount(2);
+        _model.SelectedNodes.Should().HaveCount(2);
     }
 
     [Test]
@@ -537,7 +543,7 @@ public class SolutionExplorerPresenterTests
         _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)nodes);
 
         // Assert
-        _sut.Model.SelectedNode.Should().Be(node1);
+        _model.SelectedNode.Should().Be(node1);
     }
 
     [Test]
@@ -550,7 +556,7 @@ public class SolutionExplorerPresenterTests
         _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)nodes);
 
         // Assert
-        _sut.Model.SelectedNode.Should().BeNull();
+        _model.SelectedNode.Should().BeNull();
     }
 
     [Test]
@@ -834,13 +840,13 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // First set a non-empty filter to hide some nodes, then clear it
-        _sut.Model.FilterText = "NonMatchingFilter123";
+        _model.FilterText = "NonMatchingFilter123";
 
         // Act
-        _sut.Model.FilterText = string.Empty;
+        _model.FilterText = string.Empty;
 
         // Assert
-        _sut.Model.RootNodes[0].Children[0].Children.Should().AllSatisfy(n => n.IsVisible.Should().BeTrue());
+        _model.RootNodes[0].Children[0].Children.Should().AllSatisfy(n => n.IsVisible.Should().BeTrue());
     }
 
     [Test]
@@ -854,10 +860,10 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Act
-        _sut.Model.FilterText = "Apple";
+        _model.FilterText = "Apple";
 
         // Assert
-        var projectNode = _sut.Model.RootNodes[0].Children[0];
+        var projectNode = _model.RootNodes[0].Children[0];
         var appleNode = projectNode.Children.First(n => n.Name == "Apple.cs");
         var bananaNode = projectNode.Children.First(n => n.Name == "Banana.cs");
         appleNode.IsVisible.Should().BeTrue();
@@ -874,10 +880,10 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Act
-        _sut.Model.FilterText = "Test";
+        _model.FilterText = "Test";
 
         // Assert
-        var projectNode = _sut.Model.RootNodes[0].Children[0];
+        var projectNode = _model.RootNodes[0].Children[0];
         projectNode.Children[0].IsVisible.Should().BeTrue();
     }
 
@@ -891,10 +897,10 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Act
-        _sut.Model.FilterText = "Home";
+        _model.FilterText = "Home";
 
         // Assert
-        var projectNode = _sut.Model.RootNodes[0].Children[0];
+        var projectNode = _model.RootNodes[0].Children[0];
         projectNode.IsVisible.Should().BeTrue();
         projectNode.Children[0].IsVisible.Should().BeTrue(); // Controllers folder
     }
@@ -909,11 +915,11 @@ public class SolutionExplorerPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Collapse parent
-        var projectNode = _sut.Model.RootNodes[0].Children[0];
+        var projectNode = _model.RootNodes[0].Children[0];
         projectNode.Children[0].IsExpanded = false;
 
         // Act
-        _sut.Model.FilterText = "Home";
+        _model.FilterText = "Home";
 
         // Assert
         projectNode.Children[0].IsExpanded.Should().BeTrue();
@@ -935,7 +941,7 @@ public class SolutionExplorerPresenterTests
         _viewMock.Raise(v => v.CopyRequested += null, this, EventArgs.Empty);
 
         // Assert
-        _sut.Model.ClipboardNodes.Should().HaveCount(2);
+        _model.ClipboardNodes.Should().HaveCount(2);
     }
 
     [Test]
@@ -949,7 +955,7 @@ public class SolutionExplorerPresenterTests
         _viewMock.Raise(v => v.CopyRequested += null, this, EventArgs.Empty);
 
         // Assert
-        _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.Copy);
+        _model.ClipboardOperation.Should().Be(ClipboardOperation.Copy);
     }
 
     [Test]
@@ -962,8 +968,8 @@ public class SolutionExplorerPresenterTests
         _viewMock.Raise(v => v.CopyRequested += null, this, EventArgs.Empty);
 
         // Assert
-        _sut.Model.ClipboardNodes.Should().BeEmpty();
-        _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.None);
+        _model.ClipboardNodes.Should().BeEmpty();
+        _model.ClipboardOperation.Should().Be(ClipboardOperation.None);
     }
 
     [Test]
@@ -977,7 +983,7 @@ public class SolutionExplorerPresenterTests
         _viewMock.Raise(v => v.CutRequested += null, this, EventArgs.Empty);
 
         // Assert
-        _sut.Model.ClipboardNodes.Should().HaveCount(1);
+        _model.ClipboardNodes.Should().HaveCount(1);
     }
 
     [Test]
@@ -991,7 +997,7 @@ public class SolutionExplorerPresenterTests
         _viewMock.Raise(v => v.CutRequested += null, this, EventArgs.Empty);
 
         // Assert
-        _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.Cut);
+        _model.ClipboardOperation.Should().Be(ClipboardOperation.Cut);
     }
 
     [Test]
@@ -1017,8 +1023,8 @@ public class SolutionExplorerPresenterTests
 
         _fileMock.Setup(f => f.Exists("/path/from/Source.cs")).Returns(true);
 
-        _sut.Model.ClipboardNodes = [sourceNode];
-        _sut.Model.ClipboardOperation = ClipboardOperation.Copy;
+        _model.ClipboardNodes = [sourceNode];
+        _model.ClipboardOperation = ClipboardOperation.Copy;
 
         // Act
         _viewMock.Raise(v => v.PasteRequested += null, this, targetNode);
@@ -1039,15 +1045,15 @@ public class SolutionExplorerPresenterTests
 
         _fileMock.Setup(f => f.Exists("/path/from/Source.cs")).Returns(true);
 
-        _sut.Model.ClipboardNodes = [sourceNode];
-        _sut.Model.ClipboardOperation = ClipboardOperation.Cut;
+        _model.ClipboardNodes = [sourceNode];
+        _model.ClipboardOperation = ClipboardOperation.Cut;
 
         // Act
         _viewMock.Raise(v => v.PasteRequested += null, this, targetNode);
 
         // Assert
-        _sut.Model.ClipboardNodes.Should().BeEmpty();
-        _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.None);
+        _model.ClipboardNodes.Should().BeEmpty();
+        _model.ClipboardOperation.Should().Be(ClipboardOperation.None);
         sourceNode.IsCut.Should().BeFalse();
     }
 

@@ -9,24 +9,24 @@ public class ErrorListPresenter
 {
     private readonly IMessenger _messenger;
     private readonly AppModel _appModel;
-
-    public ErrorListModel Model { get; }
+    private readonly ErrorListModel _model;
 
     public ErrorListPresenter(
         IErrorListView view,
         IMessenger messenger,
-        AppModel appModel)
+        AppModel appModel,
+        ErrorListModel model)
     {
         _messenger = messenger;
         _appModel = appModel;
 
-        Model = new ErrorListModel();
-        view.DataContext = Model;
+        _model = model;
+        view.DataContext = _model;
         view.Title = "Error List";
         view.Id = "ErrorList";
 
         view.DiagnosticDoubleClicked += OnDiagnosticDoubleClicked;
-        Model.PropertyChanged += OnModelPropertyChanged;
+        _model.PropertyChanged += OnModelPropertyChanged;
 
         messenger.Register<DiagnosticsChangedMessage>(this, OnDiagnosticsChanged, ThreadOption.UIThread);
         messenger.Register<DiagnosticAddedMessage>(this, OnDiagnosticAdded, ThreadOption.UIThread);
@@ -46,7 +46,7 @@ public class ErrorListPresenter
 
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(Model.ShowErrors) or nameof(Model.ShowWarnings) or nameof(Model.ShowMessages))
+        if (e.PropertyName is nameof(ErrorListModel.ShowErrors) or nameof(ErrorListModel.ShowWarnings) or nameof(ErrorListModel.ShowMessages))
         {
             ApplyFilter();
         }
@@ -64,10 +64,10 @@ public class ErrorListPresenter
 
     private void OnDiagnosticsCleared(DiagnosticsClearedMessage msg)
     {
-        Model.Diagnostics.Clear();
-        Model.ErrorCount = 0;
-        Model.WarningCount = 0;
-        Model.MessageCount = 0;
+        _model.Diagnostics.Clear();
+        _model.ErrorCount = 0;
+        _model.WarningCount = 0;
+        _model.MessageCount = 0;
         SyncCountsToAppModel();
     }
 
@@ -79,7 +79,7 @@ public class ErrorListPresenter
         item.IsVisible = GetVisibility(item.Severity);
 
         var insertIndex = FindInsertionIndex(item);
-        Model.Diagnostics.Insert(insertIndex, item);
+        _model.Diagnostics.Insert(insertIndex, item);
 
         UpdateCount(diagnostic.Severity, 1);
         SyncCountsToAppModel();
@@ -88,9 +88,9 @@ public class ErrorListPresenter
     private int FindInsertionIndex(DiagnosticItemModel item)
     {
         var insertIndex = 0;
-        for (var i = 0; i < Model.Diagnostics.Count; i++)
+        for (var i = 0; i < _model.Diagnostics.Count; i++)
         {
-            var existing = Model.Diagnostics[i];
+            var existing = _model.Diagnostics[i];
             if (existing.Severity > item.Severity)
             {
                 insertIndex = i + 1;
@@ -121,13 +121,13 @@ public class ErrorListPresenter
             .ThenBy(d => d.StartLine)
             .ThenBy(d => d.StartColumn);
 
-        Model.Diagnostics.Clear();
+        _model.Diagnostics.Clear();
         foreach (var d in sorted)
-            Model.Diagnostics.Add(new DiagnosticItemModel(d));
+            _model.Diagnostics.Add(new DiagnosticItemModel(d));
 
-        Model.ErrorCount = visible.Count(d => d.Severity == DiagnosticSeverity.Error);
-        Model.WarningCount = visible.Count(d => d.Severity == DiagnosticSeverity.Warning);
-        Model.MessageCount = visible.Count(d => d.Severity is DiagnosticSeverity.Info or DiagnosticSeverity.Hidden);
+        _model.ErrorCount = visible.Count(d => d.Severity == DiagnosticSeverity.Error);
+        _model.WarningCount = visible.Count(d => d.Severity == DiagnosticSeverity.Warning);
+        _model.MessageCount = visible.Count(d => d.Severity is DiagnosticSeverity.Info or DiagnosticSeverity.Hidden);
 
         SyncCountsToAppModel();
         ApplyFilter();
@@ -137,31 +137,31 @@ public class ErrorListPresenter
     {
         if (_appModel.Workspace is not null)
         {
-            _appModel.Workspace.Build.ErrorCount = Model.ErrorCount;
-            _appModel.Workspace.Build.WarningCount = Model.WarningCount;
+            _appModel.Workspace.Build.ErrorCount = _model.ErrorCount;
+            _appModel.Workspace.Build.WarningCount = _model.WarningCount;
         }
     }
 
     private void ApplyFilter()
     {
-        foreach (var item in Model.Diagnostics)
+        foreach (var item in _model.Diagnostics)
             item.IsVisible = GetVisibility(item.Severity);
     }
 
     private bool GetVisibility(DiagnosticSeverity severity) => severity switch
     {
-        DiagnosticSeverity.Error => Model.ShowErrors,
-        DiagnosticSeverity.Warning => Model.ShowWarnings,
-        _ => Model.ShowMessages
+        DiagnosticSeverity.Error => _model.ShowErrors,
+        DiagnosticSeverity.Warning => _model.ShowWarnings,
+        _ => _model.ShowMessages
     };
 
     private void UpdateCount(DiagnosticSeverity severity, int delta)
     {
         switch (severity)
         {
-            case DiagnosticSeverity.Error: Model.ErrorCount += delta; break;
-            case DiagnosticSeverity.Warning: Model.WarningCount += delta; break;
-            default: Model.MessageCount += delta; break;
+            case DiagnosticSeverity.Error: _model.ErrorCount += delta; break;
+            case DiagnosticSeverity.Warning: _model.WarningCount += delta; break;
+            default: _model.MessageCount += delta; break;
         }
     }
 }

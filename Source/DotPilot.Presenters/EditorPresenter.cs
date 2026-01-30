@@ -19,13 +19,12 @@ public sealed class EditorPresenter : IDisposable
     private readonly WorkspaceManager _workspaceManager;
 
     private readonly IEditorView _view;
+    private readonly EditorModel _model;
 
     private Timer? _textChangeTimer;
     private DocumentId? _pendingDocumentId;
     private string? _pendingText;
     private bool _isDisposed;
-
-    public EditorModel Model { get; }
 
     public EditorPresenter(
         IViewFactory viewFactory,
@@ -37,7 +36,7 @@ public sealed class EditorPresenter : IDisposable
         IMessenger messenger,
         WorkspaceManager workspaceManager)
     {
-        Model = model;
+        _model = model;
         _debugService = debugService;
         _diagnosticsService = diagnosticsService;
         _roslynBackgroundWorkService = roslynBackgroundWorkService;
@@ -46,8 +45,8 @@ public sealed class EditorPresenter : IDisposable
         _workspaceManager = workspaceManager;
 
         _view = viewFactory.Create<IEditorView>();
-        _view.DataContext = Model;
-        _view.Title = Model.FileName;
+        _view.DataContext = _model;
+        _view.Title = _model.FileName;
         _view.Id = $"editor_{Guid.NewGuid():N}";
 
         SubscribeToViewEvents();
@@ -61,7 +60,7 @@ public sealed class EditorPresenter : IDisposable
         }
 
         UpdateDiagnostics();
-        _diagnosticsService.InvalidateDocument(Model.FilePath);
+        _diagnosticsService.InvalidateDocument(_model.FilePath);
     }
 
     private void SubscribeToViewEvents()
@@ -122,7 +121,7 @@ public sealed class EditorPresenter : IDisposable
 
     private void OnBreakpointChanged(BreakpointChangedMessage msg)
     {
-        if (!string.Equals(msg.Breakpoint.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase)) return;
+        if (!string.Equals(msg.Breakpoint.FilePath, _model.FilePath, StringComparison.OrdinalIgnoreCase)) return;
 
         var enabled = msg.ChangeKind is BreakpointChangeKind.Added or BreakpointChangeKind.Verified
                       || (msg.ChangeKind == BreakpointChangeKind.Modified && msg.Breakpoint.IsEnabled);
@@ -136,7 +135,7 @@ public sealed class EditorPresenter : IDisposable
 
     private void OnTextContentChanged(object? sender, TextContentChangedEventArgs e)
     {
-        var documentId = _workspaceManager.GetDocumentId(Model.FilePath);
+        var documentId = _workspaceManager.GetDocumentId(_model.FilePath);
         if (documentId is null) return;
 
         _pendingDocumentId = documentId;
@@ -221,7 +220,7 @@ public sealed class EditorPresenter : IDisposable
 
     private void SyncBreakpointsToView()
     {
-        var breakpoints = _breakpointService.GetBreakpointsForFile(Model.FilePath);
+        var breakpoints = _breakpointService.GetBreakpointsForFile(_model.FilePath);
         foreach (var bp in breakpoints.Where(b => b.IsEnabled))
         {
             _view.SetBreakpoint(bp.Line, true);
@@ -257,7 +256,7 @@ public sealed class EditorPresenter : IDisposable
             if (topFrame.FilePath is null || topFrame.Line is null) return;
 
             var normalizedFramePath = Path.GetFullPath(topFrame.FilePath);
-            var normalizedEditorPath = Path.GetFullPath(Model.FilePath);
+            var normalizedEditorPath = Path.GetFullPath(_model.FilePath);
 
             if (!string.Equals(normalizedFramePath, normalizedEditorPath, StringComparison.OrdinalIgnoreCase))
             {
@@ -275,7 +274,7 @@ public sealed class EditorPresenter : IDisposable
 
     private void OnDiagnosticsCleared(DiagnosticsClearedMessage msg)
     {
-        if (msg.FilePath is null || string.Equals(msg.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
+        if (msg.FilePath is null || string.Equals(msg.FilePath, _model.FilePath, StringComparison.OrdinalIgnoreCase))
         {
             _view.SetDiagnostics([]);
         }
@@ -283,7 +282,7 @@ public sealed class EditorPresenter : IDisposable
 
     private void OnDiagnosticAdded(DiagnosticAddedMessage msg)
     {
-        if (string.Equals(msg.Diagnostic.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(msg.Diagnostic.FilePath, _model.FilePath, StringComparison.OrdinalIgnoreCase))
         {
             UpdateDiagnostics();
         }
@@ -291,7 +290,7 @@ public sealed class EditorPresenter : IDisposable
 
     private void OnDiagnosticsChanged(DiagnosticsChangedMessage msg)
     {
-        if (msg.FilePath is null || string.Equals(msg.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
+        if (msg.FilePath is null || string.Equals(msg.FilePath, _model.FilePath, StringComparison.OrdinalIgnoreCase))
         {
             UpdateDiagnostics();
         }
@@ -299,7 +298,7 @@ public sealed class EditorPresenter : IDisposable
 
     private void UpdateDiagnostics()
     {
-        var diagnostics = _diagnosticsService.GetDiagnosticsForFile(Model.FilePath);
+        var diagnostics = _diagnosticsService.GetDiagnosticsForFile(_model.FilePath);
         _view.SetDiagnostics(diagnostics.ToList());
     }
 }

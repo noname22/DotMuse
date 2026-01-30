@@ -29,8 +29,7 @@ public class MainPresenter
     private readonly IShortcutManager _shortcutManager;
     private readonly IPreferencesService _preferencesService;
     private readonly IMainView _view;
-
-    public MainModel Model { get; }
+    private readonly MainModel _model;
 
     private CodeEditorDocumentModel? _trackedDocument;
     private bool _isNavigating;
@@ -49,7 +48,8 @@ public class MainPresenter
         IMessenger messenger,
         IDocumentDockFactory dockService,
         IShortcutManager shortcutManager,
-        IPreferencesService preferencesService)
+        IPreferencesService preferencesService,
+        MainModel model)
     {
         _solutionService = solutionService;
         _documentService = documentService;
@@ -65,11 +65,11 @@ public class MainPresenter
         _shortcutManager = shortcutManager;
         _preferencesService = preferencesService;
 
-        Model = new MainModel();
+        _model = model;
         _view = view;
-        _view.DataContext = Model;
+        _view.DataContext = _model;
 
-        Model.Layout = _dockService.Layout;
+        _model.Layout = _dockService.Layout;
 
         SubscribeToEvents();
         RegisterMessages();
@@ -146,13 +146,13 @@ public class MainPresenter
 
     private void OnShortcutZoomRequested(object? sender, ZoomEventArgs e)
     {
-        var newZoom = Math.Clamp(Model.ZoomLevel + e.Delta, 25, 250);
+        var newZoom = Math.Clamp(_model.ZoomLevel + e.Delta, 25, 250);
         SetZoom(newZoom);
     }
 
     private void OnChordStateChanged(object? sender, ChordStateChangedEventArgs e)
     {
-        Model.ChordStatusText = e.State.IsWaitingForNextKey
+        _model.ChordStatusText = e.State.IsWaitingForNextKey
             ? $"({e.State.PendingChord}) was pressed. Waiting for second key of chord..."
             : null;
     }
@@ -187,10 +187,10 @@ public class MainPresenter
 
     private void RefreshRecentSolutions()
     {
-        Model.RecentSolutions.Clear();
+        _model.RecentSolutions.Clear();
         foreach (var entry in _recentSolutionsService.RecentSolutions)
         {
-            Model.RecentSolutions.Add(entry);
+            _model.RecentSolutions.Add(entry);
         }
     }
 
@@ -204,12 +204,12 @@ public class MainPresenter
         _messenger.Register<ActiveDocumentChangedMessage>(this, OnActiveDocumentChanged, ThreadOption.UIThread);
         _messenger.Register<ToolDownloadProgressMessage>(this, OnToolDownloadProgress, ThreadOption.UIThread);
 
-        Model.PropertyChanged += OnModelPropertyChanged;
+        _model.PropertyChanged += OnModelPropertyChanged;
     }
 
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(Model.ZoomLevel))
+        if (e.PropertyName == nameof(MainModel.ZoomLevel))
         {
             ApplyZoomToAllDocuments();
         }
@@ -236,7 +236,7 @@ public class MainPresenter
     {
         if (msg.Message is not null)
         {
-            Model.StatusText = msg.Message;
+            _model.StatusText = msg.Message;
         }
     }
 
@@ -244,7 +244,7 @@ public class MainPresenter
     {
         _messenger.Register<DocumentOpenedMessage>(this, OnDocumentOpenRequested);
         _messenger.Register<NavigateToLocationMessage>(this, OnNavigateToLocation);
-        _messenger.Register<StatusBarUpdateMessage>(this, msg => Model.StatusText = msg.Text);
+        _messenger.Register<StatusBarUpdateMessage>(this, msg => _model.StatusText = msg.Text);
         _messenger.Register<OpenSolutionRequestedMessage>(this, OnOpenSolutionRequested);
         _messenger.Register<OpenRecentSolutionMessage>(this, OnOpenRecentSolutionRequested);
         _messenger.Register<ZoomRequestedMessage>(this, OnZoomRequested);
@@ -258,34 +258,34 @@ public class MainPresenter
 
     private void OnSolutionOpened(SolutionLoadedMessage msg)
     {
-        Model.Title = $"DotPilot - {msg.Solution.Name}";
-        _view.SetTitle(Model.Title);
-        Model.StatusText = $"Opened {msg.Solution.Name}";
-        Model.CanBuild = true;
-        Model.CanBuildProject = _trackedDocument is not null;
-        Model.AvailableConfigurations = msg.Solution.BuildTypes;
-        Model.AvailablePlatforms = msg.Solution.Platforms;
-        Model.SelectedConfiguration = Model.AvailableConfigurations.FirstOrDefault();
-        Model.SelectedPlatform = Model.AvailablePlatforms.FirstOrDefault();
+        _model.Title = $"DotPilot - {msg.Solution.Name}";
+        _view.SetTitle(_model.Title);
+        _model.StatusText = $"Opened {msg.Solution.Name}";
+        _model.CanBuild = true;
+        _model.CanBuildProject = _trackedDocument is not null;
+        _model.AvailableConfigurations = msg.Solution.BuildTypes;
+        _model.AvailablePlatforms = msg.Solution.Platforms;
+        _model.SelectedConfiguration = _model.AvailableConfigurations.FirstOrDefault();
+        _model.SelectedPlatform = _model.AvailablePlatforms.FirstOrDefault();
     }
 
     private void OnSolutionClosed(SolutionClosedMessage msg)
     {
-        Model.Title = "DotPilot";
-        _view.SetTitle(Model.Title);
-        Model.StatusText = "Ready";
-        Model.CanBuild = false;
-        Model.CanBuildProject = false;
-        Model.AvailableConfigurations = [];
-        Model.AvailablePlatforms = [];
-        Model.SelectedConfiguration = null;
-        Model.SelectedPlatform = null;
+        _model.Title = "DotPilot";
+        _view.SetTitle(_model.Title);
+        _model.StatusText = "Ready";
+        _model.CanBuild = false;
+        _model.CanBuildProject = false;
+        _model.AvailableConfigurations = [];
+        _model.AvailablePlatforms = [];
+        _model.SelectedConfiguration = null;
+        _model.SelectedPlatform = null;
     }
 
     private void OnBuildStarted(BuildStartedMessage msg)
     {
-        Model.IsBuildInProgress = true;
-        Model.StatusText = msg.Command switch
+        _model.IsBuildInProgress = true;
+        _model.StatusText = msg.Command switch
         {
             "build --no-incremental" => "Rebuilding...",
             "clean" => "Cleaning...",
@@ -296,7 +296,7 @@ public class MainPresenter
 
     private void OnBuildCompleted(BuildCompletedMessage msg)
     {
-        Model.IsBuildInProgress = false;
+        _model.IsBuildInProgress = false;
         var operation = msg.Command switch
         {
             "build --no-incremental" => "Rebuild",
@@ -304,21 +304,21 @@ public class MainPresenter
             "publish --no-build" => "Publish",
             _ => "Build"
         };
-        Model.StatusText = msg.Result.Success
+        _model.StatusText = msg.Result.Success
             ? $"{operation} succeeded ({msg.Result.Duration.TotalSeconds:F1}s)"
             : $"{operation} failed with {msg.Result.Diagnostics.Count(d => d.Severity == DiagnosticSeverity.Error)} error(s)";
     }
 
     private void OnDebugStateChanged(DebugStateChangedMessage msg)
     {
-        Model.DebugState = msg.NewState;
+        _model.DebugState = msg.NewState;
         UpdateCanExecute();
     }
 
     private void UpdateCanExecute()
     {
-        Model.CanStop = Model.DebugState is DebugState.Running or DebugState.Paused;
-        Model.CanStep = Model.DebugState == DebugState.Paused;
+        _model.CanStop = _model.DebugState is DebugState.Running or DebugState.Paused;
+        _model.CanStep = _model.DebugState == DebugState.Paused;
     }
 
     private void OnActiveDocumentChanged(ActiveDocumentChangedMessage _)
@@ -353,27 +353,27 @@ public class MainPresenter
         if (_trackedDocument is not null)
         {
             _trackedDocument.PropertyChanged += OnTrackedDocumentPropertyChanged;
-            Model.CursorLine = _trackedDocument.CaretLine;
-            Model.CursorColumn = _trackedDocument.CaretColumn;
-            Model.ShowCursorPosition = true;
+            _model.CursorLine = _trackedDocument.CaretLine;
+            _model.CursorColumn = _trackedDocument.CaretColumn;
+            _model.ShowCursorPosition = true;
         }
         else
         {
-            Model.ShowCursorPosition = false;
+            _model.ShowCursorPosition = false;
         }
 
-        Model.CanBuildProject = _trackedDocument is not null;
+        _model.CanBuildProject = _trackedDocument is not null;
     }
 
     private void OnTrackedDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(CodeEditorDocumentModel.CaretLine))
         {
-            Model.CursorLine = _trackedDocument!.CaretLine;
+            _model.CursorLine = _trackedDocument!.CaretLine;
         }
         else if (e.PropertyName == nameof(CodeEditorDocumentModel.CaretColumn))
         {
-            Model.CursorColumn = _trackedDocument!.CaretColumn;
+            _model.CursorColumn = _trackedDocument!.CaretColumn;
         }
     }
 
@@ -427,8 +427,8 @@ public class MainPresenter
 
     private void OnZoomRequested(ZoomRequestedMessage message)
     {
-        var newZoom = Model.ZoomLevel + message.Delta;
-        Model.ZoomLevel = Math.Clamp(newZoom, 25, 250);
+        var newZoom = _model.ZoomLevel + message.Delta;
+        _model.ZoomLevel = Math.Clamp(newZoom, 25, 250);
     }
 
     private async Task NavigateToLocationAsync(Location location)
@@ -452,7 +452,7 @@ public class MainPresenter
         await _documentService.OpenDocumentAsync(filePath);
         var content = await File.ReadAllTextAsync(filePath);
         var model = new CodeEditorDocumentModel(filePath, content);
-        model.FontSize = BaseFontSize * Model.ZoomLevel / 100.0;
+        model.FontSize = BaseFontSize * _model.ZoomLevel / 100.0;
         if (location is not null)
         {
             model.NavigateTo = new TextLocation(location.StartLine, location.StartColumn);
@@ -475,7 +475,7 @@ public class MainPresenter
     {
         if (!File.Exists(filePath))
         {
-            Model.StatusText = $"Solution not found: {filePath}";
+            _model.StatusText = $"Solution not found: {filePath}";
             _recentSolutionsService.Remove(filePath);
             return;
         }
@@ -485,7 +485,7 @@ public class MainPresenter
 
     private async Task OpenSolutionByPathAsync(string filePath)
     {
-        Model.StatusText = "Opening solution...";
+        _model.StatusText = "Opening solution...";
         await Task.Run(() => _solutionService.OpenSolutionAsync(filePath));
         _recentSolutionsService.AddRecent(filePath);
 
@@ -536,27 +536,27 @@ public class MainPresenter
 
         await _documentService.SaveDocumentAsync(filePath, model.Document.Text);
         model.IsDirty = false;
-        Model.StatusText = $"Saved {_documentService.ActiveDocument.Name}";
+        _model.StatusText = $"Saved {_documentService.ActiveDocument.Name}";
     }
 
     public async Task SaveAllAsync()
     {
         await SaveAllDirtyDocumentsAsync();
-        Model.StatusText = "All files saved";
+        _model.StatusText = "All files saved";
     }
 
     public async Task BuildSolutionAsync()
     {
-        if (!Model.CanBuild) return;
+        if (!_model.CanBuild) return;
         await SaveAllDirtyDocumentsAsync();
-        await _buildService.BuildSolutionAsync(Model.SelectedConfiguration, Model.SelectedPlatform);
+        await _buildService.BuildSolutionAsync(_model.SelectedConfiguration, _model.SelectedPlatform);
     }
 
     public async Task RebuildSolutionAsync()
     {
-        if (!Model.CanBuild) return;
+        if (!_model.CanBuild) return;
         await SaveAllDirtyDocumentsAsync();
-        await _buildService.RebuildSolutionAsync(Model.SelectedConfiguration, Model.SelectedPlatform);
+        await _buildService.RebuildSolutionAsync(_model.SelectedConfiguration, _model.SelectedPlatform);
     }
 
     private async Task SaveAllDirtyDocumentsAsync()
@@ -575,20 +575,20 @@ public class MainPresenter
 
     public async Task CleanSolutionAsync()
     {
-        if (!Model.CanBuild) return;
-        await _buildService.CleanSolutionAsync(Model.SelectedConfiguration, Model.SelectedPlatform);
+        if (!_model.CanBuild) return;
+        await _buildService.CleanSolutionAsync(_model.SelectedConfiguration, _model.SelectedPlatform);
     }
 
     public async Task PublishSolutionAsync()
     {
-        if (!Model.CanBuild) return;
+        if (!_model.CanBuild) return;
         await SaveAllDirtyDocumentsAsync();
-        await _buildService.PublishSolutionAsync(Model.SelectedConfiguration, Model.SelectedPlatform);
+        await _buildService.PublishSolutionAsync(_model.SelectedConfiguration, _model.SelectedPlatform);
     }
 
     public async Task BuildProjectAsync()
     {
-        if (!Model.CanBuildProject) return;
+        if (!_model.CanBuildProject) return;
         var filePath = _trackedDocument?.FilePath;
         if (filePath is null) return;
 
@@ -596,7 +596,7 @@ public class MainPresenter
         if (project is null) return;
 
         await SaveAllDirtyDocumentsAsync();
-        await _buildService.BuildProjectAsync(project.FilePath, Model.SelectedConfiguration, Model.SelectedPlatform);
+        await _buildService.BuildProjectAsync(project.FilePath, _model.SelectedConfiguration, _model.SelectedPlatform);
     }
 
     private ProjectInfo? FindProjectContainingFile(string filePath)
@@ -637,14 +637,14 @@ public class MainPresenter
 
     public void CancelBuild()
     {
-        if (!Model.IsBuildInProgress) return;
+        if (!_model.IsBuildInProgress) return;
         _buildService.CancelBuild();
-        Model.StatusText = "Build cancelled";
+        _model.StatusText = "Build cancelled";
     }
 
     public async Task StartDebuggingAsync()
     {
-        if (!Model.CanBuild) return;
+        if (!_model.CanBuild) return;
 
         if (_debugService.State == DebugState.Running)
         {
@@ -660,7 +660,7 @@ public class MainPresenter
 
         if (_solutionService.CurrentSolution is null)
         {
-            Model.StatusText = "No solution loaded";
+            _model.StatusText = "No solution loaded";
             return;
         }
 
@@ -669,13 +669,13 @@ public class MainPresenter
 
         if (project is null)
         {
-            Model.StatusText = "No runnable project found";
+            _model.StatusText = "No runnable project found";
             return;
         }
 
         var outputPath = Path.Combine(
             Path.GetDirectoryName(project.FilePath)!,
-            "bin", Model.SelectedConfiguration ?? "Debug", "net10.0",
+            "bin", _model.SelectedConfiguration ?? "Debug", "net10.0",
             $"{project.Name}.dll");
 
         var config = new DebugConfiguration(
@@ -697,7 +697,7 @@ public class MainPresenter
 
     public async Task StopDebuggingAsync()
     {
-        if (!Model.CanStop) return;
+        if (!_model.CanStop) return;
         try
         {
             await _debugService.StopDebuggingAsync();
@@ -734,7 +734,7 @@ public class MainPresenter
 
     public async Task StepOverAsync()
     {
-        if (!Model.CanStep) return;
+        if (!_model.CanStep) return;
         try
         {
             await _debugService.StepOverAsync();
@@ -747,7 +747,7 @@ public class MainPresenter
 
     public async Task StepIntoAsync()
     {
-        if (!Model.CanStep) return;
+        if (!_model.CanStep) return;
         try
         {
             await _debugService.StepIntoAsync();
@@ -760,7 +760,7 @@ public class MainPresenter
 
     public async Task StepOutAsync()
     {
-        if (!Model.CanStep) return;
+        if (!_model.CanStep) return;
         try
         {
             await _debugService.StepOutAsync();
@@ -777,7 +777,7 @@ public class MainPresenter
         _breakpointService.ToggleBreakpoint(_trackedDocument.FilePath, _trackedDocument.CaretLine);
     }
 
-    private void ToggleTheme() => Model.IsDarkTheme = !Model.IsDarkTheme;
+    private void ToggleTheme() => _model.IsDarkTheme = !_model.IsDarkTheme;
 
     private void ShowSolutionExplorer() => _dockService.ActivateDockable("SolutionExplorer");
 
@@ -791,14 +791,14 @@ public class MainPresenter
 
     private void ApplyZoomToAllDocuments()
     {
-        var fontSize = BaseFontSize * Model.ZoomLevel / 100.0;
+        var fontSize = BaseFontSize * _model.ZoomLevel / 100.0;
         foreach (var doc in GetAllDocumentModels())
         {
             doc.FontSize = fontSize;
         }
     }
 
-    private void SetZoom(int level) => Model.ZoomLevel = level;
+    private void SetZoom(int level) => _model.ZoomLevel = level;
 
     public async Task NavigateBackAsync()
     {

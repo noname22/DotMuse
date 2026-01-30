@@ -26,6 +26,7 @@ public class MainPresenterTests
     private readonly Mock<IShortcutManager> _shortcutManagerMock;
     private readonly Mock<IPreferencesService> _preferencesServiceMock;
     private readonly TestMessenger _messenger;
+    private readonly MainModel _model;
     private readonly MainPresenter _sut;
 
     public MainPresenterTests()
@@ -55,6 +56,7 @@ public class MainPresenterTests
         _preferencesServiceMock.Setup(s => s.Current).Returns(new Preferences());
 
         _messenger = new TestMessenger();
+        _model = new MainModel();
 
         _sut = new MainPresenter(
             _viewMock.Object,
@@ -70,7 +72,8 @@ public class MainPresenterTests
             _messenger,
             _dockServiceMock.Object,
             _shortcutManagerMock.Object,
-            _preferencesServiceMock.Object);
+            _preferencesServiceMock.Object,
+            _model);
     }
 
     #region Constructor Tests
@@ -79,14 +82,14 @@ public class MainPresenterTests
     public void Constructor_SetsViewDataContextToModel()
     {
         // Assert
-        _viewMock.VerifySet(v => v.DataContext = _sut.Model, Times.Once);
+        _viewMock.VerifySet(v => v.DataContext = _model, Times.Once);
     }
 
     [Test]
     public void Constructor_SetsLayoutFromDockService()
     {
         // Assert
-        _sut.Model.Layout.Should().NotBeNull();
+        _model.Layout.Should().NotBeNull();
     }
 
     [Test]
@@ -111,8 +114,10 @@ public class MainPresenterTests
         var preferencesServiceMock = new Mock<IPreferencesService>();
         preferencesServiceMock.Setup(s => s.Current).Returns(new Preferences());
 
+        var model = new MainModel();
+
         // Act
-        var presenter = new MainPresenter(
+        _ = new MainPresenter(
             viewMock.Object,
             _solutionServiceMock.Object,
             _documentServiceMock.Object,
@@ -126,12 +131,13 @@ public class MainPresenterTests
             new TestMessenger(),
             dockServiceMock.Object,
             shortcutManagerMock.Object,
-            preferencesServiceMock.Object);
+            preferencesServiceMock.Object,
+            model);
 
         // Assert
-        presenter.Model.RecentSolutions.Should().HaveCount(2);
-        presenter.Model.RecentSolutions[0].FilePath.Should().Be("/path/to/solution1.sln");
-        presenter.Model.RecentSolutions[1].FilePath.Should().Be("/path/to/solution2.sln");
+        model.RecentSolutions.Should().HaveCount(2);
+        model.RecentSolutions[0].FilePath.Should().Be("/path/to/solution1.sln");
+        model.RecentSolutions[1].FilePath.Should().Be("/path/to/solution2.sln");
     }
 
     #endregion
@@ -148,7 +154,7 @@ public class MainPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        _sut.Model.Title.Should().Be("DotPilot - TestSolution");
+        _model.Title.Should().Be("DotPilot - TestSolution");
         _viewMock.Verify(v => v.SetTitle("DotPilot - TestSolution"), Times.Once);
     }
 
@@ -162,7 +168,7 @@ public class MainPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        _sut.Model.CanBuild.Should().BeTrue();
+        _model.CanBuild.Should().BeTrue();
     }
 
     [Test]
@@ -181,10 +187,10 @@ public class MainPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        _sut.Model.AvailableConfigurations.Should().ContainInOrder("Debug", "Release");
-        _sut.Model.AvailablePlatforms.Should().ContainInOrder("Any CPU", "x64");
-        _sut.Model.SelectedConfiguration.Should().Be("Debug");
-        _sut.Model.SelectedPlatform.Should().Be("Any CPU");
+        _model.AvailableConfigurations.Should().ContainInOrder("Debug", "Release");
+        _model.AvailablePlatforms.Should().ContainInOrder("Any CPU", "x64");
+        _model.SelectedConfiguration.Should().Be("Debug");
+        _model.SelectedPlatform.Should().Be("Any CPU");
     }
 
     [Test]
@@ -197,7 +203,7 @@ public class MainPresenterTests
         _messenger.Send(new SolutionLoadedMessage(solution));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Opened TestSolution");
+        _model.StatusText.Should().Be("Opened TestSolution");
     }
 
     #endregion
@@ -214,7 +220,7 @@ public class MainPresenterTests
         _messenger.Send(new SolutionClosedMessage());
 
         // Assert
-        _sut.Model.Title.Should().Be("DotPilot");
+        _model.Title.Should().Be("DotPilot");
         _viewMock.Verify(v => v.SetTitle("DotPilot"), Times.Once);
     }
 
@@ -228,7 +234,7 @@ public class MainPresenterTests
         _messenger.Send(new SolutionClosedMessage());
 
         // Assert
-        _sut.Model.CanBuild.Should().BeFalse();
+        _model.CanBuild.Should().BeFalse();
     }
 
     [Test]
@@ -248,10 +254,10 @@ public class MainPresenterTests
         _messenger.Send(new SolutionClosedMessage());
 
         // Assert
-        _sut.Model.AvailableConfigurations.Should().BeEmpty();
-        _sut.Model.AvailablePlatforms.Should().BeEmpty();
-        _sut.Model.SelectedConfiguration.Should().BeNull();
-        _sut.Model.SelectedPlatform.Should().BeNull();
+        _model.AvailableConfigurations.Should().BeEmpty();
+        _model.AvailablePlatforms.Should().BeEmpty();
+        _model.SelectedConfiguration.Should().BeNull();
+        _model.SelectedPlatform.Should().BeNull();
     }
 
     [Test]
@@ -264,7 +270,7 @@ public class MainPresenterTests
         _messenger.Send(new SolutionClosedMessage());
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Ready");
+        _model.StatusText.Should().Be("Ready");
     }
 
     #endregion
@@ -278,7 +284,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildStartedMessage("/path/to/target", "build"));
 
         // Assert
-        _sut.Model.IsBuildInProgress.Should().BeTrue();
+        _model.IsBuildInProgress.Should().BeTrue();
     }
 
     [Test]
@@ -288,7 +294,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildStartedMessage("/path/to/target", "build"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Building...");
+        _model.StatusText.Should().Be("Building...");
     }
 
     [Test]
@@ -298,7 +304,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildStartedMessage("/path/to/target", "build --no-incremental"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Rebuilding...");
+        _model.StatusText.Should().Be("Rebuilding...");
     }
 
     [Test]
@@ -308,7 +314,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildStartedMessage("/path/to/target", "clean"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Cleaning...");
+        _model.StatusText.Should().Be("Cleaning...");
     }
 
     [Test]
@@ -318,7 +324,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildStartedMessage("/path/to/target", "publish --no-build"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Publishing...");
+        _model.StatusText.Should().Be("Publishing...");
     }
 
     #endregion
@@ -336,7 +342,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildCompletedMessage(result, "build"));
 
         // Assert
-        _sut.Model.IsBuildInProgress.Should().BeFalse();
+        _model.IsBuildInProgress.Should().BeFalse();
     }
 
     [Test]
@@ -349,7 +355,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildCompletedMessage(result, "build"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Build succeeded (2.5s)");
+        _model.StatusText.Should().Be("Build succeeded (2.5s)");
     }
 
     [Test]
@@ -368,7 +374,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildCompletedMessage(result, "build"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Build failed with 2 error(s)");
+        _model.StatusText.Should().Be("Build failed with 2 error(s)");
     }
 
     [Test]
@@ -381,7 +387,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildCompletedMessage(result, "build --no-incremental"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Rebuild succeeded (3.0s)");
+        _model.StatusText.Should().Be("Rebuild succeeded (3.0s)");
     }
 
     [Test]
@@ -394,7 +400,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildCompletedMessage(result, "clean"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Clean succeeded (1.0s)");
+        _model.StatusText.Should().Be("Clean succeeded (1.0s)");
     }
 
     [Test]
@@ -407,7 +413,7 @@ public class MainPresenterTests
         _messenger.Send(new BuildCompletedMessage(result, "publish --no-build"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Publish succeeded (10.0s)");
+        _model.StatusText.Should().Be("Publish succeeded (10.0s)");
     }
 
     #endregion
@@ -421,7 +427,7 @@ public class MainPresenterTests
         _messenger.Send(new DebugStateChangedMessage(DebugState.Idle, DebugState.Running));
 
         // Assert
-        _sut.Model.DebugState.Should().Be(DebugState.Running);
+        _model.DebugState.Should().Be(DebugState.Running);
     }
 
     [Test]
@@ -431,7 +437,7 @@ public class MainPresenterTests
         _messenger.Send(new DebugStateChangedMessage(DebugState.Idle, DebugState.Running));
 
         // Assert
-        _sut.Model.CanStop.Should().BeTrue();
+        _model.CanStop.Should().BeTrue();
     }
 
     [Test]
@@ -441,7 +447,7 @@ public class MainPresenterTests
         _messenger.Send(new DebugStateChangedMessage(DebugState.Running, DebugState.Paused));
 
         // Assert
-        _sut.Model.CanStop.Should().BeTrue();
+        _model.CanStop.Should().BeTrue();
     }
 
     [Test]
@@ -454,7 +460,7 @@ public class MainPresenterTests
         _messenger.Send(new DebugStateChangedMessage(DebugState.Running, DebugState.Idle));
 
         // Assert
-        _sut.Model.CanStop.Should().BeFalse();
+        _model.CanStop.Should().BeFalse();
     }
 
     [Test]
@@ -464,7 +470,7 @@ public class MainPresenterTests
         _messenger.Send(new DebugStateChangedMessage(DebugState.Running, DebugState.Paused));
 
         // Assert
-        _sut.Model.CanStep.Should().BeTrue();
+        _model.CanStep.Should().BeTrue();
     }
 
     [Test]
@@ -474,7 +480,7 @@ public class MainPresenterTests
         _messenger.Send(new DebugStateChangedMessage(DebugState.Idle, DebugState.Running));
 
         // Assert
-        _sut.Model.CanStep.Should().BeFalse();
+        _model.CanStep.Should().BeFalse();
     }
 
     #endregion
@@ -488,7 +494,7 @@ public class MainPresenterTests
         _messenger.Send(new StatusBarUpdateMessage("Custom status message"));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Custom status message");
+        _model.StatusText.Should().Be("Custom status message");
     }
 
     #endregion
@@ -499,52 +505,52 @@ public class MainPresenterTests
     public void OnZoomRequested_IncreasesZoomLevel()
     {
         // Arrange
-        _sut.Model.ZoomLevel = 100;
+        _model.ZoomLevel = 100;
 
         // Act
         _messenger.Send(new ZoomRequestedMessage(10));
 
         // Assert
-        _sut.Model.ZoomLevel.Should().Be(110);
+        _model.ZoomLevel.Should().Be(110);
     }
 
     [Test]
     public void OnZoomRequested_DecreasesZoomLevel()
     {
         // Arrange
-        _sut.Model.ZoomLevel = 100;
+        _model.ZoomLevel = 100;
 
         // Act
         _messenger.Send(new ZoomRequestedMessage(-10));
 
         // Assert
-        _sut.Model.ZoomLevel.Should().Be(90);
+        _model.ZoomLevel.Should().Be(90);
     }
 
     [Test]
     public void OnZoomRequested_ClampsToMinimum()
     {
         // Arrange
-        _sut.Model.ZoomLevel = 30;
+        _model.ZoomLevel = 30;
 
         // Act
         _messenger.Send(new ZoomRequestedMessage(-20));
 
         // Assert
-        _sut.Model.ZoomLevel.Should().Be(25);
+        _model.ZoomLevel.Should().Be(25);
     }
 
     [Test]
     public void OnZoomRequested_ClampsToMaximum()
     {
         // Arrange
-        _sut.Model.ZoomLevel = 240;
+        _model.ZoomLevel = 240;
 
         // Act
         _messenger.Send(new ZoomRequestedMessage(20));
 
         // Assert
-        _sut.Model.ZoomLevel.Should().Be(250);
+        _model.ZoomLevel.Should().Be(250);
     }
 
     #endregion
@@ -579,8 +585,8 @@ public class MainPresenterTests
         _messenger.Send(new RecentSolutionsChangedMessage());
 
         // Assert
-        _sut.Model.RecentSolutions.Should().HaveCount(1);
-        _sut.Model.RecentSolutions[0].FilePath.Should().Be("/path/to/new/solution.sln");
+        _model.RecentSolutions.Should().HaveCount(1);
+        _model.RecentSolutions[0].FilePath.Should().Be("/path/to/new/solution.sln");
     }
 
     #endregion
@@ -594,20 +600,20 @@ public class MainPresenterTests
         _messenger.Send(new ToolDownloadProgressMessage("netcoredbg", DownloadPhase.Downloading, 50, "Downloading netcoredbg..."));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Downloading netcoredbg...");
+        _model.StatusText.Should().Be("Downloading netcoredbg...");
     }
 
     [Test]
     public void OnToolDownloadProgress_DoesNotUpdateStatusText_WhenMessageIsNull()
     {
         // Arrange
-        _sut.Model.StatusText = "Initial status";
+        _model.StatusText = "Initial status";
 
         // Act
         _messenger.Send(new ToolDownloadProgressMessage("netcoredbg", DownloadPhase.Downloading, 50, null));
 
         // Assert
-        _sut.Model.StatusText.Should().Be("Initial status");
+        _model.StatusText.Should().Be("Initial status");
     }
 
     #endregion
@@ -723,21 +729,21 @@ public class MainPresenterTests
     public void OnCancelBuildRequested_CallsCancelBuild_WhenBuildInProgress()
     {
         // Arrange
-        _sut.Model.IsBuildInProgress = true;
+        _model.IsBuildInProgress = true;
 
         // Act
         _viewMock.Raise(v => v.CancelBuildRequested += null, this, EventArgs.Empty);
 
         // Assert
         _buildServiceMock.Verify(s => s.CancelBuild(), Times.Once);
-        _sut.Model.StatusText.Should().Be("Build cancelled");
+        _model.StatusText.Should().Be("Build cancelled");
     }
 
     [Test]
     public void OnCancelBuildRequested_DoesNothing_WhenNotBuilding()
     {
         // Arrange
-        _sut.Model.IsBuildInProgress = false;
+        _model.IsBuildInProgress = false;
 
         // Act
         _viewMock.Raise(v => v.CancelBuildRequested += null, this, EventArgs.Empty);
@@ -881,13 +887,13 @@ public class MainPresenterTests
     public void OnToggleThemeRequested_TogglesIsDarkTheme()
     {
         // Arrange
-        var initialValue = _sut.Model.IsDarkTheme;
+        var initialValue = _model.IsDarkTheme;
 
         // Act
         _viewMock.Raise(v => v.ToggleThemeRequested += null, this, EventArgs.Empty);
 
         // Assert
-        _sut.Model.IsDarkTheme.Should().Be(!initialValue);
+        _model.IsDarkTheme.Should().Be(!initialValue);
     }
 
     [Test]
@@ -897,7 +903,7 @@ public class MainPresenterTests
         _viewMock.Raise(v => v.SetZoomRequested += null, this, 150);
 
         // Assert
-        _sut.Model.ZoomLevel.Should().Be(150);
+        _model.ZoomLevel.Should().Be(150);
     }
 
     #endregion
@@ -969,14 +975,14 @@ public class MainPresenterTests
             new ChordStateChangedEventArgs(state));
 
         // Assert
-        _sut.Model.ChordStatusText.Should().Contain("Ctrl+K");
+        _model.ChordStatusText.Should().Contain("Ctrl+K");
     }
 
     [Test]
     public void OnChordStateChanged_ClearsChordStatusText_WhenNotWaitingForNextKey()
     {
         // Arrange
-        _sut.Model.ChordStatusText = "Previous chord";
+        _model.ChordStatusText = "Previous chord";
         var state = new ChordState(null, false);
 
         // Act
@@ -984,7 +990,7 @@ public class MainPresenterTests
             new ChordStateChangedEventArgs(state));
 
         // Assert
-        _sut.Model.ChordStatusText.Should().BeNull();
+        _model.ChordStatusText.Should().BeNull();
     }
 
     #endregion
@@ -1005,7 +1011,7 @@ public class MainPresenterTests
     public void CancelBuild_DoesNothing_WhenNotBuilding()
     {
         // Arrange
-        _sut.Model.IsBuildInProgress = false;
+        _model.IsBuildInProgress = false;
 
         // Act
         _sut.CancelBuild();
@@ -1018,14 +1024,14 @@ public class MainPresenterTests
     public void CancelBuild_CallsBuildService_WhenBuilding()
     {
         // Arrange
-        _sut.Model.IsBuildInProgress = true;
+        _model.IsBuildInProgress = true;
 
         // Act
         _sut.CancelBuild();
 
         // Assert
         _buildServiceMock.Verify(s => s.CancelBuild(), Times.Once);
-        _sut.Model.StatusText.Should().Be("Build cancelled");
+        _model.StatusText.Should().Be("Build cancelled");
     }
 
     [Test]

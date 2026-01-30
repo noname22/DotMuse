@@ -15,6 +15,7 @@ public class CallStackPresenterTests
     private readonly Mock<IDebugService> _debugServiceMock;
     private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
+    private readonly CallStackModel _model;
     private readonly CallStackPresenter _sut;
 
     public CallStackPresenterTests()
@@ -27,12 +28,14 @@ public class CallStackPresenterTests
 
         _messenger = new TestMessenger();
         _appModel = new AppModel();
+        _model = new CallStackModel();
 
         _sut = new CallStackPresenter(
             _viewMock.Object,
             _debugServiceMock.Object,
             _messenger,
-            _appModel);
+            _appModel,
+            _model);
     }
 
     #region Constructor Tests
@@ -41,7 +44,7 @@ public class CallStackPresenterTests
     public void Constructor_SetsModelAsViewDataContext()
     {
         // Assert
-        _viewMock.VerifySet(v => v.DataContext = _sut.Model, Times.Once);
+        _viewMock.VerifySet(v => v.DataContext = _model, Times.Once);
     }
 
     [Test]
@@ -142,7 +145,7 @@ public class CallStackPresenterTests
     {
         // Arrange
         var existingFrame = CreateStackFrameModel(filePath: "/old/file.cs", line: 1);
-        _sut.Model.Frames.Add(existingFrame);
+        _model.Frames.Add(existingFrame);
         _debugServiceMock
             .Setup(s => s.GetStackFramesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<StackFrame>());
@@ -152,7 +155,7 @@ public class CallStackPresenterTests
         await Task.Yield();
 
         // Assert
-        _sut.Model.Frames.Should().BeEmpty();
+        _model.Frames.Should().BeEmpty();
     }
 
     [Test]
@@ -187,9 +190,9 @@ public class CallStackPresenterTests
         await Task.Yield();
 
         // Assert
-        _sut.Model.Frames.Should().HaveCount(2);
-        _sut.Model.Frames[0].Name.Should().Be("Method1");
-        _sut.Model.Frames[1].Name.Should().Be("Method2");
+        _model.Frames.Should().HaveCount(2);
+        _model.Frames[0].Name.Should().Be("Method1");
+        _model.Frames[1].Name.Should().Be("Method2");
     }
 
     [Test]
@@ -210,8 +213,8 @@ public class CallStackPresenterTests
         await Task.Yield();
 
         // Assert
-        _sut.Model.SelectedFrame.Should().NotBeNull();
-        _sut.Model.SelectedFrame!.Name.Should().Be("Method1");
+        _model.SelectedFrame.Should().NotBeNull();
+        _model.SelectedFrame!.Name.Should().Be("Method1");
     }
 
     [Test]
@@ -221,14 +224,14 @@ public class CallStackPresenterTests
         _debugServiceMock
             .Setup(s => s.GetStackFramesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<StackFrame>());
-        _sut.Model.SelectedFrame = null;
+        _model.SelectedFrame = null;
 
         // Act
         _messenger.Send(new DebugStoppedMessage(StopReason.Breakpoint, 1, null));
         await Task.Yield();
 
         // Assert
-        _sut.Model.SelectedFrame.Should().BeNull();
+        _model.SelectedFrame.Should().BeNull();
     }
 
     #endregion
@@ -264,15 +267,15 @@ public class CallStackPresenterTests
     {
         // Arrange
         var frame = CreateStackFrameModel(filePath: "/path/file.cs", line: 10);
-        _sut.Model.Frames.Add(frame);
-        _sut.Model.SelectedFrame = frame;
+        _model.Frames.Add(frame);
+        _model.SelectedFrame = frame;
 
         // Act
         _messenger.Send(new DebugStateChangedMessage(DebugState.Running, DebugState.Idle));
 
         // Assert
-        _sut.Model.Frames.Should().BeEmpty();
-        _sut.Model.SelectedFrame.Should().BeNull();
+        _model.Frames.Should().BeEmpty();
+        _model.SelectedFrame.Should().BeNull();
     }
 
     #endregion

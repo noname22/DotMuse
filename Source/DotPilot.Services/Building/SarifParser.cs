@@ -2,7 +2,7 @@ using DotPilot.Models;
 using Microsoft.CodeAnalysis.Sarif;
 using Microsoft.Extensions.Logging;
 
-namespace DotPilot.Infrastructure.Build.Sarif;
+namespace DotPilot.Services.Building;
 
 internal static class SarifParser
 {

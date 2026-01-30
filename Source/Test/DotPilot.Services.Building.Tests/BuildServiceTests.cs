@@ -7,7 +7,7 @@ using DotPilot.Tests.Common;
 using Microsoft.Extensions.Logging;
 using Moq;
 
-namespace DotPilot.Infrastructure.Build.Tests;
+namespace DotPilot.Services.Building.Tests;
 
 public sealed class BuildServiceTests : IDisposable
 {

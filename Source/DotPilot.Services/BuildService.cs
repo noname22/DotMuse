@@ -3,6 +3,7 @@ using System.Text;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Models;
+using DotPilot.Services.Building;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Services;

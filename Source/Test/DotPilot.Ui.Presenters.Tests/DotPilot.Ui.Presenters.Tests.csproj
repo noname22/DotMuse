@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\DotPilot.Services\DotPilot.Services.csproj" />
     <ProjectReference Include="..\..\DotPilot.Ui.Presenters\DotPilot.Ui.Presenters.csproj" />
     <ProjectReference Include="..\DotPilot.Tests.Common\DotPilot.Tests.Common.csproj" />
   </ItemGroup>

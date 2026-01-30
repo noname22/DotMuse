@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\DotPilot.Abstractions\DotPilot.Abstractions.csproj" />
+    <ProjectReference Include="..\DotPilot.Core\DotPilot.Core.csproj" />
+    <ProjectReference Include="..\DotPilot.Infrastructure.Debugger\DotPilot.Infrastructure.Debugger.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" />
+    <PackageReference Include="Microsoft.VisualStudio.SolutionPersistence" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Sarif.Sdk" />
+    <PackageReference Include="Tomlyn" />
+  </ItemGroup>
+
+</Project>

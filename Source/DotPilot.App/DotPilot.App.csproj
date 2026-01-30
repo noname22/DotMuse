@@ -8,8 +8,7 @@
     <ProjectReference Include="..\DotPilot.Ui.Abstractions\DotPilot.Ui.Abstractions.csproj" />
     <ProjectReference Include="..\DotPilot.Ui.Views\DotPilot.Ui.Views.csproj" />
     <ProjectReference Include="..\DotPilot.Resources\DotPilot.Resources.csproj" />
-    <ProjectReference Include="..\DotPilot.Infrastructure.Build\DotPilot.Infrastructure.Build.csproj" />
-    <ProjectReference Include="..\DotPilot.Infrastructure.Debugger\DotPilot.Infrastructure.Debugger.csproj" />
+    <ProjectReference Include="..\DotPilot.Services\DotPilot.Services.csproj" />
   </ItemGroup>
 
   <ItemGroup>

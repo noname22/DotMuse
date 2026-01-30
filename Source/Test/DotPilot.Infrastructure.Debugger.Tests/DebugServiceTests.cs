@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using DotPilot.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Services;
 using DotPilot.Tests.Common;
 using Microsoft.Extensions.Logging;
 using Moq;

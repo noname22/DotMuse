@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Services;
 using DotPilot.Tests.Common;
 
 namespace DotPilot.Infrastructure.Debugger.Tests;

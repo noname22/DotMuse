@@ -16,7 +16,7 @@ using Location = DotPilot.Models.Location;
 using DotPilot.Ui.Views.Editor.Completion;
 using DotPilot.Ui.Views.Editor.Navigation;
 using DotPilot.Ui.Views.Editor.SignatureHelp;
-using DotPilot.Infrastructure.LanguageServices;
+using DotPilot.Services.Roslyn;
 
 namespace DotPilot.Ui.Views.Editor;
 

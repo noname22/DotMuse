@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Services;
+using DotPilot.Services;
 
 namespace DotPilot.Core.Tests.Services;
 

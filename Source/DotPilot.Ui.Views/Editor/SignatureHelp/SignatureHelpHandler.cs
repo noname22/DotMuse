@@ -1,7 +1,7 @@
 using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
 using DotPilot.Models;
-using DotPilot.Infrastructure.LanguageServices;
+using DotPilot.Services.Roslyn;
 
 namespace DotPilot.Ui.Views.Editor.SignatureHelp;
 

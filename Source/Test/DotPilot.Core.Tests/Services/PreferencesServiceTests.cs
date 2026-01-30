@@ -2,7 +2,7 @@ using System.IO.Abstractions;
 using AwesomeAssertions;
 using DotPilot.Models;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Services;
+using DotPilot.Services;
 using Moq;
 
 namespace DotPilot.Core.Tests.Services;

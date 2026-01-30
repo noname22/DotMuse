@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
-using DotPilot.Infrastructure.LanguageServices;
-using DotPilot.Infrastructure.Workspace;
+using DotPilot.Services;
+using DotPilot.Services.Roslyn;
 using DotPilot.Models;
 using DotPilot.Tests.Common;
 using DotPilot.Ui.Abstractions;

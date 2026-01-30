@@ -11,13 +11,17 @@ using DotPilot.Abstractions.Messaging;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Views.Factories;
 using DotPilot.Models;
-using DotPilot.Presenters;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Views.Factories;
 
 public class DocumentDockFactory : Factory, IDocumentDockFactory
 {
+    private readonly ISolutionExplorerView _solutionExplorerView;
+    private readonly IErrorListView _errorListView;
+    private readonly IOutputView _buildOutputView;
+    private readonly IOutputView _debugOutputView;
+    private readonly ICallStackView _callStackView;
+    private readonly ILocalsView _localsView;
     private readonly IServiceProvider _services;
     private readonly IDocumentService _documentService;
     private readonly IMessenger _messenger;
@@ -31,11 +35,23 @@ public class DocumentDockFactory : Factory, IDocumentDockFactory
     private Document? _welcomeWrapper;
 
     public DocumentDockFactory(
+        ISolutionExplorerView solutionExplorerView,
+        IErrorListView errorListView,
+        IOutputView buildOutputView,
+        IOutputView debugOutputView,
+        ICallStackView callStackView,
+        ILocalsView localsView,
         IServiceProvider services,
         IDocumentService documentService,
         IMessenger messenger,
         IRecentSolutionsService recentSolutionsService)
     {
+        _solutionExplorerView = solutionExplorerView;
+        _errorListView = errorListView;
+        _buildOutputView = buildOutputView;
+        _debugOutputView = debugOutputView;
+        _callStackView = callStackView;
+        _localsView = localsView;
         _services = services;
         _documentService = documentService;
         _messenger = messenger;
@@ -47,71 +63,64 @@ public class DocumentDockFactory : Factory, IDocumentDockFactory
 
     public override IRootDock CreateLayout()
     {
-        var solutionExplorerPresenter = _services.GetRequiredService<SolutionExplorerPresenter>();
-        var errorListPresenter = _services.GetRequiredService<ErrorListPresenter>();
-        var buildOutputPresenter = _services.GetRequiredService<BuildOutputPresenter>();
-        var debugOutputPresenter = _services.GetRequiredService<DebugOutputPresenter>();
-        var callStackPresenter = _services.GetRequiredService<CallStackPresenter>();
-        var localsPresenter = _services.GetRequiredService<LocalsPresenter>();
-
         var solutionExplorer = new Tool
         {
-            Id = solutionExplorerPresenter.View.Id,
-            Title = solutionExplorerPresenter.View.Title,
-            Content = solutionExplorerPresenter.View as Control,
-            CanClose = true,
-            CanPin = true,
-            CanFloat = true
+            Id = _solutionExplorerView.Id,
+            Title = _solutionExplorerView.Title,
+            Content = _solutionExplorerView as Control,
+            CanClose = _solutionExplorerView.CanClose,
+            CanPin = _solutionExplorerView.CanPin,
+            CanFloat = _solutionExplorerView.CanFloat
         };
 
         var errorList = new Tool
         {
-            Id = errorListPresenter.View.Id,
-            Title = errorListPresenter.View.Title,
-            Content = errorListPresenter.View as Control,
-            CanClose = true,
-            CanPin = true,
-            CanFloat = true
+            Id = _errorListView.Id,
+            Title = _errorListView.Title,
+            Content = _errorListView as Control,
+            CanClose = _errorListView.CanClose,
+            CanPin = _errorListView.CanPin,
+            CanFloat = _errorListView.CanFloat
         };
 
         var buildOutput = new Tool
         {
-            Id = buildOutputPresenter.View.Id,
-            Title = buildOutputPresenter.View.Title,
-            Content = buildOutputPresenter.View as Control,
-            CanClose = true,
-            CanPin = true,
-            CanFloat = true
+            Id = _buildOutputView.Id,
+            Title = _buildOutputView.Title,
+            Content = _buildOutputView as Control,
+            CanClose = _buildOutputView.CanClose,
+            CanPin = _buildOutputView.CanPin,
+            CanFloat = _buildOutputView.CanFloat
         };
 
         var debugOutput = new Tool
         {
-            Id = debugOutputPresenter.View.Id,
-            Title = debugOutputPresenter.View.Title,
-            Content = debugOutputPresenter.View as Control,
-            CanClose = true,
-            CanPin = true,
-            CanFloat = true
+            Id = _debugOutputView.Id,
+            Title = _debugOutputView.Title,
+            Content = _debugOutputView as Control,
+            CanClose = _debugOutputView.CanClose,
+            CanPin = _debugOutputView.CanPin,
+            CanFloat = _debugOutputView.CanFloat
         };
 
         var callStack = new Tool
         {
-            Id = callStackPresenter.View.Id,
-            Title = callStackPresenter.View.Title,
-            Content = callStackPresenter.View as Control,
-            CanClose = true,
-            CanPin = true,
-            CanFloat = true
+            Id = _callStackView.Id,
+            Title = _callStackView.Title,
+            Content = _callStackView as Control,
+            CanClose = _callStackView.CanClose,
+            CanPin = _callStackView.CanPin,
+            CanFloat = _callStackView.CanFloat
         };
 
         var locals = new Tool
         {
-            Id = localsPresenter.View.Id,
-            Title = localsPresenter.View.Title,
-            Content = localsPresenter.View as Control,
-            CanClose = true,
-            CanPin = true,
-            CanFloat = true
+            Id = _localsView.Id,
+            Title = _localsView.Title,
+            Content = _localsView as Control,
+            CanClose = _localsView.CanClose,
+            CanPin = _localsView.CanPin,
+            CanFloat = _localsView.CanFloat
         };
 
         _welcomeModel = CreateWelcomeModel();

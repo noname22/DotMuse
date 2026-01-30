@@ -82,7 +82,21 @@ internal static class ServiceConfiguration
     {
         services.AddSingleton<DocumentDockFactory>(sp =>
         {
+            // Get views via their presenter singletons
+            var solutionExplorerView = sp.GetRequiredService<SolutionExplorerPresenter>().View;
+            var errorListView = sp.GetRequiredService<ErrorListPresenter>().View;
+            var buildOutputView = sp.GetRequiredService<BuildOutputPresenter>().View;
+            var debugOutputView = sp.GetRequiredService<DebugOutputPresenter>().View;
+            var callStackView = sp.GetRequiredService<CallStackPresenter>().View;
+            var localsView = sp.GetRequiredService<LocalsPresenter>().View;
+
             var factory = new DocumentDockFactory(
+                solutionExplorerView,
+                errorListView,
+                buildOutputView,
+                debugOutputView,
+                callStackView,
+                localsView,
                 sp,
                 sp.GetRequiredService<IDocumentService>(),
                 sp.GetRequiredService<IMessenger>(),

@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\DotPilot.Presenters\DotPilot.Presenters.csproj" />
     <ProjectReference Include="..\DotPilot.Resources\DotPilot.Resources.csproj" />
+    <ProjectReference Include="..\DotPilot.Abstractions\DotPilot.Abstractions.csproj" />
+    <ProjectReference Include="..\DotPilot.Models\DotPilot.Models.csproj" />
+    <ProjectReference Include="..\DotPilot.Services\DotPilot.Services.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -16,6 +18,7 @@
     <PackageReference Include="Dock.Model" />
     <PackageReference Include="Dock.Model.Avalonia" />
     <PackageReference Include="Material.Icons.Avalonia" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
 
 </Project>

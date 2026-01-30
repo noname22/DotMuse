@@ -970,6 +970,39 @@ public class MainPresenterTests
 
     #endregion
 
+    #region Shortcut Manager Event Tests
+
+    [Test]
+    public void OnChordStateChanged_UpdatesChordStatusText_WhenWaitingForNextKey()
+    {
+        // Arrange
+        var state = new ChordState("Ctrl+K", true);
+
+        // Act
+        _shortcutManagerMock.Raise(s => s.ChordStateChanged += null, this,
+            new ChordStateChangedEventArgs(state));
+
+        // Assert
+        _sut.Model.ChordStatusText.Should().Contain("Ctrl+K");
+    }
+
+    [Test]
+    public void OnChordStateChanged_ClearsChordStatusText_WhenNotWaitingForNextKey()
+    {
+        // Arrange
+        _sut.Model.ChordStatusText = "Previous chord";
+        var state = new ChordState(null, false);
+
+        // Act
+        _shortcutManagerMock.Raise(s => s.ChordStateChanged += null, this,
+            new ChordStateChangedEventArgs(state));
+
+        // Assert
+        _sut.Model.ChordStatusText.Should().BeNull();
+    }
+
+    #endregion
+
     #region Public Method Tests
 
     [Test]
@@ -1007,65 +1040,6 @@ public class MainPresenterTests
         // Assert
         _buildServiceMock.Verify(s => s.CancelBuild(), Times.Once);
         _sut.Model.StatusText.Should().Be("Build cancelled");
-    }
-
-    [Test]
-    public void SetZoom_UpdatesModelZoomLevel()
-    {
-        // Act
-        _sut.SetZoom(125);
-
-        // Assert
-        _sut.Model.ZoomLevel.Should().Be(125);
-    }
-
-    [Test]
-    public void CanNavigateBack_ReturnsServiceValue()
-    {
-        // Arrange
-        _navigationHistoryServiceMock.Setup(s => s.CanGoBack).Returns(true);
-
-        // Act
-        var result = _sut.CanNavigateBack();
-
-        // Assert
-        result.Should().BeTrue();
-    }
-
-    [Test]
-    public void CanNavigateForward_ReturnsServiceValue()
-    {
-        // Arrange
-        _navigationHistoryServiceMock.Setup(s => s.CanGoForward).Returns(true);
-
-        // Act
-        var result = _sut.CanNavigateForward();
-
-        // Assert
-        result.Should().BeTrue();
-    }
-
-    [Test]
-    public void UpdateChordStatus_SetsChordStatusText()
-    {
-        // Act
-        _sut.UpdateChordStatus("Ctrl+K");
-
-        // Assert
-        _sut.Model.ChordStatusText.Should().Be("Ctrl+K");
-    }
-
-    [Test]
-    public void UpdateChordStatus_ClearsChordStatusText_WhenNull()
-    {
-        // Arrange
-        _sut.Model.ChordStatusText = "Ctrl+K";
-
-        // Act
-        _sut.UpdateChordStatus(null);
-
-        // Assert
-        _sut.Model.ChordStatusText.Should().BeNull();
     }
 
     [Test]
@@ -1110,74 +1084,6 @@ public class MainPresenterTests
         // Assert
         result.FilePath.Should().BeNull();
         result.WindowName.Should().Be("SolutionExplorer");
-    }
-
-    [Test]
-    public void ToggleTheme_TogglesIsDarkTheme()
-    {
-        // Arrange
-        var initialValue = _sut.Model.IsDarkTheme;
-
-        // Act
-        _sut.ToggleTheme();
-
-        // Assert
-        _sut.Model.IsDarkTheme.Should().Be(!initialValue);
-    }
-
-    [Test]
-    public void ShowSolutionExplorer_ActivatesDockable()
-    {
-        // Act
-        _sut.ShowSolutionExplorer();
-
-        // Assert
-        _dockServiceMock.Verify(s => s.ActivateDockable("SolutionExplorer"), Times.Once);
-    }
-
-    [Test]
-    public void ShowErrorList_ActivatesDockable()
-    {
-        // Act
-        _sut.ShowErrorList();
-
-        // Assert
-        _dockServiceMock.Verify(s => s.ActivateDockable("ErrorList"), Times.Once);
-    }
-
-    [Test]
-    public void ShowBuildOutput_ActivatesDockable()
-    {
-        // Act
-        _sut.ShowBuildOutput();
-
-        // Assert
-        _dockServiceMock.Verify(s => s.ActivateDockable("BuildOutput"), Times.Once);
-    }
-
-    [Test]
-    public void ShowDebugOutput_ActivatesDockable()
-    {
-        // Act
-        _sut.ShowDebugOutput();
-
-        // Assert
-        _dockServiceMock.Verify(s => s.ActivateDockable("DebugOutput"), Times.Once);
-    }
-
-    [Test]
-    public void Exit_SendsCloseWindowMessage()
-    {
-        // Arrange
-        CloseWindowRequestedMessage? capturedMessage = null;
-        var recipient = new object();
-        _messenger.Register<CloseWindowRequestedMessage>(recipient, msg => capturedMessage = msg);
-
-        // Act
-        _sut.Exit();
-
-        // Assert
-        capturedMessage.Should().NotBeNull();
     }
 
     #endregion

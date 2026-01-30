@@ -4,8 +4,10 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
+using DotPilot.Abstractions.Views;
 using DotPilot.Models;
 using DotPilot.Views.Factories;
+using Moq;
 
 namespace DotPilot.Views.Tests.Factories;
 
@@ -18,7 +20,17 @@ public class TestableDocumentDockFactory : DocumentDockFactory
         IDocumentService documentService,
         IMessenger messenger,
         IRecentSolutionsService recentSolutionsService)
-        : base(CreateMinimalServiceProvider(), documentService, messenger, recentSolutionsService)
+        : base(
+            CreateMockView<ISolutionExplorerView>(),
+            CreateMockView<IErrorListView>(),
+            CreateMockView<IOutputView>(),
+            CreateMockView<IOutputView>(),
+            CreateMockView<ICallStackView>(),
+            CreateMockView<ILocalsView>(),
+            CreateMinimalServiceProvider(),
+            documentService,
+            messenger,
+            recentSolutionsService)
     {
         _testDocumentDock = new DocumentDock
         {
@@ -52,9 +64,17 @@ public class TestableDocumentDockFactory : DocumentDockFactory
         documentDockField.SetValue(this, _testDocumentDock);
     }
 
-    private static IServiceProvider CreateMinimalServiceProvider()
+    private static IServiceProvider CreateMinimalServiceProvider() => new MinimalServiceProvider();
+
+    private static T CreateMockView<T>() where T : class, IDockableView
     {
-        return new MinimalServiceProvider();
+        var mock = new Mock<T>();
+        mock.Setup(v => v.Id).Returns(typeof(T).Name);
+        mock.Setup(v => v.Title).Returns(typeof(T).Name);
+        mock.Setup(v => v.CanClose).Returns(true);
+        mock.Setup(v => v.CanFloat).Returns(true);
+        mock.Setup(v => v.CanPin).Returns(true);
+        return mock.Object;
     }
 
     public override IRootDock CreateLayout()

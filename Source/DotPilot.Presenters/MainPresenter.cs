@@ -778,35 +778,17 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _breakpointService.ToggleBreakpoint(_trackedDocument.FilePath, _trackedDocument.CaretLine);
     }
 
-    public void ToggleTheme()
-    {
-        Model.IsDarkTheme = !Model.IsDarkTheme;
-    }
+    private void ToggleTheme() => Model.IsDarkTheme = !Model.IsDarkTheme;
 
-    public void ShowSolutionExplorer()
-    {
-        _dockService.ActivateDockable("SolutionExplorer");
-    }
+    private void ShowSolutionExplorer() => _dockService.ActivateDockable("SolutionExplorer");
 
-    public void ShowErrorList()
-    {
-        _dockService.ActivateDockable("ErrorList");
-    }
+    private void ShowErrorList() => _dockService.ActivateDockable("ErrorList");
 
-    public void ShowBuildOutput()
-    {
-        _dockService.ActivateDockable("BuildOutput");
-    }
+    private void ShowBuildOutput() => _dockService.ActivateDockable("BuildOutput");
 
-    public void ShowDebugOutput()
-    {
-        _dockService.ActivateDockable("DebugOutput");
-    }
+    private void ShowDebugOutput() => _dockService.ActivateDockable("DebugOutput");
 
-    public void Exit()
-    {
-        _messenger.Send(new CloseWindowRequestedMessage());
-    }
+    private void Exit() => _messenger.Send(new CloseWindowRequestedMessage());
 
     private void ApplyZoomToAllDocuments()
     {
@@ -817,10 +799,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         }
     }
 
-    public void SetZoom(int level)
-    {
-        Model.ZoomLevel = level;
-    }
+    private void SetZoom(int level) => Model.ZoomLevel = level;
 
     public async Task NavigateBackAsync()
     {
@@ -842,8 +821,6 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         }
     }
 
-    public bool CanNavigateBack() => _navigationHistoryService.CanGoBack;
-
     public async Task NavigateForwardAsync()
     {
         var current = GetCurrentNavigationEntry();
@@ -864,16 +841,9 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         }
     }
 
-    public bool CanNavigateForward() => _navigationHistoryService.CanGoForward;
-
     private async Task NavigateToEntryAsync(NavigationHistoryEntry entry)
     {
         var location = new Location(entry.FilePath, entry.Line, entry.Column, entry.Line, entry.Column);
         await NavigateToLocationAsync(location);
-    }
-
-    public void UpdateChordStatus(string? text)
-    {
-        Model.ChordStatusText = text;
     }
 }

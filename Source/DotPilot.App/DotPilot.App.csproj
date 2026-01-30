@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DotPilot.Views\DotPilot.Views.csproj" />
+    <ProjectReference Include="..\DotPilot.Presenters\DotPilot.Presenters.csproj" />
     <ProjectReference Include="..\DotPilot.Resources\DotPilot.Resources.csproj" />
     <ProjectReference Include="..\DotPilot.Services\DotPilot.Services.csproj" />
   </ItemGroup>

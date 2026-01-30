@@ -1146,6 +1146,163 @@ public class SolutionExplorerPresenterTests
 
     #endregion
 
+    #region EditingNameChanged Tests
+
+    [Test]
+    public void OnEditingNameChanged_SetsValidationError_WhenNameIsEmpty()
+    {
+        // Arrange
+        var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile);
+        var args = new EditingNameChangedEventArgs(node, "");
+
+        // Act
+        _viewMock.Raise(v => v.EditingNameChanged += null, this, args);
+
+        // Assert
+        node.HasValidationError.Should().BeTrue();
+        node.ValidationMessage.Should().Be("Name cannot be empty");
+    }
+
+    [Test]
+    public void OnEditingNameChanged_SetsValidationError_WhenNameIsWhitespace()
+    {
+        // Arrange
+        var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile);
+        var args = new EditingNameChangedEventArgs(node, "   ");
+
+        // Act
+        _viewMock.Raise(v => v.EditingNameChanged += null, this, args);
+
+        // Assert
+        node.HasValidationError.Should().BeTrue();
+        node.ValidationMessage.Should().Be("Name cannot be empty");
+    }
+
+    [Test]
+    [Arguments("/")]
+    [Arguments("\0")]
+    public void OnEditingNameChanged_SetsValidationError_WhenNameContainsInvalidChars(string invalidChar)
+    {
+        // Arrange
+        var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile);
+        var args = new EditingNameChangedEventArgs(node, $"invalid{invalidChar}name");
+
+        // Act
+        _viewMock.Raise(v => v.EditingNameChanged += null, this, args);
+
+        // Assert
+        node.HasValidationError.Should().BeTrue();
+        node.ValidationMessage.Should().Be("Name contains invalid characters");
+    }
+
+    [Test]
+    public void OnEditingNameChanged_SetsValidationError_WhenFileExists()
+    {
+        // Arrange
+        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
+        var node = CreateTestNode("OldName.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/OldName.cs", parent);
+        node.IsNew = true;
+        parent.Children.Add(node);
+
+        _fileMock.Setup(f => f.Exists("/path/to/Parent/NewName.cs")).Returns(true);
+
+        var args = new EditingNameChangedEventArgs(node, "NewName.cs");
+
+        // Act
+        _viewMock.Raise(v => v.EditingNameChanged += null, this, args);
+
+        // Assert
+        node.HasValidationError.Should().BeTrue();
+        node.ValidationMessage.Should().Be("A file with this name already exists");
+    }
+
+    [Test]
+    public void OnEditingNameChanged_SetsValidationError_WhenDirectoryExists()
+    {
+        // Arrange
+        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
+        var node = CreateTestNode("OldFolder", SolutionNodeKind.Folder, "/path/to/Parent/OldFolder", parent);
+        node.IsNew = true;
+        parent.Children.Add(node);
+
+        _directoryMock.Setup(d => d.Exists("/path/to/Parent/NewFolder")).Returns(true);
+
+        var args = new EditingNameChangedEventArgs(node, "NewFolder");
+
+        // Act
+        _viewMock.Raise(v => v.EditingNameChanged += null, this, args);
+
+        // Assert
+        node.HasValidationError.Should().BeTrue();
+        node.ValidationMessage.Should().Be("A folder with this name already exists");
+    }
+
+    [Test]
+    public void OnEditingNameChanged_SetsValidationError_WhenProjectDirectoryExists()
+    {
+        // Arrange
+        var projectId = Guid.NewGuid();
+        var node = new SolutionTreeNodeModel("OldProject", "/path/to/OldProject/OldProject.csproj", SolutionNodeKind.Project, null, projectId);
+        node.IsNew = true;
+
+        _directoryMock.Setup(d => d.Exists("/path/to/NewProject")).Returns(true);
+
+        var args = new EditingNameChangedEventArgs(node, "NewProject");
+
+        // Act
+        _viewMock.Raise(v => v.EditingNameChanged += null, this, args);
+
+        // Assert
+        node.HasValidationError.Should().BeTrue();
+        node.ValidationMessage.Should().Be("A project with this name already exists");
+    }
+
+    [Test]
+    public void OnEditingNameChanged_ClearsValidationError_WhenNameIsValid()
+    {
+        // Arrange
+        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
+        var node = CreateTestNode("OldName.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/OldName.cs", parent);
+        node.IsNew = true;
+        node.HasValidationError = true;
+        node.ValidationMessage = "Previous error";
+        parent.Children.Add(node);
+
+        _fileMock.Setup(f => f.Exists("/path/to/Parent/ValidName.cs")).Returns(false);
+        _directoryMock.Setup(d => d.Exists("/path/to/Parent/ValidName.cs")).Returns(false);
+
+        var args = new EditingNameChangedEventArgs(node, "ValidName.cs");
+
+        // Act
+        _viewMock.Raise(v => v.EditingNameChanged += null, this, args);
+
+        // Assert
+        node.HasValidationError.Should().BeFalse();
+        node.ValidationMessage.Should().BeNull();
+    }
+
+    [Test]
+    public void OnEditingNameChanged_SkipsExistenceCheck_WhenNameUnchanged()
+    {
+        // Arrange
+        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
+        var node = CreateTestNode("SameName.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/SameName.cs", parent);
+        parent.Children.Add(node);
+
+        var args = new EditingNameChangedEventArgs(node, "SameName.cs");
+
+        // Act
+        _viewMock.Raise(v => v.EditingNameChanged += null, this, args);
+
+        // Assert
+        _fileMock.Verify(f => f.Exists(It.IsAny<string>()), Times.Never);
+        _directoryMock.Verify(d => d.Exists(It.IsAny<string>()), Times.Never);
+        node.HasValidationError.Should().BeFalse();
+        node.ValidationMessage.Should().BeNull();
+    }
+
+    #endregion
+
     #region Helper Methods
 
     private static SolutionInfo CreateTestSolution(string name, IReadOnlyList<ProjectInfo>? projects = null)

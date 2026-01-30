@@ -20,6 +20,7 @@ public interface ISolutionExplorerView : IDockableView
     event EventHandler<SolutionTreeNodeModel>? NodeDoubleClicked;
     event EventHandler<InlineEditCompletedEventArgs>? InlineEditCompleted;
     event EventHandler<SolutionTreeNodeModel>? InlineEditCancelled;
+    event EventHandler<EditingNameChangedEventArgs>? EditingNameChanged;
 
     event EventHandler? CopyRequested;
     event EventHandler? CutRequested;

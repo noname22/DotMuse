@@ -55,6 +55,7 @@ public class SolutionExplorerPresenter
         _view.NodeDoubleClicked += OnViewNodeDoubleClicked;
         _view.InlineEditCompleted += OnViewInlineEditCompleted;
         _view.InlineEditCancelled += OnViewInlineEditCancelled;
+        _view.EditingNameChanged += OnViewEditingNameChanged;
         _view.CopyRequested += OnViewCopyRequested;
         _view.CutRequested += OnViewCutRequested;
         _view.PasteRequested += OnViewPasteRequested;
@@ -596,6 +597,57 @@ public class SolutionExplorerPresenter
     {
         if (node.IsNew)
             node.Remove();
+    }
+
+    private void OnViewEditingNameChanged(object? sender, EditingNameChangedEventArgs e)
+    {
+        var node = e.Node;
+        node.HasValidationError = false;
+        node.ValidationMessage = null;
+
+        var name = e.CurrentText.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            node.HasValidationError = true;
+            node.ValidationMessage = "Name cannot be empty";
+            return;
+        }
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        if (name.IndexOfAny(invalidChars) >= 0)
+        {
+            node.HasValidationError = true;
+            node.ValidationMessage = "Name contains invalid characters";
+            return;
+        }
+
+        if (node.IsNew || name != node.Name)
+        {
+            if (node.IsProject)
+            {
+                var projectDir = Path.GetDirectoryName(node.FilePath)!;
+                var projectParentDir = Path.GetDirectoryName(projectDir)!;
+                var newProjectDir = Path.Combine(projectParentDir, name);
+                if (_fs.Directory.Exists(newProjectDir))
+                {
+                    node.HasValidationError = true;
+                    node.ValidationMessage = "A project with this name already exists";
+                }
+            }
+            else
+            {
+                var parentPath = node.Parent?.IsProject == true
+                    ? Path.GetDirectoryName(node.Parent.FilePath)!
+                    : node.Parent?.FilePath ?? string.Empty;
+                var newPath = Path.Combine(parentPath, name);
+                if (_fs.File.Exists(newPath) || _fs.Directory.Exists(newPath))
+                {
+                    node.HasValidationError = true;
+                    node.ValidationMessage = node.IsDirectory ? "A folder with this name already exists" : "A file with this name already exists";
+                }
+            }
+        }
     }
 
     private async Task DeleteProjectAsync(SolutionTreeNodeModel node)

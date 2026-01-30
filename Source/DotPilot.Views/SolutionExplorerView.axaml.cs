@@ -4,7 +4,6 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DotPilot.Models;
-using DotPilot.Models.Extensions;
 using DotPilot.Abstractions.Views;
 using Material.Icons;
 using Material.Icons.Avalonia;
@@ -28,6 +27,7 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
     public event EventHandler<SolutionTreeNodeModel>? NodeDoubleClicked;
     public event EventHandler<InlineEditCompletedEventArgs>? InlineEditCompleted;
     public event EventHandler<SolutionTreeNodeModel>? InlineEditCancelled;
+    public event EventHandler<EditingNameChangedEventArgs>? EditingNameChanged;
     public event EventHandler? CopyRequested;
     public event EventHandler? CutRequested;
     public event EventHandler<SolutionTreeNodeModel?>? PasteRequested;
@@ -197,10 +197,7 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
                     SelectFileNameWithoutExtension(editTextBox, node.Name);
             }
 
-            var parentPath = node.Parent?.IsProject == true
-                ? Path.GetDirectoryName(node.Parent.FilePath)!
-                : node.Parent?.FilePath ?? string.Empty;
-            node.ValidateEditingName(parentPath, editTextBox.Text);
+            EditingNameChanged?.Invoke(this, new EditingNameChangedEventArgs(node, editTextBox.Text ?? string.Empty));
         }, DispatcherPriority.Background);
     }
 
@@ -527,18 +524,13 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
         }
     }
 
-    private static void OnEditTextBoxTextChanged(object? sender, TextChangedEventArgs e)
+    private void OnEditTextBoxTextChanged(object? sender, TextChangedEventArgs e)
     {
         if (e.Source is not TextBox textBox)
             return;
 
         if (textBox.DataContext is SolutionTreeNodeModel nodeModel && nodeModel.IsEditing)
-        {
-            var parentPath = nodeModel.Parent?.IsProject == true
-                ? Path.GetDirectoryName(nodeModel.Parent.FilePath)!
-                : nodeModel.Parent?.FilePath ?? string.Empty;
-            nodeModel.ValidateEditingName(parentPath, textBox.Text);
-        }
+            EditingNameChanged?.Invoke(this, new EditingNameChangedEventArgs(nodeModel, textBox.Text ?? string.Empty));
     }
 
     private static void OnEditTextBoxKeyDown(object? sender, KeyEventArgs e)

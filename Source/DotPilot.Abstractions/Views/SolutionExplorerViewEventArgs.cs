@@ -32,3 +32,9 @@ public sealed class PasteConflictEventArgs(IReadOnlyList<string> conflictingName
     public IReadOnlyList<string> ConflictingNames { get; } = conflictingNames;
     public OverwriteChoice Choice { get; set; } = OverwriteChoice.Cancel;
 }
+
+public sealed class EditingNameChangedEventArgs(SolutionTreeNodeModel node, string currentText) : EventArgs
+{
+    public SolutionTreeNodeModel Node { get; } = node;
+    public string CurrentText { get; } = currentText;
+}

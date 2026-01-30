@@ -80,6 +80,13 @@ The public API of a class should adhere to:
 
 Tests are consumers of your code like any other—they should verify what a class does through its public API, not how it does it internally. When tests depend on implementation details, they break during refactoring even when behavior is unchanged, turning your test suite into an obstacle rather than a safety net. If something feels too complex to test through the public interface, that's usually a signal to extract it into its own class with its own API—not to expose internals for testing. The "unit" in unit test is a unit of behavior, not a class or method.
 
+## Namespace Naming
+
+- **Gerund for concern areas** (`Threading`, `Logging`, `Debugging`) — noun for focused components (`Workspace`)
+- **Plural for collections of types** (`Views`, `Services`, `Collections`)
+- **Don't match type names** — avoid `Foo.Widget` containing class `Widget`
+- **Avoid generic names** — no `Utilities`, `Helpers`, `Common`
+
 ## Key Technologies
 
 - **Avalonia 11.x** - Cross-platform XAML UI framework

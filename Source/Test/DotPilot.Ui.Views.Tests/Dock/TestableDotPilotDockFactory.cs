@@ -4,7 +4,7 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
-using DotPilot.Ui.Models.Documents;
+using DotPilot.Models;
 using DotPilot.Ui.Views.Dock;
 
 namespace DotPilot.Ui.Views.Tests.Dock;

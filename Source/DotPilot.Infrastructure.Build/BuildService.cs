@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Text;
-using DotPilot.Infrastructure.Build.Sarif;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Infrastructure.Build.Sarif;
+using DotPilot.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Infrastructure.Build;

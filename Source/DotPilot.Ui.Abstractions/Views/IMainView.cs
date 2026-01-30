@@ -1,5 +1,5 @@
 using Avalonia.Input;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 
 namespace DotPilot.Ui.Abstractions.Views;
 

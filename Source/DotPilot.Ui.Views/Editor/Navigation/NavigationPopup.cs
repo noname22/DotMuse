@@ -8,7 +8,7 @@ using Avalonia.Media;
 using AvaloniaEdit;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Document;
-using Location = DotPilot.Abstractions.Models.Location;
+using Location = DotPilot.Models.Location;
 
 namespace DotPilot.Ui.Views.Editor.Navigation;
 

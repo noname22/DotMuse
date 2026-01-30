@@ -7,7 +7,7 @@ using Avalonia.Interactivity;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.TextMate;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using DotPilot.Ui.Abstractions.Services;
 using TextMateSharp.Grammars;
 

@@ -1,13 +1,13 @@
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Infrastructure.Workspace;
+using DotPilot.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.Extensions.Logging;
 using RoslynLocation = Microsoft.CodeAnalysis.Location;
 using RoslynSymbolKind = Microsoft.CodeAnalysis.SymbolKind;
-using ModelLocation = DotPilot.Abstractions.Models.Location;
-using ModelSymbolKind = DotPilot.Abstractions.Models.SymbolKind;
+using ModelLocation = DotPilot.Models.Location;
+using ModelSymbolKind = DotPilot.Models.SymbolKind;
 
 namespace DotPilot.Infrastructure.LanguageServices;
 

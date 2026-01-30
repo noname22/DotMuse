@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Media;
 using AvaloniaEdit.Rendering;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 
 namespace DotPilot.Ui.Views.Editor;
 

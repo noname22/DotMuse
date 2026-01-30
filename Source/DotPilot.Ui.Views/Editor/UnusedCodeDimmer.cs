@@ -1,7 +1,7 @@
 using Avalonia.Media;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 
 namespace DotPilot.Ui.Views.Editor;
 

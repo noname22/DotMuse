@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Tests.Common;
-using DotPilot.Ui.Models.Documents;
+using DotPilot.Models;
 using Moq;
 
 namespace DotPilot.Ui.Views.Tests.Dock;

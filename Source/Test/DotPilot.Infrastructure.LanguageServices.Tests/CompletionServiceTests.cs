@@ -1,6 +1,6 @@
 using System.Reflection;
 using AwesomeAssertions;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using DotPilot.Infrastructure.LanguageServices;
 using DotPilot.Infrastructure.Workspace;
 using Microsoft.CodeAnalysis;

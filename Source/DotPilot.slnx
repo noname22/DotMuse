@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="DotPilot.Abstractions/DotPilot.Abstractions.csproj" />
+  <Project Path="DotPilot.Models/DotPilot.Models.csproj" />
   <Project Path="DotPilot.Ui.Abstractions/DotPilot.Ui.Abstractions.csproj" />
   <Project Path="DotPilot.App/DotPilot.App.csproj" />
   <Project Path="DotPilot.App.Desktop/DotPilot.App.Desktop.csproj" />
@@ -9,7 +10,6 @@
   <Project Path="DotPilot.Infrastructure.LanguageServices/DotPilot.Infrastructure.LanguageServices.csproj" />
   <Project Path="DotPilot.Infrastructure.Workspace/DotPilot.Infrastructure.Workspace.csproj" />
   <Project Path="DotPilot.Resources/DotPilot.Resources.csproj" />
-  <Project Path="DotPilot.Ui.Models/DotPilot.Ui.Models.csproj" />
   <Project Path="DotPilot.Ui.Presenters/DotPilot.Ui.Presenters.csproj" />
   <Project Path="DotPilot.Ui.Views/DotPilot.Ui.Views.csproj" />
   <Folder Name="/Test/">

@@ -3,7 +3,6 @@
   <ItemGroup>
     <ProjectReference Include="..\DotPilot.Ui.Abstractions\DotPilot.Ui.Abstractions.csproj" />
     <ProjectReference Include="..\DotPilot.Ui.Presenters\DotPilot.Ui.Presenters.csproj" />
-    <ProjectReference Include="..\DotPilot.Ui.Models\DotPilot.Ui.Models.csproj" />
     <ProjectReference Include="..\DotPilot.Resources\DotPilot.Resources.csproj" />
   </ItemGroup>
 

@@ -1,8 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using DotPilot.Ui.Abstractions.Views;
-using DotPilot.Ui.Models;
 
 namespace DotPilot.Ui.Views.Tools;
 

@@ -11,7 +11,7 @@ using DotPilot.Infrastructure.Workspace;
 using DotPilot.Ui.Abstractions;
 using DotPilot.Ui.Abstractions.Services;
 using DotPilot.Ui.Abstractions.Views;
-using DotPilot.Ui.Models;
+using DotPilot.Models;
 using DotPilot.Ui.Presenters;
 using DotPilot.Ui.Views;
 using DotPilot.Ui.Views.Dock;

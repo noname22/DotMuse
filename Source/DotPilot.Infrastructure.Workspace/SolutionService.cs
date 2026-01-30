@@ -1,11 +1,11 @@
 using System.IO.Abstractions;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.SolutionPersistence;
-using Microsoft.VisualStudio.SolutionPersistence.Model;
 using Microsoft.VisualStudio.SolutionPersistence.Serializer;
+using VsSlnModel = Microsoft.VisualStudio.SolutionPersistence.Model.SolutionModel;
 
 namespace DotPilot.Infrastructure.Workspace;
 
@@ -340,7 +340,7 @@ public sealed class SolutionService : ISolutionService
         return new SolutionFolder(folder.Name, projects, subFolders);
     }
 
-    private static async Task<SolutionModel?> ParseSolutionFileAsync(string filePath, CancellationToken cancellationToken)
+    private static async Task<VsSlnModel?> ParseSolutionFileAsync(string filePath, CancellationToken cancellationToken)
     {
         try
         {
@@ -362,7 +362,7 @@ public sealed class SolutionService : ISolutionService
     }
 
     private static IEnumerable<SolutionFolder> BuildSolutionFolders(
-        SolutionModel solutionModel,
+        VsSlnModel solutionModel,
         Microsoft.CodeAnalysis.Solution roslynSolution)
     {
         var result = new List<SolutionFolder>();
@@ -389,7 +389,7 @@ public sealed class SolutionService : ISolutionService
         return result;
     }
 
-    private static bool IsInFolder(SolutionModel? solutionModel, string? projectPath)
+    private static bool IsInFolder(VsSlnModel? solutionModel, string? projectPath)
     {
         if (solutionModel is null || projectPath is null) return false;
 

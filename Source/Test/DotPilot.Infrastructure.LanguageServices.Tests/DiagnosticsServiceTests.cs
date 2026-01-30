@@ -1,16 +1,16 @@
 using System.Reflection;
 using AwesomeAssertions;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Infrastructure.Workspace;
+using DotPilot.Models;
 using DotPilot.Tests.Common;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 using Moq;
-using DiagnosticSeverity = DotPilot.Abstractions.Models.DiagnosticSeverity;
+using DiagnosticSeverity = DotPilot.Models.DiagnosticSeverity;
 
 namespace DotPilot.Infrastructure.LanguageServices.Tests;
 

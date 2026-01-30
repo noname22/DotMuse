@@ -1,13 +1,13 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Infrastructure.Workspace;
+using DotPilot.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using RoslynDiagnosticSeverity = Microsoft.CodeAnalysis.DiagnosticSeverity;
-using ModelDiagnosticSeverity = DotPilot.Abstractions.Models.DiagnosticSeverity;
+using ModelDiagnosticSeverity = DotPilot.Models.DiagnosticSeverity;
 
 namespace DotPilot.Infrastructure.LanguageServices;
 

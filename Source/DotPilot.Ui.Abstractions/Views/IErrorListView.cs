@@ -1,4 +1,4 @@
-using DotPilot.Ui.Abstractions.Models;
+using DotPilot.Models;
 
 namespace DotPilot.Ui.Abstractions.Views;
 

@@ -1,4 +1,4 @@
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using Microsoft.CodeAnalysis.Sarif;
 using Microsoft.Extensions.Logging;
 

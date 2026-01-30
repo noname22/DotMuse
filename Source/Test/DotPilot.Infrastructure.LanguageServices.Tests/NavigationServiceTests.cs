@@ -1,13 +1,13 @@
 using System.Reflection;
 using AwesomeAssertions;
-using DotPilot.Abstractions.Models;
 using DotPilot.Infrastructure.Workspace;
+using DotPilot.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 using Moq;
-using ModelSymbolKind = DotPilot.Abstractions.Models.SymbolKind;
+using ModelSymbolKind = DotPilot.Models.SymbolKind;
 
 namespace DotPilot.Infrastructure.LanguageServices.Tests;
 

@@ -1,6 +1,6 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
-using DotPilot.Abstractions.Services;
+using DotPilot.Models;
 using Material.Icons;
 
 namespace DotPilot.Ui.Views.Converters;

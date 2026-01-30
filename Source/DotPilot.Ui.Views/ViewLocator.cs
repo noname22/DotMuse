@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using DotPilot.Ui.Models.Documents;
+using DotPilot.Models;
 using DotPilot.Ui.Views.Documents;
 
 namespace DotPilot.Ui.Views;

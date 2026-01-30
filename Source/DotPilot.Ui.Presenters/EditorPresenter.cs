@@ -1,14 +1,13 @@
 using Avalonia.Threading;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Infrastructure.LanguageServices;
 using DotPilot.Infrastructure.Workspace;
+using DotPilot.Models;
 using DotPilot.Ui.Abstractions;
 using DotPilot.Ui.Abstractions.Views;
-using DotPilot.Ui.Models;
 using Microsoft.CodeAnalysis;
-using Location = DotPilot.Abstractions.Models.Location;
+using Location = DotPilot.Models.Location;
 
 namespace DotPilot.Ui.Presenters;
 

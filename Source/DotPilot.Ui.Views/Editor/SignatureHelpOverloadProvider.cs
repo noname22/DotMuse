@@ -4,7 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using AvaloniaEdit.CodeCompletion;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 
 namespace DotPilot.Ui.Views.Editor;
 

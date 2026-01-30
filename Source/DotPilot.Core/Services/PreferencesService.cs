@@ -1,6 +1,6 @@
 using System.IO.Abstractions;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Models;
 using Tomlyn;
 
 namespace DotPilot.Core.Services;

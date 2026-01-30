@@ -3,14 +3,11 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using DotPilot.Ui.Abstractions.Views;
-using DotPilot.Ui.Models;
 using DotPilot.Ui.Views.Dialogs;
 using Material.Icons;
 using Material.Icons.Avalonia;
-
-using SolutionTreeNode = DotPilot.Abstractions.Models.SolutionTreeNodeModel;
 
 namespace DotPilot.Ui.Views.Tools;
 

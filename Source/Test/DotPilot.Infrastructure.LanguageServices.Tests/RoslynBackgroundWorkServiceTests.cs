@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Threading;
 using DotPilot.Core.Messaging;

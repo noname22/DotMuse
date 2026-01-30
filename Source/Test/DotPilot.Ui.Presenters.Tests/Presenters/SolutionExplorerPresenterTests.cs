@@ -1,12 +1,11 @@
 using System.IO.Abstractions;
 using AwesomeAssertions;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Models;
 using DotPilot.Tests.Common;
 using DotPilot.Ui.Abstractions;
 using DotPilot.Ui.Abstractions.Views;
-using DotPilot.Ui.Models;
 using DotPilot.Ui.Presenters;
 using Moq;
 

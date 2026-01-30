@@ -2,6 +2,7 @@ using System.Timers;
 using Avalonia.Input;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Threading;
+using DotPilot.Models;
 using DotPilot.Ui.Abstractions.Services;
 
 namespace DotPilot.Ui.Presenters;
@@ -58,7 +59,7 @@ public sealed class ShortcutManager : IShortcutManager, IDisposable
         RegisterShortcuts(preferencesService.Current.KeyboardShortcuts);
     }
 
-    private void RegisterShortcuts(DotPilot.Abstractions.Models.KeyboardShortcutsPreferences shortcuts)
+    private void RegisterShortcuts(KeyboardShortcutsPreferences shortcuts)
     {
         // Global shortcuts
         RegisterShortcut(shortcuts.BuildSolution, ShortcutContext.Global, ShortcutAction.BuildSolution);

@@ -1,4 +1,4 @@
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 
 namespace DotPilot.Abstractions.Services;
 

@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 using System.Text.Json;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Models;
 
 namespace DotPilot.Core.Services;
 

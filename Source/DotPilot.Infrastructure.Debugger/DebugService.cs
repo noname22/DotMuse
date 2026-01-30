@@ -1,7 +1,7 @@
 using System.Text.Json;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Infrastructure.Debugger;
@@ -168,7 +168,7 @@ public sealed class DebugService : IDebugService, IDisposable
         SetState(DebugState.Running);
     }
 
-    public async Task<IReadOnlyList<Abstractions.Models.Thread>> GetThreadsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<DotPilot.Models.Thread>> GetThreadsAsync(CancellationToken cancellationToken = default)
     {
         if (_dapClient is null) return [];
 
@@ -176,10 +176,10 @@ public sealed class DebugService : IDebugService, IDisposable
         if (!response.TryGetProperty("threads", out var threadsElement)) return [];
 
         return threadsElement.EnumerateArray()
-            .Select(t => new Abstractions.Models.Thread(
+            .Select(t => new DotPilot.Models.Thread(
                 t.GetProperty("id").GetInt32(),
                 t.GetProperty("name").GetString() ?? "Unknown",
-                _state == DebugState.Paused ? Abstractions.Models.ThreadState.Stopped : Abstractions.Models.ThreadState.Running))
+                _state == DebugState.Paused ? Models.ThreadState.Stopped : Models.ThreadState.Running))
             .ToList();
     }
 

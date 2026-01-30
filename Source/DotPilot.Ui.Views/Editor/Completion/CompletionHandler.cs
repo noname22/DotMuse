@@ -1,7 +1,7 @@
 using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Infrastructure.LanguageServices;
 

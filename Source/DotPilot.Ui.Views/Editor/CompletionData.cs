@@ -4,7 +4,7 @@ using Avalonia.Media;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using Material.Icons;
 using Material.Icons.Avalonia;
 

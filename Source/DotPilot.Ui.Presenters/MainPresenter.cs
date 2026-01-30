@@ -2,14 +2,12 @@ using System.ComponentModel;
 using Avalonia.Input;
 using Avalonia.Threading;
 using AvaloniaEdit.Document;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
+using DotPilot.Models;
 using DotPilot.Ui.Abstractions;
 using DotPilot.Ui.Abstractions.Services;
 using DotPilot.Ui.Abstractions.Views;
-using DotPilot.Ui.Models;
-using DotPilot.Ui.Models.Documents;
 
 namespace DotPilot.Ui.Presenters;
 

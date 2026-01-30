@@ -1,6 +1,6 @@
 using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using DotPilot.Infrastructure.LanguageServices;
 
 namespace DotPilot.Ui.Views.Editor.SignatureHelp;

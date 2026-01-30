@@ -1,3 +1,5 @@
+using DotPilot.Models;
+
 namespace DotPilot.Abstractions.Services;
 
 public interface IRecentSolutionsService
@@ -6,10 +8,4 @@ public interface IRecentSolutionsService
     void AddRecent(string filePath);
     void Remove(string filePath);
     void Clear();
-}
-
-public sealed record RecentSolutionEntry(string FilePath, DateTime OpenedAt)
-{
-    public string Name => Path.GetFileNameWithoutExtension(FilePath);
-    public string Directory => Path.GetDirectoryName(FilePath) ?? string.Empty;
 }

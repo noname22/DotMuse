@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Xml.Linq;
-using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Models;
 using DotPilot.Infrastructure.Workspace;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Completion;
@@ -70,7 +70,7 @@ public sealed class CompletionService : ICompletionService
         }
 
         var items = completions.ItemsList
-            .Select((item, index) => new Abstractions.Models.CompletionItem(
+            .Select((item, index) => new Models.CompletionItem(
                 item.DisplayText,
                 item.DisplayText,
                 MapCompletionItemKind(item.Tags),
@@ -242,7 +242,7 @@ public sealed class CompletionService : ICompletionService
 
         var documentation = GetDocumentation(method);
 
-        var parameters = method.Parameters.Select(p => new Abstractions.Models.ParameterInfo(
+        var parameters = method.Parameters.Select(p => new Models.ParameterInfo(
             FormatParameter(p),
             GetParameterDocumentation(method, p.Name))).ToList();
 

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using AwesomeAssertions;
-using DotPilot.Abstractions.Models;
+using DotPilot.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Tests.Common;

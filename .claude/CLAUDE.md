@@ -15,13 +15,19 @@ dotnet build Source/DotPilot.App/DotPilot.App.csproj
 dotnet run --project Source/DotPilot.App/DotPilot.App.csproj
 
 # Run all tests
-dotnet test Source/DotPilot.slnx
+dotnet test --solution Source/DotPilot.slnx
 
 # Run a specific test project
-dotnet test Source/Test/DotPilot.Services.Tests/DotPilot.Services.Tests.csproj
+dotnet test --project Source/Test/DotPilot.Services.Tests/DotPilot.Services.Tests.csproj
 
-# Run a single test by name filter
-dotnet test Source/DotPilot.slnx --filter "FullyQualifiedName~TestMethodName"
+# Run tests in a specific class (TUnit uses --treenode-filter with path: /Assembly/Namespace/Class/Test)
+dotnet test --project Source/Test/DotPilot.Services.Tests/DotPilot.Services.Tests.csproj -- --treenode-filter "/*/*/PreferencesServiceTests/*"
+
+# Run a specific test by name
+dotnet test --project Source/Test/DotPilot.Services.Tests/DotPilot.Services.Tests.csproj -- --treenode-filter "/*/*/*/Load_ReturnsSuccess*"
+
+# List tests in a project
+dotnet test --project Source/Test/DotPilot.Services.Tests/DotPilot.Services.Tests.csproj --list-tests
 ```
 
 ## Code Quality

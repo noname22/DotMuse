@@ -3,7 +3,6 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsTestingPlatformApplication>true</IsTestingPlatformApplication>
-    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <NoWarn>$(NoWarn);S6966;CA1849</NoWarn><!-- Moq Raise vs RaiseAsync -->
     <NoWarn>$(NoWarn);CA1515</NoWarn><!-- Test classes must be public -->

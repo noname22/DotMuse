@@ -5,16 +5,16 @@ using Dock.Model.Core;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
-using DotPilot.Views.Dock;
+using DotPilot.Views.Factories;
 
-namespace DotPilot.Views.Tests.Dock;
+namespace DotPilot.Views.Tests.Factories;
 
-public class TestableDotPilotDockFactory : DotPilotDockFactory
+public class TestableDocumentDockFactory : DocumentDockFactory
 {
     private readonly IDocumentDock _testDocumentDock;
     private readonly IRootDock _testRootDock;
 
-    public TestableDotPilotDockFactory(
+    public TestableDocumentDockFactory(
         IDocumentService documentService,
         IMessenger messenger,
         IRecentSolutionsService recentSolutionsService)
@@ -44,7 +44,7 @@ public class TestableDotPilotDockFactory : DotPilotDockFactory
 
     private void SetParentFields()
     {
-        var baseType = typeof(DotPilotDockFactory);
+        var baseType = typeof(DocumentDockFactory);
         var rootDockField = baseType.GetField("_rootDock", BindingFlags.NonPublic | BindingFlags.Instance)!;
         var documentDockField = baseType.GetField("_documentDock", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
@@ -115,7 +115,7 @@ public class TestableDotPilotDockFactory : DotPilotDockFactory
 
     protected virtual void OnCodeEditorDocumentRemoved(CodeEditorDocumentModel model)
     {
-        var baseType = typeof(DotPilotDockFactory);
+        var baseType = typeof(DocumentDockFactory);
         var documentServiceField = baseType.GetField("_documentService", BindingFlags.NonPublic | BindingFlags.Instance)!;
         var documentModelsField = baseType.GetField("_documentModels", BindingFlags.NonPublic | BindingFlags.Instance)!;
         var documentWrappersField = baseType.GetField("_documentWrappers", BindingFlags.NonPublic | BindingFlags.Instance)!;

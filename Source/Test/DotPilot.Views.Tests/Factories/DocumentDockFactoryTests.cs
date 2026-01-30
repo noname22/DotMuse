@@ -5,23 +5,23 @@ using DotPilot.Tests.Common;
 using DotPilot.Models;
 using Moq;
 
-namespace DotPilot.Views.Tests.Dock;
+namespace DotPilot.Views.Tests.Factories;
 
-public sealed class DotPilotDockFactoryTests : IDisposable
+public sealed class DocumentDockFactoryTests : IDisposable
 {
     private readonly Mock<IDocumentService> _documentService;
     private readonly TestMessenger _messenger;
     private readonly Mock<IRecentSolutionsService> _recentSolutionsService;
-    private readonly TestableDotPilotDockFactory _sut;
+    private readonly TestableDocumentDockFactory _sut;
 
-    public DotPilotDockFactoryTests()
+    public DocumentDockFactoryTests()
     {
         _documentService = new Mock<IDocumentService>();
         _messenger = new TestMessenger();
         _recentSolutionsService = new Mock<IRecentSolutionsService>();
         _recentSolutionsService.Setup(x => x.RecentSolutions).Returns([]);
 
-        _sut = new TestableDotPilotDockFactory(
+        _sut = new TestableDocumentDockFactory(
             _documentService.Object,
             _messenger,
             _recentSolutionsService.Object);

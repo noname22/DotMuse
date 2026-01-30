@@ -20,7 +20,7 @@ using DotPilot.Views.Editor.SignatureHelp;
 namespace DotPilot.Views.Editor;
 
 #pragma warning disable CA1001 // Type owns disposable fields - disposed in OnEditorUnloaded (Avalonia lifecycle)
-public class CSharpCodeEditor : TextEditorBase
+public class CSharpCodeEditor : TextEditorBaseView
 #pragma warning restore CA1001
 {
     private DiagnosticSquiggleRenderer? _squiggleRenderer;

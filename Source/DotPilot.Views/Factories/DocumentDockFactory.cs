@@ -9,13 +9,14 @@ using DotPilot.Abstractions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Abstractions.Views;
+using DotPilot.Abstractions.Views.Factories;
 using DotPilot.Models;
 using DotPilot.Presenters;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DotPilot.Views.Dock;
+namespace DotPilot.Views.Factories;
 
-public class DotPilotDockFactory : Factory, IDocumentDockService
+public class DocumentDockFactory : Factory, IDocumentDockFactory
 {
     private readonly IServiceProvider _services;
     private readonly IDocumentService _documentService;
@@ -29,7 +30,7 @@ public class DotPilotDockFactory : Factory, IDocumentDockService
     private WelcomeDocumentModel? _welcomeModel;
     private Document? _welcomeWrapper;
 
-    public DotPilotDockFactory(
+    public DocumentDockFactory(
         IServiceProvider services,
         IDocumentService documentService,
         IMessenger messenger,

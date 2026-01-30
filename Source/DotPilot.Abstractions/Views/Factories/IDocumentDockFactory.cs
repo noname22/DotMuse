@@ -1,8 +1,6 @@
-using DotPilot.Models;
+namespace DotPilot.Abstractions.Views.Factories;
 
-namespace DotPilot.Abstractions.Services;
-
-public interface IDocumentDockService
+public interface IDocumentDockFactory
 {
     object Layout { get; }
 

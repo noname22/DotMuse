@@ -8,9 +8,8 @@ using DotPilot.Services.Debugging;
 using DotPilot.Services;
 using DotPilot.Models;
 using DotPilot.Presenters;
+using DotPilot.Abstractions.Views.Factories;
 using DotPilot.Views;
-using DotPilot.Views.Dock;
-using DotPilot.Views.Editor;
 using DotPilot.Views.Factories;
 using DotPilot.Views.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,9 +80,9 @@ internal static class ServiceConfiguration
 
     private static void ConfigureDockServices(IServiceCollection services)
     {
-        services.AddSingleton<DotPilotDockFactory>(sp =>
+        services.AddSingleton<DocumentDockFactory>(sp =>
         {
-            var factory = new DotPilotDockFactory(
+            var factory = new DocumentDockFactory(
                 sp,
                 sp.GetRequiredService<IDocumentService>(),
                 sp.GetRequiredService<IMessenger>(),
@@ -92,7 +91,7 @@ internal static class ServiceConfiguration
             factory.InitLayout(layout);
             return factory;
         });
-        services.AddSingleton<IDocumentDockService>(sp => sp.GetRequiredService<DotPilotDockFactory>());
+        services.AddSingleton<IDocumentDockFactory>(sp => sp.GetRequiredService<DocumentDockFactory>());
     }
 
     private static void ConfigureMvpInfrastructure(IServiceCollection services)

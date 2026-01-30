@@ -10,10 +10,10 @@ namespace DotPilot.Views.Editor;
 public class BreakpointMargin : AbstractMargin
 {
     private const double MarginWidth = 20;
-    private readonly TextEditorBase _editorBase;
+    private readonly TextEditorBaseView _editorBase;
     private readonly HashSet<int> _breakpointLines = [];
 
-    public BreakpointMargin(TextEditorBase editorBase)
+    public BreakpointMargin(TextEditorBaseView editorBase)
     {
         _editorBase = editorBase;
         Cursor = new Cursor(StandardCursorType.Hand);

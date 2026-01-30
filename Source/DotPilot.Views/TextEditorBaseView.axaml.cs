@@ -9,11 +9,12 @@ using AvaloniaEdit.Document;
 using AvaloniaEdit.TextMate;
 using DotPilot.Models;
 using DotPilot.Abstractions.Services;
+using DotPilot.Views.Editor;
 using TextMateSharp.Grammars;
 
-namespace DotPilot.Views.Editor;
+namespace DotPilot.Views;
 
-public partial class TextEditorBase : UserControl
+public partial class TextEditorBaseView : UserControl
 {
     private TextEditor? _editor;
     private TextMate.Installation? _textMateInstallation;
@@ -25,28 +26,28 @@ public partial class TextEditorBase : UserControl
     private AvaloniaEdit.TextViewPosition? _contextMenuPosition;
 
     public static readonly StyledProperty<TextDocument?> DocumentProperty =
-        AvaloniaProperty.Register<TextEditorBase, TextDocument?>(nameof(Document));
+        AvaloniaProperty.Register<TextEditorBaseView, TextDocument?>(nameof(Document));
 
     public static readonly StyledProperty<string> FilePathProperty =
-        AvaloniaProperty.Register<TextEditorBase, string>(nameof(FilePath), defaultValue: string.Empty);
+        AvaloniaProperty.Register<TextEditorBaseView, string>(nameof(FilePath), defaultValue: string.Empty);
 
     public static readonly StyledProperty<int> CaretLineProperty =
-        AvaloniaProperty.Register<TextEditorBase, int>(nameof(CaretLine), defaultValue: 1);
+        AvaloniaProperty.Register<TextEditorBaseView, int>(nameof(CaretLine), defaultValue: 1);
 
     public static readonly StyledProperty<int> CaretColumnProperty =
-        AvaloniaProperty.Register<TextEditorBase, int>(nameof(CaretColumn), defaultValue: 1);
+        AvaloniaProperty.Register<TextEditorBaseView, int>(nameof(CaretColumn), defaultValue: 1);
 
     public static readonly StyledProperty<bool> IsModifiedProperty =
-        AvaloniaProperty.Register<TextEditorBase, bool>(nameof(IsModified), defaultValue: false);
+        AvaloniaProperty.Register<TextEditorBaseView, bool>(nameof(IsModified), defaultValue: false);
 
     public static readonly StyledProperty<int> ScrollLineProperty =
-        AvaloniaProperty.Register<TextEditorBase, int>(nameof(ScrollLine));
+        AvaloniaProperty.Register<TextEditorBaseView, int>(nameof(ScrollLine));
 
     public static readonly StyledProperty<int> ScrollColumnProperty =
-        AvaloniaProperty.Register<TextEditorBase, int>(nameof(ScrollColumn));
+        AvaloniaProperty.Register<TextEditorBaseView, int>(nameof(ScrollColumn));
 
     public static readonly StyledProperty<TextLocation> NavigateToProperty =
-        AvaloniaProperty.Register<TextEditorBase, TextLocation>(nameof(NavigateTo));
+        AvaloniaProperty.Register<TextEditorBaseView, TextLocation>(nameof(NavigateTo));
 
     public TextDocument? Document
     {
@@ -108,7 +109,7 @@ public partial class TextEditorBase : UserControl
 
     protected TextEditor? InternalEditor => _editor;
 
-    public TextEditorBase()
+    public TextEditorBaseView()
     {
         var themeName = ParseThemeName(ApplicationPreferences?.CodeEditor.CodeEditorTheme);
         _registryOptions = new RegistryOptions(themeName);

@@ -5,7 +5,7 @@ using Avalonia.Markup.Xaml;
 using DotPilot.Abstractions.Services;
 using DotPilot.App.Services;
 using DotPilot.Presenters;
-using DotPilot.Views.Editor;
+using DotPilot.Views;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.App;
@@ -33,8 +33,8 @@ internal sealed partial class Application : Avalonia.Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            TextEditorBase.ApplicationPreferences = preferencesService.Current;
-            TextEditorBase.ShortcutManager = Services.GetRequiredService<IShortcutManager>();
+            TextEditorBaseView.ApplicationPreferences = preferencesService.Current;
+            TextEditorBaseView.ShortcutManager = Services.GetRequiredService<IShortcutManager>();
 
             var presenter = Services.GetRequiredService<MainPresenter>();
             desktop.MainWindow = (Window)presenter.View;

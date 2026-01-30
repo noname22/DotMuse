@@ -5,6 +5,7 @@ using AvaloniaEdit.Document;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Views;
+using DotPilot.Abstractions.Views.Factories;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 
@@ -24,7 +25,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
     private readonly IWorkspaceStateService _workspaceStateService;
     private readonly INavigationHistoryService _navigationHistoryService;
     private readonly IMessenger _messenger;
-    private readonly IDocumentDockService _dockService;
+    private readonly IDocumentDockFactory _dockService;
     private readonly IShortcutManager _shortcutManager;
     private readonly IPreferencesService _preferencesService;
 
@@ -47,7 +48,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         IWorkspaceStateService workspaceStateService,
         INavigationHistoryService navigationHistoryService,
         IMessenger messenger,
-        IDocumentDockService dockService,
+        IDocumentDockFactory dockService,
         IShortcutManager shortcutManager,
         IPreferencesService preferencesService)
     {

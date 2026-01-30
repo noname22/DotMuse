@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Views;
+using DotPilot.Abstractions.Views.Factories;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 using DotPilot.Tests.Common;
@@ -23,7 +24,7 @@ public class MainPresenterTests
     private readonly Mock<IRecentSolutionsService> _recentSolutionsServiceMock;
     private readonly Mock<IWorkspaceStateService> _workspaceStateServiceMock;
     private readonly Mock<INavigationHistoryService> _navigationHistoryServiceMock;
-    private readonly Mock<IDocumentDockService> _dockServiceMock;
+    private readonly Mock<IDocumentDockFactory> _dockServiceMock;
     private readonly Mock<IShortcutManager> _shortcutManagerMock;
     private readonly Mock<IPreferencesService> _preferencesServiceMock;
     private readonly TestMessenger _messenger;
@@ -51,7 +52,7 @@ public class MainPresenterTests
         _workspaceStateServiceMock = new Mock<IWorkspaceStateService>();
         _navigationHistoryServiceMock = new Mock<INavigationHistoryService>();
 
-        _dockServiceMock = new Mock<IDocumentDockService>();
+        _dockServiceMock = new Mock<IDocumentDockFactory>();
         _dockServiceMock.Setup(s => s.Layout).Returns(new object());
 
         _shortcutManagerMock = new Mock<IShortcutManager>();
@@ -117,7 +118,7 @@ public class MainPresenterTests
         var viewFactoryMock = new Mock<IViewFactory>();
         viewFactoryMock.Setup(f => f.Create<IMainView>()).Returns(viewMock.Object);
 
-        var dockServiceMock = new Mock<IDocumentDockService>();
+        var dockServiceMock = new Mock<IDocumentDockFactory>();
         dockServiceMock.Setup(s => s.Layout).Returns(new object());
 
         var shortcutManagerMock = new Mock<IShortcutManager>();

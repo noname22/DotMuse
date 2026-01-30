@@ -3,11 +3,11 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:aedit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
-             xmlns:local="clr-namespace:DotPilot.Views.Editor"
+             xmlns:local="clr-namespace:DotPilot.Views"
              xmlns:mi="using:Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="DotPilot.Views.Editor.TextEditorBase"
-             x:DataType="local:TextEditorBase">
+             x:Class="DotPilot.Views.TextEditorBaseView"
+             x:DataType="local:TextEditorBaseView">
 
     <Grid>
         <aedit:TextEditor Name="Editor"

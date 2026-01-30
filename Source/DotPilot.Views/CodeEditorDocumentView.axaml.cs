@@ -8,6 +8,7 @@ using DotPilot.Services;
 using DotPilot.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Views.Editor;
+using DotPilot.Views.Factories;
 using Microsoft.Extensions.DependencyInjection;
 using Location = DotPilot.Models.Location;
 using EditorBreakpointToggledEventArgs = DotPilot.Views.Editor.BreakpointToggledEventArgs;
@@ -28,7 +29,7 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
     private IBreakpointService? _breakpointService;
     private IMessenger? _messenger;
     private WorkspaceManager? _workspaceManager;
-    private TextEditorBase? _editor;
+    private TextEditorBaseView? _editor;
     private string? _editorFilePath;
     private Timer? _textChangeTimer;
     private Microsoft.CodeAnalysis.DocumentId? _pendingDocumentId;
@@ -54,15 +55,15 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
                       ?? new CodeEditorFactory();
         _editor = factory.Create(vm.DocumentKind);
 
-        _editor.Bind(TextEditorBase.DocumentProperty, new Binding("Document"));
-        _editor.Bind(TextEditorBase.FilePathProperty, new Binding("FilePath"));
-        _editor.Bind(TextEditorBase.CaretLineProperty, new Binding("CaretLine") { Mode = BindingMode.TwoWay });
-        _editor.Bind(TextEditorBase.CaretColumnProperty, new Binding("CaretColumn") { Mode = BindingMode.TwoWay });
-        _editor.Bind(TextEditorBase.ScrollLineProperty, new Binding("ScrollLine") { Mode = BindingMode.TwoWay });
-        _editor.Bind(TextEditorBase.ScrollColumnProperty, new Binding("ScrollColumn") { Mode = BindingMode.TwoWay });
-        _editor.Bind(TextEditorBase.NavigateToProperty, new Binding("NavigateTo"));
-        _editor.Bind(TextEditorBase.IsModifiedProperty, new Binding("IsDirty") { Mode = BindingMode.TwoWay });
-        _editor.Bind(TextEditorBase.FontSizeProperty, new Binding("FontSize"));
+        _editor.Bind(TextEditorBaseView.DocumentProperty, new Binding("Document"));
+        _editor.Bind(TextEditorBaseView.FilePathProperty, new Binding("FilePath"));
+        _editor.Bind(TextEditorBaseView.CaretLineProperty, new Binding("CaretLine") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBaseView.CaretColumnProperty, new Binding("CaretColumn") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBaseView.ScrollLineProperty, new Binding("ScrollLine") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBaseView.ScrollColumnProperty, new Binding("ScrollColumn") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBaseView.NavigateToProperty, new Binding("NavigateTo"));
+        _editor.Bind(TextEditorBaseView.IsModifiedProperty, new Binding("IsDirty") { Mode = BindingMode.TwoWay });
+        _editor.Bind(TextEditorBaseView.FontSizeProperty, new Binding("FontSize"));
         _editor.DataContext = vm;
 
         var container = this.FindControl<Grid>("EditorContainer");
@@ -253,7 +254,7 @@ public partial class CodeEditorDocumentView : UserControl, IServiceConsumer
         _ = _workspaceManager.UpdateDocumentAsync(documentId, text);
     }
 
-    private void SyncBreakpointsToMargin(TextEditorBase editor)
+    private void SyncBreakpointsToMargin(TextEditorBaseView editor)
     {
         if (_breakpointService is null) return;
 

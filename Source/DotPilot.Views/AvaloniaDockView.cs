@@ -1,15 +1,15 @@
 using System.ComponentModel;
 using DotPilot.Abstractions.Views;
-using DotPilot.Views.Dock;
+using DotPilot.Views.Factories;
 
-namespace DotPilot.Views.Factories;
+namespace DotPilot.Views;
 
 public class AvaloniaDockView : IDockView
 {
-    private readonly DotPilotDockFactory _factory;
+    private readonly DocumentDockFactory _factory;
     private readonly Dictionary<string, IDockableView> _views = new();
 
-    public AvaloniaDockView(DotPilotDockFactory factory)
+    public AvaloniaDockView(DocumentDockFactory factory)
     {
         _factory = factory;
 

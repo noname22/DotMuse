@@ -1,16 +1,17 @@
 using DotPilot.Models;
+using DotPilot.Views.Editor;
 
-namespace DotPilot.Views.Editor;
+namespace DotPilot.Views.Factories;
 
 public class CodeEditorFactory : ICodeEditorFactory
 {
-    public TextEditorBase Create(DocumentKind kind)
+    public TextEditorBaseView Create(DocumentKind kind)
     {
         return kind switch
         {
             DocumentKind.CSharp => new CSharpCodeEditor(),
             DocumentKind.Razor => new CSharpCodeEditor(),
-            _ => new TextEditorBase()
+            _ => new TextEditorBaseView()
         };
     }
 }

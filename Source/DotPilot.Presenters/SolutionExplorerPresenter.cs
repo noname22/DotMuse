@@ -4,12 +4,11 @@ using System.IO.Abstractions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 
 namespace DotPilot.Presenters;
 
-public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, SolutionExplorerModel>
+public class SolutionExplorerPresenter
 {
     private static readonly HashSet<string> ExcludedFolders = new(StringComparer.OrdinalIgnoreCase)
     {

@@ -1,12 +1,11 @@
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 
 namespace DotPilot.Presenters;
 
-public class LocalsPresenter : IPresenter<ILocalsView, LocalsModel>
+public class LocalsPresenter
 {
     private readonly IDebugService _debugService;
     private readonly AppModel _appModel;

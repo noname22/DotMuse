@@ -1,12 +1,11 @@
 using DotPilot.Abstractions.Messaging;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 using DotPilot.Models;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Presenters;
 
-public class BuildOutputPresenter : IPresenter<IOutputView, OutputModel>
+public class BuildOutputPresenter
 {
     private readonly AppModel _appModel;
 

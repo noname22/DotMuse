@@ -1,12 +1,11 @@
 using System.ComponentModel;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 
 namespace DotPilot.Presenters;
 
-public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
+public class ErrorListPresenter
 {
     private readonly IMessenger _messenger;
     private readonly AppModel _appModel;

@@ -11,7 +11,7 @@ using DotPilot.Models;
 
 namespace DotPilot.Presenters;
 
-public class MainPresenter : IPresenter<IMainView, MainModel>
+public class MainPresenter
 {
     private const double BaseFontSize = 14.0;
 

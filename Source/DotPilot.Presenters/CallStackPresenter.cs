@@ -1,12 +1,11 @@
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 
 namespace DotPilot.Presenters;
 
-public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
+public class CallStackPresenter
 {
     private readonly IDebugService _debugService;
     private readonly IMessenger _messenger;

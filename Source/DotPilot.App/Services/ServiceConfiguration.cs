@@ -119,7 +119,6 @@ internal static class ServiceConfiguration
     private static void ConfigureMvpInfrastructure(IServiceCollection services)
     {
         services.AddSingleton<IViewFactory, AvaloniaViewFactory>();
-        services.AddSingleton<IPresenterFactory, PresenterFactory>();
         services.AddSingleton<IDockView, AvaloniaDockView>();
     }
 

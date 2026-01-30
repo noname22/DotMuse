@@ -423,48 +423,33 @@ public class AvaloniaViewFactory : IViewFactory
 }
 ```
 
-## Presenter Factory
-
-Presenters are created through a factory that handles DI:
-
-```csharp
-public interface IPresenterFactory
-{
-    IEditorPresenter CreateEditorPresenter(DocumentModel model);
-    ISolutionExplorerPresenter CreateSolutionExplorerPresenter();
-    // ...
-}
-```
-
 ## Typical Flow
 
 Opening a document:
 
 ```csharp
-public class SolutionExplorerPresenter
+public class MainPresenter
 {
-    private readonly AppModel _app;
-    private readonly IDockView _dockView;
-    private readonly IPresenterFactory _presenterFactory;
+    private readonly IDocumentService _documentService;
+    private readonly IDockService _dockService;
 
-    private void OnFileDoubleClicked(FileNode file)
+    public async Task OpenDocumentAsync(string filePath)
     {
         // Check if already open
-        var existing = _app.Workspace?.OpenDocuments
-            .FirstOrDefault(d => d.FilePath == file.Path);
-
+        var existing = GetDocumentModel(filePath);
         if (existing is not null)
         {
-            _dockView.ActivateDocument(/* find view for model */);
-            return;
+            _dockService.OpenDocument(existing);
+            return existing;
         }
 
-        // Create new document
-        var model = new DocumentModel { FilePath = file.Path };
-        var presenter = _presenterFactory.CreateEditorPresenter(model);
+        // Open via document service and create model
+        await _documentService.OpenDocumentAsync(filePath);
+        var content = await File.ReadAllTextAsync(filePath);
+        var model = new CodeEditorDocumentModel(filePath, content);
 
-        _app.Workspace?.OpenDocuments.Add(model);
-        _dockView.AddDocument(presenter.View);
+        _dockService.OpenDocument(model);
+        return model;
     }
 }
 ```

@@ -3,14 +3,13 @@ using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Services;
 using DotPilot.Models;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 using Microsoft.CodeAnalysis;
 using Location = DotPilot.Models.Location;
 
 namespace DotPilot.Presenters;
 
-public sealed class EditorPresenter : IPresenter<IEditorView, EditorModel>, IDisposable
+public sealed class EditorPresenter : IDisposable
 {
     private readonly IDebugService _debugService;
     private readonly IDiagnosticsService _diagnosticsService;

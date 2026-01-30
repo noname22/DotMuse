@@ -10,7 +10,6 @@ public class LocalsPresenter
     private readonly IDebugService _debugService;
     private readonly AppModel _appModel;
 
-    public ILocalsView View { get; }
     public LocalsModel Model { get; }
 
     public LocalsPresenter(
@@ -23,12 +22,11 @@ public class LocalsPresenter
         _appModel = appModel;
 
         Model = new LocalsModel();
-        View = view;
-        View.DataContext = Model;
-        View.Title = "Locals";
-        View.Id = "Locals";
+        view.DataContext = Model;
+        view.Title = "Locals";
+        view.Id = "Locals";
 
-        View.VariableExpanding += OnVariableExpanding;
+        view.VariableExpanding += OnVariableExpanding;
         messenger.Register<DebugStoppedMessage>(this, OnDebuggerStopped, ThreadOption.UIThread);
         messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
     }

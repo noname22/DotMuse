@@ -8,8 +8,8 @@ namespace DotPilot.Presenters;
 public class DebugOutputPresenter
 {
     private readonly AppModel _appModel;
+    private readonly IOutputView _view;
 
-    public IOutputView View { get; }
     public OutputModel Model { get; }
 
     public DebugOutputPresenter(
@@ -20,12 +20,12 @@ public class DebugOutputPresenter
         _appModel = appModel;
 
         Model = new OutputModel();
-        View = view;
-        View.DataContext = Model;
-        View.Title = "Debug Output";
-        View.Id = "DebugOutput";
+        _view = view;
+        _view.DataContext = Model;
+        _view.Title = "Debug Output";
+        _view.Id = "DebugOutput";
 
-        View.ClearRequested += (_, _) => Model.Clear();
+        _view.ClearRequested += (_, _) => Model.Clear();
         messenger.Register<DebugOutputMessage>(this, OnDebugOutput, ThreadOption.UIThread);
         messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
     }
@@ -33,7 +33,7 @@ public class DebugOutputPresenter
     private void OnDebugOutput(DebugOutputMessage msg)
     {
         Model.AddLine(msg.Output);
-        View.ScrollToEnd();
+        _view.ScrollToEnd();
     }
 
     private void OnDebugStateChanged(DebugStateChangedMessage msg)

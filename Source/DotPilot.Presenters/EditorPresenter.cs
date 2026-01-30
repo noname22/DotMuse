@@ -18,12 +18,13 @@ public sealed class EditorPresenter : IDisposable
     private readonly IMessenger _messenger;
     private readonly WorkspaceManager _workspaceManager;
 
+    private readonly IEditorView _view;
+
     private Timer? _textChangeTimer;
     private DocumentId? _pendingDocumentId;
     private string? _pendingText;
     private bool _isDisposed;
 
-    public IEditorView View { get; }
     public EditorModel Model { get; }
 
     public EditorPresenter(
@@ -44,10 +45,10 @@ public sealed class EditorPresenter : IDisposable
         _messenger = messenger;
         _workspaceManager = workspaceManager;
 
-        View = viewFactory.Create<IEditorView>();
-        View.DataContext = Model;
-        View.Title = Model.FileName;
-        View.Id = $"editor_{Guid.NewGuid():N}";
+        _view = viewFactory.Create<IEditorView>();
+        _view.DataContext = Model;
+        _view.Title = Model.FileName;
+        _view.Id = $"editor_{Guid.NewGuid():N}";
 
         SubscribeToViewEvents();
         SubscribeToServiceEvents();
@@ -65,14 +66,14 @@ public sealed class EditorPresenter : IDisposable
 
     private void SubscribeToViewEvents()
     {
-        View.BreakpointToggled += OnBreakpointToggled;
-        View.ZoomRequested += OnZoomRequested;
-        View.TextContentChanged += OnTextContentChanged;
-        View.GoToDefinitionRequested += OnGoToDefinitionRequested;
-        View.GoToImplementationRequested += OnGoToImplementationRequested;
-        View.FindReferencesRequested += OnFindReferencesRequested;
-        View.NavigationLocationSelected += OnNavigationLocationSelected;
-        View.Unloaded += OnViewUnloaded;
+        _view.BreakpointToggled += OnBreakpointToggled;
+        _view.ZoomRequested += OnZoomRequested;
+        _view.TextContentChanged += OnTextContentChanged;
+        _view.GoToDefinitionRequested += OnGoToDefinitionRequested;
+        _view.GoToImplementationRequested += OnGoToImplementationRequested;
+        _view.FindReferencesRequested += OnFindReferencesRequested;
+        _view.NavigationLocationSelected += OnNavigationLocationSelected;
+        _view.Unloaded += OnViewUnloaded;
     }
 
     private void SubscribeToServiceEvents()
@@ -125,7 +126,7 @@ public sealed class EditorPresenter : IDisposable
 
         var enabled = msg.ChangeKind is BreakpointChangeKind.Added or BreakpointChangeKind.Verified
                       || (msg.ChangeKind == BreakpointChangeKind.Modified && msg.Breakpoint.IsEnabled);
-        View.SetBreakpoint(msg.Breakpoint.Line, enabled);
+        _view.SetBreakpoint(msg.Breakpoint.Line, enabled);
     }
 
     private void OnZoomRequested(object? sender, ZoomRequestedEventArgs e)
@@ -209,7 +210,7 @@ public sealed class EditorPresenter : IDisposable
         }
         else
         {
-            Dispatcher.UIThread.Post(() => View.ShowNavigationPopup(locations));
+            Dispatcher.UIThread.Post(() => _view.ShowNavigationPopup(locations));
         }
     }
 
@@ -223,7 +224,7 @@ public sealed class EditorPresenter : IDisposable
         var breakpoints = _breakpointService.GetBreakpointsForFile(Model.FilePath);
         foreach (var bp in breakpoints.Where(b => b.IsEnabled))
         {
-            View.SetBreakpoint(bp.Line, true);
+            _view.SetBreakpoint(bp.Line, true);
         }
     }
 
@@ -236,7 +237,7 @@ public sealed class EditorPresenter : IDisposable
     {
         if (msg.NewState is DebugState.Running or DebugState.Idle)
         {
-            View.SetCurrentExecutionLine(null);
+            _view.SetCurrentExecutionLine(null);
         }
     }
 
@@ -260,15 +261,15 @@ public sealed class EditorPresenter : IDisposable
 
             if (!string.Equals(normalizedFramePath, normalizedEditorPath, StringComparison.OrdinalIgnoreCase))
             {
-                Dispatcher.UIThread.Post(() => View.SetCurrentExecutionLine(null));
+                Dispatcher.UIThread.Post(() => _view.SetCurrentExecutionLine(null));
                 return;
             }
 
-            Dispatcher.UIThread.Post(() => View.SetCurrentExecutionLine(topFrame.Line));
+            Dispatcher.UIThread.Post(() => _view.SetCurrentExecutionLine(topFrame.Line));
         }
         catch
         {
-            Dispatcher.UIThread.Post(() => View.SetCurrentExecutionLine(null));
+            Dispatcher.UIThread.Post(() => _view.SetCurrentExecutionLine(null));
         }
     }
 
@@ -276,7 +277,7 @@ public sealed class EditorPresenter : IDisposable
     {
         if (msg.FilePath is null || string.Equals(msg.FilePath, Model.FilePath, StringComparison.OrdinalIgnoreCase))
         {
-            View.SetDiagnostics([]);
+            _view.SetDiagnostics([]);
         }
     }
 
@@ -299,6 +300,6 @@ public sealed class EditorPresenter : IDisposable
     private void UpdateDiagnostics()
     {
         var diagnostics = _diagnosticsService.GetDiagnosticsForFile(Model.FilePath);
-        View.SetDiagnostics(diagnostics.ToList());
+        _view.SetDiagnostics(diagnostics.ToList());
     }
 }

@@ -8,8 +8,8 @@ namespace DotPilot.Presenters;
 public class BuildOutputPresenter
 {
     private readonly AppModel _appModel;
+    private readonly IOutputView _view;
 
-    public IOutputView View { get; }
     public OutputModel Model { get; }
 
     public BuildOutputPresenter(
@@ -20,12 +20,12 @@ public class BuildOutputPresenter
         _appModel = appModel;
 
         Model = new OutputModel();
-        View = view;
-        View.DataContext = Model;
-        View.Title = "Build Output";
-        View.Id = "BuildOutput";
+        _view = view;
+        _view.DataContext = Model;
+        _view.Title = "Build Output";
+        _view.Id = "BuildOutput";
 
-        View.ClearRequested += (_, _) => Model.Clear();
+        _view.ClearRequested += (_, _) => Model.Clear();
         messenger.Register<BuildStartedMessage>(this, OnBuildStarted, ThreadOption.UIThread);
         messenger.Register<BuildOutputMessage>(this, OnBuildOutput, ThreadOption.UIThread);
         messenger.Register<BuildCompletedMessage>(this, OnBuildCompleted, ThreadOption.UIThread);
@@ -47,7 +47,7 @@ public class BuildOutputPresenter
     private void OnBuildOutput(BuildOutputMessage msg)
     {
         Model.AddLine(msg.Message);
-        View.ScrollToEnd();
+        _view.ScrollToEnd();
     }
 
     private void OnBuildCompleted(BuildCompletedMessage msg)

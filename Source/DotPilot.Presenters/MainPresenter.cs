@@ -28,8 +28,8 @@ public class MainPresenter
     private readonly IDocumentDockFactory _dockService;
     private readonly IShortcutManager _shortcutManager;
     private readonly IPreferencesService _preferencesService;
+    private readonly IMainView _view;
 
-    public IMainView View { get; }
     public MainModel Model { get; }
 
     private CodeEditorDocumentModel? _trackedDocument;
@@ -66,8 +66,8 @@ public class MainPresenter
         _preferencesService = preferencesService;
 
         Model = new MainModel();
-        View = view;
-        View.DataContext = Model;
+        _view = view;
+        _view.DataContext = Model;
 
         Model.Layout = _dockService.Layout;
 
@@ -75,43 +75,43 @@ public class MainPresenter
         RegisterMessages();
         InitializeRecentSolutions();
 
-        View.WindowOpened += OnWindowOpened;
-        View.WindowClosing += OnWindowClosing;
+        _view.WindowOpened += OnWindowOpened;
+        _view.WindowClosing += OnWindowClosing;
 
         // Subscribe to view events
-        View.OpenSolutionRequested += async (_, _) => await OpenSolutionAsync();
-        View.OpenRecentSolutionRequested += async (_, filePath) => await OpenRecentSolutionAsync(filePath);
-        View.SaveRequested += async (_, _) => await SaveAsync();
-        View.SaveAllRequested += async (_, _) => await SaveAllAsync();
-        View.CloseSolutionRequested += async (_, _) => await CloseSolutionAsync();
-        View.ExitRequested += (_, _) => Exit();
+        _view.OpenSolutionRequested += async (_, _) => await OpenSolutionAsync();
+        _view.OpenRecentSolutionRequested += async (_, filePath) => await OpenRecentSolutionAsync(filePath);
+        _view.SaveRequested += async (_, _) => await SaveAsync();
+        _view.SaveAllRequested += async (_, _) => await SaveAllAsync();
+        _view.CloseSolutionRequested += async (_, _) => await CloseSolutionAsync();
+        _view.ExitRequested += (_, _) => Exit();
 
-        View.BuildSolutionRequested += async (_, _) => await BuildSolutionAsync();
-        View.RebuildSolutionRequested += async (_, _) => await RebuildSolutionAsync();
-        View.CleanSolutionRequested += async (_, _) => await CleanSolutionAsync();
-        View.PublishSolutionRequested += async (_, _) => await PublishSolutionAsync();
-        View.BuildProjectRequested += async (_, _) => await BuildProjectAsync();
-        View.CancelBuildRequested += (_, _) => CancelBuild();
+        _view.BuildSolutionRequested += async (_, _) => await BuildSolutionAsync();
+        _view.RebuildSolutionRequested += async (_, _) => await RebuildSolutionAsync();
+        _view.CleanSolutionRequested += async (_, _) => await CleanSolutionAsync();
+        _view.PublishSolutionRequested += async (_, _) => await PublishSolutionAsync();
+        _view.BuildProjectRequested += async (_, _) => await BuildProjectAsync();
+        _view.CancelBuildRequested += (_, _) => CancelBuild();
 
-        View.StartDebuggingRequested += async (_, _) => await StartDebuggingAsync();
-        View.StopDebuggingRequested += async (_, _) => await StopDebuggingAsync();
-        View.PauseRequested += async (_, _) => await PauseAsync();
-        View.ContinueRequested += async (_, _) => await ContinueAsync();
-        View.StepOverRequested += async (_, _) => await StepOverAsync();
-        View.StepIntoRequested += async (_, _) => await StepIntoAsync();
-        View.StepOutRequested += async (_, _) => await StepOutAsync();
-        View.ToggleBreakpointRequested += (_, _) => ToggleBreakpoint();
+        _view.StartDebuggingRequested += async (_, _) => await StartDebuggingAsync();
+        _view.StopDebuggingRequested += async (_, _) => await StopDebuggingAsync();
+        _view.PauseRequested += async (_, _) => await PauseAsync();
+        _view.ContinueRequested += async (_, _) => await ContinueAsync();
+        _view.StepOverRequested += async (_, _) => await StepOverAsync();
+        _view.StepIntoRequested += async (_, _) => await StepIntoAsync();
+        _view.StepOutRequested += async (_, _) => await StepOutAsync();
+        _view.ToggleBreakpointRequested += (_, _) => ToggleBreakpoint();
 
-        View.ShowSolutionExplorerRequested += (_, _) => ShowSolutionExplorer();
-        View.ShowErrorListRequested += (_, _) => ShowErrorList();
-        View.ShowBuildOutputRequested += (_, _) => ShowBuildOutput();
-        View.ShowDebugOutputRequested += (_, _) => ShowDebugOutput();
-        View.ToggleThemeRequested += (_, _) => ToggleTheme();
-        View.SetZoomRequested += (_, level) => SetZoom(level);
+        _view.ShowSolutionExplorerRequested += (_, _) => ShowSolutionExplorer();
+        _view.ShowErrorListRequested += (_, _) => ShowErrorList();
+        _view.ShowBuildOutputRequested += (_, _) => ShowBuildOutput();
+        _view.ShowDebugOutputRequested += (_, _) => ShowDebugOutput();
+        _view.ToggleThemeRequested += (_, _) => ToggleTheme();
+        _view.SetZoomRequested += (_, level) => SetZoom(level);
 
-        View.NavigateBackRequested += async (_, _) => await NavigateBackAsync();
-        View.NavigateForwardRequested += async (_, _) => await NavigateForwardAsync();
-        View.KeyDown += OnViewKeyDown;
+        _view.NavigateBackRequested += async (_, _) => await NavigateBackAsync();
+        _view.NavigateForwardRequested += async (_, _) => await NavigateForwardAsync();
+        _view.KeyDown += OnViewKeyDown;
 
         SubscribeToShortcutManagerEvents();
     }
@@ -161,12 +161,12 @@ public class MainPresenter
     {
         if (_preferencesService.LastLoadError is { } error)
         {
-            await View.ShowFatalErrorAsync(error);
+            await _view.ShowFatalErrorAsync(error);
             Environment.Exit(1);
         }
 
-        View.UpdateMenuGestures(_preferencesService.Current.KeyboardShortcuts);
-        View.UpdateToolbarTooltips(_preferencesService.Current.KeyboardShortcuts);
+        _view.UpdateMenuGestures(_preferencesService.Current.KeyboardShortcuts);
+        _view.UpdateToolbarTooltips(_preferencesService.Current.KeyboardShortcuts);
     }
 
     private async void OnWindowClosing(object? sender, EventArgs e)
@@ -248,7 +248,7 @@ public class MainPresenter
         _messenger.Register<OpenSolutionRequestedMessage>(this, OnOpenSolutionRequested);
         _messenger.Register<OpenRecentSolutionMessage>(this, OnOpenRecentSolutionRequested);
         _messenger.Register<ZoomRequestedMessage>(this, OnZoomRequested);
-        _messenger.Register<CloseWindowRequestedMessage>(this, _ => View.Close());
+        _messenger.Register<CloseWindowRequestedMessage>(this, _ => _view.Close());
     }
 
     private async void OnOpenRecentSolutionRequested(OpenRecentSolutionMessage message)
@@ -259,7 +259,7 @@ public class MainPresenter
     private void OnSolutionOpened(SolutionLoadedMessage msg)
     {
         Model.Title = $"DotPilot - {msg.Solution.Name}";
-        View.SetTitle(Model.Title);
+        _view.SetTitle(Model.Title);
         Model.StatusText = $"Opened {msg.Solution.Name}";
         Model.CanBuild = true;
         Model.CanBuildProject = _trackedDocument is not null;
@@ -272,7 +272,7 @@ public class MainPresenter
     private void OnSolutionClosed(SolutionClosedMessage msg)
     {
         Model.Title = "DotPilot";
-        View.SetTitle(Model.Title);
+        _view.SetTitle(Model.Title);
         Model.StatusText = "Ready";
         Model.CanBuild = false;
         Model.CanBuildProject = false;

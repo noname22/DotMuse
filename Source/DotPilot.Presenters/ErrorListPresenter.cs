@@ -10,7 +10,6 @@ public class ErrorListPresenter
     private readonly IMessenger _messenger;
     private readonly AppModel _appModel;
 
-    public IErrorListView View { get; }
     public ErrorListModel Model { get; }
 
     public ErrorListPresenter(
@@ -22,12 +21,11 @@ public class ErrorListPresenter
         _appModel = appModel;
 
         Model = new ErrorListModel();
-        View = view;
-        View.DataContext = Model;
-        View.Title = "Error List";
-        View.Id = "ErrorList";
+        view.DataContext = Model;
+        view.Title = "Error List";
+        view.Id = "ErrorList";
 
-        View.DiagnosticDoubleClicked += OnDiagnosticDoubleClicked;
+        view.DiagnosticDoubleClicked += OnDiagnosticDoubleClicked;
         Model.PropertyChanged += OnModelPropertyChanged;
 
         messenger.Register<DiagnosticsChangedMessage>(this, OnDiagnosticsChanged, ThreadOption.UIThread);

@@ -11,7 +11,6 @@ public class CallStackPresenter
     private readonly IMessenger _messenger;
     private readonly AppModel _appModel;
 
-    public ICallStackView View { get; }
     public CallStackModel Model { get; }
 
     public CallStackPresenter(
@@ -25,12 +24,11 @@ public class CallStackPresenter
         _appModel = appModel;
 
         Model = new CallStackModel();
-        View = view;
-        View.DataContext = Model;
-        View.Title = "Call Stack";
-        View.Id = "CallStack";
+        view.DataContext = Model;
+        view.Title = "Call Stack";
+        view.Id = "CallStack";
 
-        View.FrameDoubleClicked += OnFrameDoubleClicked;
+        view.FrameDoubleClicked += OnFrameDoubleClicked;
         messenger.Register<DebugStoppedMessage>(this, OnDebuggerStopped, ThreadOption.UIThread);
         messenger.Register<DebugStateChangedMessage>(this, OnDebugStateChanged, ThreadOption.UIThread);
     }

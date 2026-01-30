@@ -26,8 +26,8 @@ public class SolutionExplorerPresenter
     private readonly IFileSystem _fs;
     private readonly IMessenger _messenger;
     private readonly IProcessRunner _processRunner;
+    private readonly ISolutionExplorerView _view;
 
-    public ISolutionExplorerView View { get; }
     public SolutionExplorerModel Model { get; }
 
     public SolutionExplorerPresenter(
@@ -45,29 +45,29 @@ public class SolutionExplorerPresenter
         _processRunner = processRunner;
 
         Model = new SolutionExplorerModel();
-        View = view;
-        View.DataContext = Model;
-        View.Title = "Solution Explorer";
-        View.Id = "SolutionExplorer";
+        _view = view;
+        _view.DataContext = Model;
+        _view.Title = "Solution Explorer";
+        _view.Id = "SolutionExplorer";
 
-        View.SelectionChanged += OnViewSelectionChanged;
-        View.NodeDoubleClicked += OnViewNodeDoubleClicked;
-        View.InlineEditCompleted += OnViewInlineEditCompleted;
-        View.InlineEditCancelled += OnViewInlineEditCancelled;
-        View.CopyRequested += OnViewCopyRequested;
-        View.CutRequested += OnViewCutRequested;
-        View.PasteRequested += OnViewPasteRequested;
-        View.DeleteRequested += OnViewDeleteRequested;
-        View.RenameRequested += OnViewRenameRequested;
-        View.RevealInFileManagerRequested += OnViewRevealInFileManagerRequested;
-        View.NewFileRequested += OnViewNewFileRequested;
-        View.NewDirectoryRequested += OnViewNewDirectoryRequested;
-        View.EditProjectFileRequested += OnViewEditProjectFileRequested;
-        View.RemoveFromSolutionRequested += OnViewRemoveFromSolutionRequested;
-        View.DeleteProjectRequested += OnViewDeleteProjectRequested;
-        View.DeleteProjectsRequested += OnViewDeleteProjectsRequested;
-        View.EditSolutionFileRequested += OnViewEditSolutionFileRequested;
-        View.AddExistingProjectRequested += OnViewAddExistingProjectRequested;
+        _view.SelectionChanged += OnViewSelectionChanged;
+        _view.NodeDoubleClicked += OnViewNodeDoubleClicked;
+        _view.InlineEditCompleted += OnViewInlineEditCompleted;
+        _view.InlineEditCancelled += OnViewInlineEditCancelled;
+        _view.CopyRequested += OnViewCopyRequested;
+        _view.CutRequested += OnViewCutRequested;
+        _view.PasteRequested += OnViewPasteRequested;
+        _view.DeleteRequested += OnViewDeleteRequested;
+        _view.RenameRequested += OnViewRenameRequested;
+        _view.RevealInFileManagerRequested += OnViewRevealInFileManagerRequested;
+        _view.NewFileRequested += OnViewNewFileRequested;
+        _view.NewDirectoryRequested += OnViewNewDirectoryRequested;
+        _view.EditProjectFileRequested += OnViewEditProjectFileRequested;
+        _view.RemoveFromSolutionRequested += OnViewRemoveFromSolutionRequested;
+        _view.DeleteProjectRequested += OnViewDeleteProjectRequested;
+        _view.DeleteProjectsRequested += OnViewDeleteProjectsRequested;
+        _view.EditSolutionFileRequested += OnViewEditSolutionFileRequested;
+        _view.AddExistingProjectRequested += OnViewAddExistingProjectRequested;
 
         Model.PropertyChanged += OnModelPropertyChanged;
 
@@ -273,9 +273,9 @@ public class SolutionExplorerPresenter
 
         var node = Model.SelectedNodes[0];
         if (node.IsFile)
-            View.StartInlineEdit(node, InlineEditMode.RenameFile);
+            _view.StartInlineEdit(node, InlineEditMode.RenameFile);
         else if (node.IsProject)
-            View.StartInlineEdit(node, InlineEditMode.RenameProject);
+            _view.StartInlineEdit(node, InlineEditMode.RenameProject);
     }
 
     private void OnViewRevealInFileManagerRequested(object? sender, SolutionTreeNodeModel node)
@@ -293,7 +293,7 @@ public class SolutionExplorerPresenter
         if (!node.CanAddItems) return;
         var parentPath = node.IsProject ? Path.GetDirectoryName(node.FilePath)! : node.FilePath;
         var newNode = node.AddPlaceholder("NewFile.cs", parentPath, SolutionNodeKind.CSharpFile);
-        View.StartInlineEdit(newNode, InlineEditMode.NewFile);
+        _view.StartInlineEdit(newNode, InlineEditMode.NewFile);
     }
 
     private void OnViewNewDirectoryRequested(object? sender, SolutionTreeNodeModel node)
@@ -301,7 +301,7 @@ public class SolutionExplorerPresenter
         if (!node.CanAddItems) return;
         var parentPath = node.IsProject ? Path.GetDirectoryName(node.FilePath)! : node.FilePath;
         var newNode = node.AddPlaceholder("NewFolder", parentPath, SolutionNodeKind.Folder);
-        View.StartInlineEdit(newNode, InlineEditMode.NewDirectory);
+        _view.StartInlineEdit(newNode, InlineEditMode.NewDirectory);
     }
 
     private void OnViewEditProjectFileRequested(object? sender, SolutionTreeNodeModel node)
@@ -313,7 +313,7 @@ public class SolutionExplorerPresenter
     private async void OnViewRemoveFromSolutionRequested(object? sender, SolutionTreeNodeModel node)
     {
         if (!node.IsProject || node.ProjectId is null) return;
-        var confirmed = await View.ConfirmDeleteAsync(node.Name, isProject: false);
+        var confirmed = await _view.ConfirmDeleteAsync(node.Name, isProject: false);
         if (!confirmed) return;
 
         await _solutionService.RemoveProjectFromSolutionAsync(node.ProjectId.Value);
@@ -323,7 +323,7 @@ public class SolutionExplorerPresenter
     private async void OnViewDeleteProjectRequested(object? sender, SolutionTreeNodeModel node)
     {
         if (!node.IsProject) return;
-        var confirmed = await View.ConfirmDeleteAsync(node.Name, isProject: true);
+        var confirmed = await _view.ConfirmDeleteAsync(node.Name, isProject: true);
         if (confirmed)
             await DeleteProjectAsync(node);
     }
@@ -332,7 +332,7 @@ public class SolutionExplorerPresenter
     {
         var projectNodes = nodes.Where(n => n.IsProject).ToList();
         if (projectNodes.Count == 0) return;
-        var confirmed = await View.ConfirmDeleteMultipleAsync(projectNodes.Count, areProjects: true);
+        var confirmed = await _view.ConfirmDeleteMultipleAsync(projectNodes.Count, areProjects: true);
         if (confirmed)
             await DeleteProjectsAsync(projectNodes);
     }
@@ -366,7 +366,7 @@ public class SolutionExplorerPresenter
         if (conflicts.Count > 0)
         {
             var conflictNames = conflicts.Select(c => c.Name).ToList();
-            var choice = await View.ConfirmOverwriteAsync(conflictNames);
+            var choice = await _view.ConfirmOverwriteAsync(conflictNames);
             if (choice == OverwriteChoice.Cancel)
                 return;
         }
@@ -511,8 +511,8 @@ public class SolutionExplorerPresenter
         if (projectNodes.Count > 0)
         {
             var confirmed = projectNodes.Count == 1
-                ? await View.ConfirmDeleteAsync(projectNodes[0].Name, isProject: true)
-                : await View.ConfirmDeleteMultipleAsync(projectNodes.Count, areProjects: true);
+                ? await _view.ConfirmDeleteAsync(projectNodes[0].Name, isProject: true)
+                : await _view.ConfirmDeleteMultipleAsync(projectNodes.Count, areProjects: true);
 
             if (confirmed)
             {
@@ -523,8 +523,8 @@ public class SolutionExplorerPresenter
         if (deletableNodes.Count > 0)
         {
             var confirmed = deletableNodes.Count == 1
-                ? await View.ConfirmDeleteAsync(deletableNodes[0].Name)
-                : await View.ConfirmDeleteMultipleAsync(deletableNodes.Count);
+                ? await _view.ConfirmDeleteAsync(deletableNodes[0].Name)
+                : await _view.ConfirmDeleteMultipleAsync(deletableNodes.Count);
 
             if (confirmed)
             {
@@ -551,8 +551,8 @@ public class SolutionExplorerPresenter
                 node.Rename(name, newPath, GetNodeKindFromExtension);
                 node.RepositionAlphabetically();
                 Model.SelectedNode = node;
-                View.SelectNode(node);
-                View.FocusNode(node);
+                _view.SelectNode(node);
+                _view.FocusNode(node);
                 break;
             }
             case InlineEditMode.NewDirectory:
@@ -566,8 +566,8 @@ public class SolutionExplorerPresenter
                 node.Rename(name, newPath, GetNodeKindFromExtension);
                 node.RepositionAlphabetically();
                 Model.SelectedNode = node;
-                View.SelectNode(node);
-                View.FocusNode(node);
+                _view.SelectNode(node);
+                _view.FocusNode(node);
                 break;
             }
             case InlineEditMode.RenameFile:

@@ -2,46 +2,10 @@ namespace DotPilot.Models;
 
 public class PreferencesModel : ObservableModel
 {
-    private double _fontSize = 14;
-    private string _fontFamily = "Cascadia Code";
-    private bool _wordWrap;
-    private bool _showLineNumbers = true;
-    private int _tabSize = 4;
-    private bool _insertSpaces = true;
-
-    public double FontSize
-    {
-        get => _fontSize;
-        set => SetProperty(ref _fontSize, value);
-    }
-
-    public string FontFamily
-    {
-        get => _fontFamily;
-        set => SetProperty(ref _fontFamily, value);
-    }
-
-    public bool WordWrap
-    {
-        get => _wordWrap;
-        set => SetProperty(ref _wordWrap, value);
-    }
-
-    public bool ShowLineNumbers
-    {
-        get => _showLineNumbers;
-        set => SetProperty(ref _showLineNumbers, value);
-    }
-
-    public int TabSize
-    {
-        get => _tabSize;
-        set => SetProperty(ref _tabSize, value);
-    }
-
-    public bool InsertSpaces
-    {
-        get => _insertSpaces;
-        set => SetProperty(ref _insertSpaces, value);
-    }
+    public double FontSize { get; set => SetProperty(ref field, value); } = 14;
+    public string FontFamily { get; set => SetProperty(ref field, value); } = "Cascadia Code";
+    public bool WordWrap { get; set => SetProperty(ref field, value); }
+    public bool ShowLineNumbers { get; set => SetProperty(ref field, value); } = true;
+    public int TabSize { get; set => SetProperty(ref field, value); } = 4;
+    public bool InsertSpaces { get; set => SetProperty(ref field, value); } = true;
 }

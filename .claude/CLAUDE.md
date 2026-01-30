@@ -87,6 +87,19 @@ Tests are consumers of your code like any other—they should verify what a clas
 - **Don't match type names** — avoid `Foo.Widget` containing class `Widget`
 - **Avoid generic names** — no `Utilities`, `Helpers`, `Common`
 
+### Refactoring Namespaces (CLI)
+
+```bash
+# 1. Move files
+mv Source/Old.Project/*.cs Source/New.Project/
+
+# 2. Replace namespace in all .cs files
+find Source -name "*.cs" -not -path "*/obj/*" \
+  -exec sed -i 's/Old\.Namespace/New.Namespace/g' {} \;
+
+# 3. Build, fix duplicate usings from compiler warnings
+```
+
 ## Key Technologies
 
 - **Avalonia 11.x** - Cross-platform XAML UI framework
@@ -109,3 +122,7 @@ Avoid redundant tests — if test A passing guarantees test B would pass, don't 
 ## Examples and Reference Code
 The ref/ directory contains code examples and reference code from other projects.
 If there is a need to eg. clone a repository to study its code, it can be cloned there.
+
+## Git Workflow
+
+- "Commit everything" means all outstanding changes including unstaged and untracked files

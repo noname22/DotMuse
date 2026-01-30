@@ -12,7 +12,6 @@ public class ViewLocator : IDataTemplate
 
         Control? view = param switch
         {
-            CodeEditorDocumentModel => new CodeEditorDocumentView(),
             WelcomeDocumentModel => new WelcomeDocumentView(),
             _ => CreateDefaultView(param)
         };
@@ -43,6 +42,6 @@ public class ViewLocator : IDataTemplate
 
     public bool Match(object? data)
     {
-        return data is CodeEditorDocumentModel or WelcomeDocumentModel;
+        return data is WelcomeDocumentModel;
     }
 }

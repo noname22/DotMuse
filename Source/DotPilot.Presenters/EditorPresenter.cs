@@ -27,7 +27,7 @@ public sealed class EditorPresenter : IDisposable
     private bool _isDisposed;
 
     public EditorPresenter(
-        IViewFactory viewFactory,
+        IEditorView view,
         EditorModel model,
         IDebugService debugService,
         IDiagnosticsService diagnosticsService,
@@ -44,7 +44,7 @@ public sealed class EditorPresenter : IDisposable
         _messenger = messenger;
         _workspaceManager = workspaceManager;
 
-        _view = viewFactory.Create<IEditorView>();
+        _view = view;
         _view.DataContext = _model;
         _view.Title = _model.FileName;
         _view.Id = $"editor_{Guid.NewGuid():N}";

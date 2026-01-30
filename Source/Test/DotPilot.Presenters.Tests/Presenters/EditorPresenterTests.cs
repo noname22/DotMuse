@@ -16,7 +16,6 @@ public sealed class EditorPresenterTests : IDisposable
 {
     private const string TestFilePath = "/path/to/test/file.cs";
 
-    private readonly Mock<IViewFactory> _viewFactoryMock;
     private readonly Mock<IEditorView> _viewMock;
     private readonly Mock<IDebugService> _debugServiceMock;
     private readonly Mock<IDiagnosticsService> _diagnosticsServiceMock;
@@ -30,8 +29,6 @@ public sealed class EditorPresenterTests : IDisposable
     public EditorPresenterTests()
     {
         _viewMock = new Mock<IEditorView>();
-        _viewFactoryMock = new Mock<IViewFactory>();
-        _viewFactoryMock.Setup(f => f.Create<IEditorView>()).Returns(_viewMock.Object);
 
         _debugServiceMock = new Mock<IDebugService>();
         _debugServiceMock.Setup(s => s.State).Returns(DebugState.Idle);
@@ -59,7 +56,7 @@ public sealed class EditorPresenterTests : IDisposable
         _model = new EditorModel { FilePath = TestFilePath };
 
         _sut = new EditorPresenter(
-            _viewFactoryMock.Object,
+            _viewMock.Object,
             _model,
             _debugServiceMock.Object,
             _diagnosticsServiceMock.Object,
@@ -77,13 +74,6 @@ public sealed class EditorPresenterTests : IDisposable
     }
 
     #region Constructor Tests
-
-    [Test]
-    public void Constructor_CreatesViewViaFactory()
-    {
-        // Assert
-        _viewFactoryMock.Verify(f => f.Create<IEditorView>(), Times.Once);
-    }
 
     [Test]
     public void Constructor_SetsViewDataContextToModel()
@@ -121,12 +111,10 @@ public sealed class EditorPresenterTests : IDisposable
             .Returns(breakpoints);
 
         var viewMock = new Mock<IEditorView>();
-        var viewFactoryMock = new Mock<IViewFactory>();
-        viewFactoryMock.Setup(f => f.Create<IEditorView>()).Returns(viewMock.Object);
 
         // Act
         using var presenter = new EditorPresenter(
-            viewFactoryMock.Object,
+            viewMock.Object,
             new EditorModel { FilePath = TestFilePath },
             _debugServiceMock.Object,
             _diagnosticsServiceMock.Object,
@@ -171,12 +159,10 @@ public sealed class EditorPresenterTests : IDisposable
             .ReturnsAsync(frames);
 
         var viewMock = new Mock<IEditorView>();
-        var viewFactoryMock = new Mock<IViewFactory>();
-        viewFactoryMock.Setup(f => f.Create<IEditorView>()).Returns(viewMock.Object);
 
         // Act
         using var presenter = new EditorPresenter(
-            viewFactoryMock.Object,
+            viewMock.Object,
             new EditorModel { FilePath = TestFilePath },
             debugServiceMock.Object,
             _diagnosticsServiceMock.Object,

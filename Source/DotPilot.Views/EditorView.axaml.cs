@@ -6,7 +6,6 @@ using DotPilot.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Views.Editor;
 using DotPilot.Views.Factories;
-using Microsoft.Extensions.DependencyInjection;
 using Location = DotPilot.Models.Location;
 using ViewBreakpointToggledEventArgs = DotPilot.Abstractions.Views.BreakpointToggledEventArgs;
 using ViewZoomRequestedEventArgs = DotPilot.Abstractions.Views.ZoomRequestedEventArgs;
@@ -15,9 +14,10 @@ using ViewNavigationRequestedEventArgs = DotPilot.Abstractions.Views.NavigationR
 
 namespace DotPilot.Views;
 
-public partial class EditorView : UserControl, IEditorView, IServiceConsumer
+public partial class EditorView : UserControl, IEditorView
 {
-    private IServiceProvider? _services;
+    private readonly ICodeEditorFactory _codeEditorFactory;
+    private readonly IRoslynBackgroundWorkService? _roslynBackgroundWorkService;
     private TextEditorBaseView? _editor;
     private string _filePath = string.Empty;
 
@@ -40,16 +40,13 @@ public partial class EditorView : UserControl, IEditorView, IServiceConsumer
     public new event EventHandler? Loaded;
     public new event EventHandler? Unloaded;
 
-    public EditorView()
+    public EditorView(ICodeEditorFactory codeEditorFactory, IRoslynBackgroundWorkService? roslynBackgroundWorkService)
     {
+        _codeEditorFactory = codeEditorFactory;
+        _roslynBackgroundWorkService = roslynBackgroundWorkService;
         InitializeComponent();
         base.Loaded += OnLoaded;
         base.Unloaded += OnUnloaded;
-    }
-
-    public void InjectServices(IServiceProvider services)
-    {
-        _services = services;
     }
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
@@ -58,9 +55,7 @@ public partial class EditorView : UserControl, IEditorView, IServiceConsumer
 
         _filePath = model.FilePath;
 
-        var factory = _services?.GetService<ICodeEditorFactory>()
-                      ?? new CodeEditorFactory();
-        _editor = factory.Create(model.DocumentKind);
+        _editor = _codeEditorFactory.Create(model.DocumentKind);
 
         _editor.Bind(TextEditorBaseView.DocumentProperty, new Binding("Document"));
         _editor.Bind(TextEditorBaseView.FilePathProperty, new Binding("FilePath"));
@@ -86,12 +81,7 @@ public partial class EditorView : UserControl, IEditorView, IServiceConsumer
             csharpEditor.GoToImplementationRequested += OnEditorGoToImplementationRequested;
             csharpEditor.FindReferencesRequested += OnEditorFindReferencesRequested;
             csharpEditor.NavigationLocationSelected += OnEditorNavigationLocationSelected;
-
-            var roslynService = _services?.GetService<IRoslynBackgroundWorkService>();
-            if (roslynService is not null)
-            {
-                csharpEditor.RoslynBackgroundWorkService = roslynService;
-            }
+            csharpEditor.RoslynBackgroundWorkService = _roslynBackgroundWorkService;
         }
 
         Loaded?.Invoke(this, EventArgs.Empty);

@@ -11,6 +11,7 @@ using DotPilot.Abstractions.Messaging;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Views.Factories;
 using DotPilot.Models;
+using DotPilot.Services;
 
 namespace DotPilot.Views.Factories;
 
@@ -22,10 +23,15 @@ public class DocumentDockFactory : Factory, IDocumentDockFactory
     private readonly IOutputView _debugOutputView;
     private readonly ICallStackView _callStackView;
     private readonly ILocalsView _localsView;
-    private readonly IServiceProvider _services;
     private readonly IDocumentService _documentService;
     private readonly IMessenger _messenger;
     private readonly IRecentSolutionsService _recentSolutionsService;
+    private readonly ICodeEditorFactory _codeEditorFactory;
+    private readonly WorkspaceManager _workspaceManager;
+    private readonly IBreakpointService _breakpointService;
+    private readonly IRoslynBackgroundWorkService _roslynBackgroundWorkService;
+    private readonly IDebugService _debugService;
+    private readonly IDiagnosticsService _diagnosticsService;
     private IRootDock? _rootDock;
     private IDocumentDock? _documentDock;
 
@@ -41,10 +47,15 @@ public class DocumentDockFactory : Factory, IDocumentDockFactory
         IOutputView debugOutputView,
         ICallStackView callStackView,
         ILocalsView localsView,
-        IServiceProvider services,
         IDocumentService documentService,
         IMessenger messenger,
-        IRecentSolutionsService recentSolutionsService)
+        IRecentSolutionsService recentSolutionsService,
+        ICodeEditorFactory codeEditorFactory,
+        WorkspaceManager workspaceManager,
+        IBreakpointService breakpointService,
+        IRoslynBackgroundWorkService roslynBackgroundWorkService,
+        IDebugService debugService,
+        IDiagnosticsService diagnosticsService)
     {
         _solutionExplorerView = solutionExplorerView;
         _errorListView = errorListView;
@@ -52,10 +63,15 @@ public class DocumentDockFactory : Factory, IDocumentDockFactory
         _debugOutputView = debugOutputView;
         _callStackView = callStackView;
         _localsView = localsView;
-        _services = services;
         _documentService = documentService;
         _messenger = messenger;
         _recentSolutionsService = recentSolutionsService;
+        _codeEditorFactory = codeEditorFactory;
+        _workspaceManager = workspaceManager;
+        _breakpointService = breakpointService;
+        _roslynBackgroundWorkService = roslynBackgroundWorkService;
+        _debugService = debugService;
+        _diagnosticsService = diagnosticsService;
     }
 
     public IDocumentDock? DocumentDock => _documentDock;
@@ -284,8 +300,14 @@ public class DocumentDockFactory : Factory, IDocumentDockFactory
 
     protected virtual Document WrapCodeEditorModel(CodeEditorDocumentModel model)
     {
-        var view = new CodeEditorDocumentView();
-        view.InjectServices(_services);
+        var view = new CodeEditorDocumentView(
+            _codeEditorFactory,
+            _workspaceManager,
+            _messenger,
+            _breakpointService,
+            _roslynBackgroundWorkService,
+            _debugService,
+            _diagnosticsService);
         view.DataContext = model;
 
         var doc = new Document

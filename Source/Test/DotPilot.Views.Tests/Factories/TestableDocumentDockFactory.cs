@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Dock.Model.Avalonia.Controls;
 using Dock.Model.Controls;
@@ -6,11 +7,14 @@ using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Abstractions.Views;
 using DotPilot.Models;
+using DotPilot.Services;
 using DotPilot.Views.Factories;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace DotPilot.Views.Tests.Factories;
 
+[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Mock objects don't need disposal")]
 public class TestableDocumentDockFactory : DocumentDockFactory
 {
     private readonly IDocumentDock _testDocumentDock;
@@ -27,10 +31,15 @@ public class TestableDocumentDockFactory : DocumentDockFactory
             CreateMockView<IOutputView>(),
             CreateMockView<ICallStackView>(),
             CreateMockView<ILocalsView>(),
-            CreateMinimalServiceProvider(),
             documentService,
             messenger,
-            recentSolutionsService)
+            recentSolutionsService,
+            CreateMock<ICodeEditorFactory>(),
+            new WorkspaceManager(NullLogger<WorkspaceManager>.Instance),
+            CreateMock<IBreakpointService>(),
+            CreateMock<IRoslynBackgroundWorkService>(),
+            CreateMock<IDebugService>(),
+            CreateMock<IDiagnosticsService>())
     {
         _testDocumentDock = new DocumentDock
         {
@@ -64,7 +73,7 @@ public class TestableDocumentDockFactory : DocumentDockFactory
         documentDockField.SetValue(this, _testDocumentDock);
     }
 
-    private static IServiceProvider CreateMinimalServiceProvider() => new MinimalServiceProvider();
+    private static T CreateMock<T>() where T : class => new Mock<T>().Object;
 
     private static T CreateMockView<T>() where T : class, IDockableView
     {
@@ -147,13 +156,5 @@ public class TestableDocumentDockFactory : DocumentDockFactory
         _ = documentService.CloseDocumentAsync(model.FilePath);
         documentModels.Remove(model.FilePath);
         documentWrappers.Remove(model.FilePath);
-    }
-
-    private sealed class MinimalServiceProvider : IServiceProvider
-    {
-        public object? GetService(Type serviceType)
-        {
-            return null;
-        }
     }
 }

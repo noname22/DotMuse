@@ -106,10 +106,15 @@ internal static class ServiceConfiguration
                 debugOutputView,
                 callStackView,
                 localsView,
-                sp,
                 sp.GetRequiredService<IDocumentService>(),
                 sp.GetRequiredService<IMessenger>(),
-                sp.GetRequiredService<IRecentSolutionsService>());
+                sp.GetRequiredService<IRecentSolutionsService>(),
+                sp.GetRequiredService<ICodeEditorFactory>(),
+                sp.GetRequiredService<WorkspaceManager>(),
+                sp.GetRequiredService<IBreakpointService>(),
+                sp.GetRequiredService<IRoslynBackgroundWorkService>(),
+                sp.GetRequiredService<IDebugService>(),
+                sp.GetRequiredService<IDiagnosticsService>());
             var layout = factory.CreateLayout();
             factory.InitLayout(layout);
             return factory;
@@ -119,7 +124,6 @@ internal static class ServiceConfiguration
 
     private static void ConfigureMvpInfrastructure(IServiceCollection services)
     {
-        services.AddSingleton<IViewFactory, AvaloniaViewFactory>();
         services.AddSingleton<IDockView, AvaloniaDockView>();
     }
 

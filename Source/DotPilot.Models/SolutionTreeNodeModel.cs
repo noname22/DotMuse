@@ -4,101 +4,37 @@ namespace DotPilot.Models;
 
 public class SolutionTreeNodeModel : ObservableModel
 {
-    private string _name;
-    private string _editingName = string.Empty;
-    private bool _isExpanded;
-    private bool _isVisible = true;
-    private bool _isNew;
-    private bool _isEditing;
-    private bool _hasValidationError;
-    private string? _validationMessage;
-    private SolutionNodeKind _kind;
-    private bool _isCut;
-
-    public string FilePath { get; set; }
     public SolutionTreeNodeModel? Parent { get; }
     public Guid? ProjectId { get; }
     public ObservableCollection<SolutionTreeNodeModel> Children { get; } = [];
 
-    public string Name
-    {
-        get => _name;
-        set => SetProperty(ref _name, value);
-    }
-
-    public string EditingName
-    {
-        get => _editingName;
-        set => SetProperty(ref _editingName, value);
-    }
-
-    public bool IsExpanded
-    {
-        get => _isExpanded;
-        set => SetProperty(ref _isExpanded, value);
-    }
-
-    public bool IsVisible
-    {
-        get => _isVisible;
-        set => SetProperty(ref _isVisible, value);
-    }
-
-    public bool IsNew
-    {
-        get => _isNew;
-        set => SetProperty(ref _isNew, value);
-    }
-
-    public bool IsEditing
-    {
-        get => _isEditing;
-        set => SetProperty(ref _isEditing, value);
-    }
-
-    public bool HasValidationError
-    {
-        get => _hasValidationError;
-        set => SetProperty(ref _hasValidationError, value);
-    }
-
-    public string? ValidationMessage
-    {
-        get => _validationMessage;
-        set => SetProperty(ref _validationMessage, value);
-    }
-
-    public SolutionNodeKind Kind
-    {
-        get => _kind;
-        set => SetProperty(ref _kind, value);
-    }
-
-    public bool IsCut
-    {
-        get => _isCut;
-        set => SetProperty(ref _isCut, value);
-    }
+    public string Name { get; set => SetProperty(ref field, value); } = string.Empty;
+    public string FilePath { get; set => SetProperty(ref field, value); } = string.Empty;
+    public string EditingName { get; set => SetProperty(ref field, value); } = string.Empty;
+    public bool IsExpanded { get; set => SetProperty(ref field, value); }
+    public bool IsVisible { get; set => SetProperty(ref field, value); } = true;
+    public bool IsNew { get; set => SetProperty(ref field, value); }
+    public bool IsEditing { get; set => SetProperty(ref field, value); }
+    public bool HasValidationError { get; set => SetProperty(ref field, value); }
+    public string? ValidationMessage { get; set => SetProperty(ref field, value); }
+    public SolutionNodeKind Kind { get; set => SetProperty(ref field, value); }
+    public bool IsCut { get; set => SetProperty(ref field, value); }
 
     public bool IsFile => Kind is SolutionNodeKind.CSharpFile or SolutionNodeKind.RazorFile
         or SolutionNodeKind.XamlFile or SolutionNodeKind.JsonFile
         or SolutionNodeKind.XmlFile or SolutionNodeKind.File;
 
     public bool IsDirectory => Kind == SolutionNodeKind.Folder;
-
     public bool IsProject => Kind == SolutionNodeKind.Project;
-
     public bool IsSolution => Kind == SolutionNodeKind.Solution;
-
     public bool CanAddItems => IsDirectory || IsProject;
-
     public bool CanDelete => IsFile || IsDirectory;
 
     public SolutionTreeNodeModel(string name, string filePath, SolutionNodeKind kind, SolutionTreeNodeModel? parent, Guid? projectId = null)
     {
-        _name = name;
+        Name = name;
         FilePath = filePath;
-        _kind = kind;
+        Kind = kind;
         Parent = parent;
         ProjectId = projectId;
     }

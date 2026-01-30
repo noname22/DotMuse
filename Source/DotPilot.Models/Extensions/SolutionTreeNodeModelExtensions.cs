@@ -1,4 +1,4 @@
-namespace DotPilot.Models;
+namespace DotPilot.Models.Extensions;
 
 public static class SolutionTreeNodeModelExtensions
 {

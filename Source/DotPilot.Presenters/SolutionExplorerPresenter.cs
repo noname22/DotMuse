@@ -4,6 +4,7 @@ using System.IO.Abstractions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
+using DotPilot.Models.Extensions;
 using DotPilot.Abstractions.Views;
 
 namespace DotPilot.Presenters;

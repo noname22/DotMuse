@@ -22,6 +22,7 @@ dotnet run --project Source/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj
 - Nullable reference types are enabled
 - Target framework: .NET 10.0
 - Never disable warnings (`#pragma warning disable`, `[SuppressMessage]`, etc.) without consulting the user first
+- Use expression-bodied members (arrow notation) for single-line methods and properties, keeping them on one line unless very long
 
 ## Architecture
 
@@ -69,6 +70,16 @@ UI code avoids `async/await` to prevent blocking. Instead, use request/event pat
 3. Service raises event (marshaled to UI thread)
 4. Presenter handles event, ignores stale results by checking request ID
 
+## Design Principles
+
+The public API of a class should adhere to:
+
+- **Information Hiding** — Hide internal design decisions so they can change without affecting external code.
+- **Encapsulation** — Bundle data with the methods that operate on it, controlling access to both.
+- **Minimal Interface Principle** — Expose only what consumers need, nothing more.
+
+Tests are consumers of your code like any other—they should verify what a class does through its public API, not how it does it internally. When tests depend on implementation details, they break during refactoring even when behavior is unchanged, turning your test suite into an obstacle rather than a safety net. If something feels too complex to test through the public interface, that's usually a signal to extract it into its own class with its own API—not to expose internals for testing. The "unit" in unit test is a unit of behavior, not a class or method.
+
 ## Key Technologies
 
 - **Avalonia 11.x** - Cross-platform XAML UI framework
@@ -87,8 +98,6 @@ UI code avoids `async/await` to prevent blocking. Instead, use request/event pat
 Tests use TUnit, Moq, and AwesomeAssertions. Follow AAA (Arrange-Act-Assert) structure with `// Arrange`, `// Act`, `// Assert` comments. The object under test is stored in `_sut`. Every test must assert against `_sut` behavior, not mock internals.
 
 Avoid redundant tests — if test A passing guarantees test B would pass, don't write test B. Use parameterized tests (`[Arguments]`) for similar cases. Aim for maximum coverage with minimum tests while keeping each test focused. See `TESTS.md` for full conventions.
-
-Don't make methods public just for testing. If behavior can be tested indirectly—through observable model changes, raising view events, or sending messages—keep the method private. Public API should reflect actual usage, not testing convenience.
 
 ## Examples and Reference Code
 The ref/ directory contains code examples and reference code from other projects.

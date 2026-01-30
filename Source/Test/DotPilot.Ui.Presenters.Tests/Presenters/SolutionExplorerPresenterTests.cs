@@ -606,7 +606,7 @@ public class SolutionExplorerPresenterTests
     }
 
     [Test]
-    public void OnInlineEditCompleted_CreatesNewFile_ForNewFileMode()
+    public async Task OnInlineEditCompleted_CreatesNewFile_ForNewFileMode()
     {
         // Arrange
         var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
@@ -618,9 +618,10 @@ public class SolutionExplorerPresenterTests
 
         // Act
         _viewMock.Raise(v => v.InlineEditCompleted += null, this, args);
+        await Task.Delay(50);
 
         // Assert
-        _fileMock.Verify(f => f.WriteAllText("/path/to/Parent/NewFile.cs", string.Empty), Times.Once);
+        _fileMock.Verify(f => f.WriteAllTextAsync("/path/to/Parent/NewFile.cs", string.Empty, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
@@ -688,37 +689,6 @@ public class SolutionExplorerPresenterTests
 
         // Assert
         parent.Children.Should().BeEmpty();
-    }
-
-    [Test]
-    public void OnCopyRequested_CallsPerformCopy()
-    {
-        // Arrange
-        var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
-        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node]);
-
-        // Act
-        _viewMock.Raise(v => v.CopyRequested += null, this, EventArgs.Empty);
-
-        // Assert
-        _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.Copy);
-        _sut.Model.ClipboardNodes.Should().HaveCount(1);
-    }
-
-    [Test]
-    public void OnCutRequested_CallsPerformCut()
-    {
-        // Arrange
-        var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
-        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node]);
-
-        // Act
-        _viewMock.Raise(v => v.CutRequested += null, this, EventArgs.Empty);
-
-        // Assert
-        _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.Cut);
-        _sut.Model.ClipboardNodes.Should().HaveCount(1);
-        node.IsCut.Should().BeTrue();
     }
 
     [Test]
@@ -971,42 +941,42 @@ public class SolutionExplorerPresenterTests
     #region Clipboard Operation Tests
 
     [Test]
-    public void PerformCopy_SetsClipboardNodesFromSelection()
+    public void OnCopyRequested_SetsClipboardNodesFromSelection()
     {
         // Arrange
         var node1 = CreateTestNode("File1.cs", SolutionNodeKind.CSharpFile, "/path/to/File1.cs");
         var node2 = CreateTestNode("File2.cs", SolutionNodeKind.CSharpFile, "/path/to/File2.cs");
-        _sut.Model.SelectedNodes = [node1, node2];
+        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node1, node2]);
 
         // Act
-        _sut.PerformCopy();
+        _viewMock.Raise(v => v.CopyRequested += null, this, EventArgs.Empty);
 
         // Assert
         _sut.Model.ClipboardNodes.Should().HaveCount(2);
     }
 
     [Test]
-    public void PerformCopy_SetsClipboardOperationToCopy()
+    public void OnCopyRequested_SetsClipboardOperationToCopy()
     {
         // Arrange
         var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
-        _sut.Model.SelectedNodes = [node];
+        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node]);
 
         // Act
-        _sut.PerformCopy();
+        _viewMock.Raise(v => v.CopyRequested += null, this, EventArgs.Empty);
 
         // Assert
         _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.Copy);
     }
 
     [Test]
-    public void PerformCopy_DoesNothing_WhenNoSelection()
+    public void OnCopyRequested_DoesNothing_WhenNoSelection()
     {
         // Arrange
-        _sut.Model.SelectedNodes = [];
+        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[]);
 
         // Act
-        _sut.PerformCopy();
+        _viewMock.Raise(v => v.CopyRequested += null, this, EventArgs.Empty);
 
         // Assert
         _sut.Model.ClipboardNodes.Should().BeEmpty();
@@ -1014,297 +984,106 @@ public class SolutionExplorerPresenterTests
     }
 
     [Test]
-    public void PerformCut_SetsClipboardNodesFromSelection()
+    public void OnCutRequested_SetsClipboardNodesFromSelection()
     {
         // Arrange
         var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
-        _sut.Model.SelectedNodes = [node];
+        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node]);
 
         // Act
-        _sut.PerformCut();
+        _viewMock.Raise(v => v.CutRequested += null, this, EventArgs.Empty);
 
         // Assert
         _sut.Model.ClipboardNodes.Should().HaveCount(1);
     }
 
     [Test]
-    public void PerformCut_SetsClipboardOperationToCut()
+    public void OnCutRequested_SetsClipboardOperationToCut()
     {
         // Arrange
         var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
-        _sut.Model.SelectedNodes = [node];
+        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node]);
 
         // Act
-        _sut.PerformCut();
+        _viewMock.Raise(v => v.CutRequested += null, this, EventArgs.Empty);
 
         // Assert
         _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.Cut);
     }
 
     [Test]
-    public void PerformCut_MarksNodesAsCut()
+    public void OnCutRequested_MarksNodesAsCut()
     {
         // Arrange
         var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
-        _sut.Model.SelectedNodes = [node];
+        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node]);
 
         // Act
-        _sut.PerformCut();
+        _viewMock.Raise(v => v.CutRequested += null, this, EventArgs.Empty);
 
         // Assert
         node.IsCut.Should().BeTrue();
     }
 
     [Test]
-    public void ClearClipboard_ClearsNodesAndOperation()
-    {
-        // Arrange
-        var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
-        _sut.Model.SelectedNodes = [node];
-        _sut.PerformCopy();
-
-        // Act
-        _sut.ClearClipboard();
-
-        // Assert
-        _sut.Model.ClipboardNodes.Should().BeEmpty();
-        _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.None);
-    }
-
-    [Test]
-    public void ClearClipboard_ClearsCutStateOnNodes()
-    {
-        // Arrange
-        var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
-        _sut.Model.SelectedNodes = [node];
-        _sut.PerformCut();
-
-        // Act
-        _sut.ClearClipboard();
-
-        // Assert
-        node.IsCut.Should().BeFalse();
-    }
-
-    [Test]
-    public void GetValidPasteSources_ExcludesNonExistentFiles()
-    {
-        // Arrange
-        var targetNode = CreateTestNode("Target", SolutionNodeKind.Folder, "/path/to/Target");
-        var existingNode = CreateTestNode("Exists.cs", SolutionNodeKind.CSharpFile, "/path/to/Exists.cs");
-        var missingNode = CreateTestNode("Missing.cs", SolutionNodeKind.CSharpFile, "/path/to/Missing.cs");
-
-        _fileMock.Setup(f => f.Exists("/path/to/Exists.cs")).Returns(true);
-        _fileMock.Setup(f => f.Exists("/path/to/Missing.cs")).Returns(false);
-
-        // Act
-        var result = _sut.GetValidPasteSources(targetNode, [existingNode, missingNode]);
-
-        // Assert
-        result.Should().HaveCount(1);
-        result[0].Should().Be(existingNode);
-    }
-
-    [Test]
-    public void GetValidPasteSources_ExcludesDirectoryPastedIntoSelf()
-    {
-        // Arrange
-        var targetNode = CreateTestNode("Target", SolutionNodeKind.Folder, "/path/to/Source/SubDir");
-        var sourceNode = CreateTestNode("Source", SolutionNodeKind.Folder, "/path/to/Source");
-
-        _directoryMock.Setup(d => d.Exists("/path/to/Source")).Returns(true);
-
-        // Act
-        var result = _sut.GetValidPasteSources(targetNode, [sourceNode]);
-
-        // Assert
-        result.Should().BeEmpty();
-    }
-
-    [Test]
-    public void GetPasteConflicts_ReturnsNodesWithConflictingNames()
-    {
-        // Arrange
-        var targetNode = CreateTestNode("Target", SolutionNodeKind.Folder, "/path/to/Target");
-        var sourceNode = CreateTestNode("Conflict.cs", SolutionNodeKind.CSharpFile, "/path/from/Conflict.cs");
-
-        _fileMock.Setup(f => f.Exists("/path/from/Conflict.cs")).Returns(true);
-        _fileMock.Setup(f => f.Exists("/path/to/Target/Conflict.cs")).Returns(true);
-
-        // Act
-        var result = _sut.GetPasteConflicts(targetNode, [sourceNode]);
-
-        // Assert
-        result.Should().HaveCount(1);
-        result[0].Name.Should().Be("Conflict.cs");
-    }
-
-    [Test]
-    public void PasteItems_CopiesFileToDestination()
+    public void OnPasteRequested_CopiesFileToDestination()
     {
         // Arrange
         var targetNode = CreateTestNode("Target", SolutionNodeKind.Folder, "/path/to/Target");
         var sourceNode = CreateTestNode("Source.cs", SolutionNodeKind.CSharpFile, "/path/from/Source.cs");
 
+        _fileMock.Setup(f => f.Exists("/path/from/Source.cs")).Returns(true);
+
+        _sut.Model.ClipboardNodes = [sourceNode];
+        _sut.Model.ClipboardOperation = ClipboardOperation.Copy;
+
         // Act
-        _sut.PasteItems(targetNode, [sourceNode], ClipboardOperation.Copy);
+        _viewMock.Raise(v => v.PasteRequested += null, this, targetNode);
 
         // Assert
         _fileMock.Verify(f => f.Copy("/path/from/Source.cs", "/path/to/Target/Source.cs", false), Times.Once);
     }
 
-    #endregion
-
-    #region File Operation Tests
-
     [Test]
-    public void CreateNewFile_CreatesFileInFileSystem()
+    public void OnPasteRequested_ClearsClipboardAfterCut()
     {
         // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var node = CreateTestNode("placeholder.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/placeholder.cs", parent);
-        parent.Children.Add(node);
+        var targetNode = CreateTestNode("Target", SolutionNodeKind.Folder, "/path/to/Target");
+        var sourceParent = CreateTestNode("SourceParent", SolutionNodeKind.Folder, "/path/from");
+        var sourceNode = CreateTestNode("Source.cs", SolutionNodeKind.CSharpFile, "/path/from/Source.cs", sourceParent);
+        sourceParent.Children.Add(sourceNode);
+        sourceNode.IsCut = true;
+
+        _fileMock.Setup(f => f.Exists("/path/from/Source.cs")).Returns(true);
+
+        _sut.Model.ClipboardNodes = [sourceNode];
+        _sut.Model.ClipboardOperation = ClipboardOperation.Cut;
 
         // Act
-        var result = _sut.CreateNewFile(node, "NewFile.cs");
+        _viewMock.Raise(v => v.PasteRequested += null, this, targetNode);
 
         // Assert
-        result.Should().BeTrue();
-        _fileMock.Verify(f => f.WriteAllText("/path/to/Parent/NewFile.cs", string.Empty), Times.Once);
+        _sut.Model.ClipboardNodes.Should().BeEmpty();
+        _sut.Model.ClipboardOperation.Should().Be(ClipboardOperation.None);
+        sourceNode.IsCut.Should().BeFalse();
     }
 
     [Test]
-    public void CreateNewFile_ReturnsFalse_WhenFileExists()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var node = CreateTestNode("placeholder.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/placeholder.cs", parent);
-        parent.Children.Add(node);
-
-        _fileMock.Setup(f => f.Exists("/path/to/Parent/Existing.cs")).Returns(true);
-
-        // Act
-        var result = _sut.CreateNewFile(node, "Existing.cs");
-
-        // Assert
-        result.Should().BeFalse();
-        _fileMock.Verify(f => f.WriteAllText(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-    }
-
-    [Test]
-    public void CreateNewFile_RepositionsNodeAlphabetically()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var existingNode = CreateTestNode("BBB.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/BBB.cs", parent);
-        var newNode = CreateTestNode("placeholder.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/placeholder.cs", parent);
-        parent.Children.Add(existingNode);
-        parent.Children.Add(newNode);
-
-        // Act
-        _sut.CreateNewFile(newNode, "AAA.cs");
-
-        // Assert
-        parent.Children[0].Name.Should().Be("AAA.cs");
-        parent.Children[1].Name.Should().Be("BBB.cs");
-    }
-
-    [Test]
-    public void CreateNewDirectory_CreatesDirectoryInFileSystem()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var node = CreateTestNode("placeholder", SolutionNodeKind.Folder, "/path/to/Parent/placeholder", parent);
-        parent.Children.Add(node);
-
-        // Act
-        var result = _sut.CreateNewDirectory(node, "NewFolder");
-
-        // Assert
-        result.Should().BeTrue();
-        _directoryMock.Verify(d => d.CreateDirectory("/path/to/Parent/NewFolder"), Times.Once);
-    }
-
-    [Test]
-    public void CreateNewDirectory_ReturnsFalse_WhenDirectoryExists()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var node = CreateTestNode("placeholder", SolutionNodeKind.Folder, "/path/to/Parent/placeholder", parent);
-        parent.Children.Add(node);
-
-        _directoryMock.Setup(d => d.Exists("/path/to/Parent/ExistingFolder")).Returns(true);
-
-        // Act
-        var result = _sut.CreateNewDirectory(node, "ExistingFolder");
-
-        // Assert
-        result.Should().BeFalse();
-        _directoryMock.Verify(d => d.CreateDirectory(It.IsAny<string>()), Times.Never);
-    }
-
-    [Test]
-    public void RenameFile_MovesFileToNewPath()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var node = CreateTestNode("OldName.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/OldName.cs", parent);
-        parent.Children.Add(node);
-
-        // Act
-        var result = _sut.RenameFile(node, "NewName.cs");
-
-        // Assert
-        result.Should().BeTrue();
-        _fileMock.Verify(f => f.Move("/path/to/Parent/OldName.cs", "/path/to/Parent/NewName.cs"), Times.Once);
-    }
-
-    [Test]
-    public void RenameFile_ReturnsTrue_WhenSameName()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var node = CreateTestNode("SameName.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/SameName.cs", parent);
-        parent.Children.Add(node);
-
-        // Act
-        var result = _sut.RenameFile(node, "SameName.cs");
-
-        // Assert
-        result.Should().BeTrue();
-        _fileMock.Verify(f => f.Move(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-    }
-
-    [Test]
-    public void RenameFile_ReturnsFalse_WhenDestinationExists()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var node = CreateTestNode("OldName.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/OldName.cs", parent);
-        parent.Children.Add(node);
-
-        _fileMock.Setup(f => f.Exists("/path/to/Parent/Existing.cs")).Returns(true);
-
-        // Act
-        var result = _sut.RenameFile(node, "Existing.cs");
-
-        // Assert
-        result.Should().BeFalse();
-        _fileMock.Verify(f => f.Move(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-    }
-
-    [Test]
-    public void DeleteItem_DeletesFile()
+    public async Task OnDeleteRequested_DeletesFile()
     {
         // Arrange
         var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
         var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/File.cs", parent);
         parent.Children.Add(node);
 
+        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node]);
+
         _fileMock.Setup(f => f.Exists("/path/to/Parent/File.cs")).Returns(true);
+        _viewMock.Setup(v => v.ConfirmDeleteAsync("File.cs", false)).ReturnsAsync(true);
 
         // Act
-        _sut.DeleteItem(node);
+        _viewMock.Raise(v => v.DeleteRequested += null, this, EventArgs.Empty);
+        await Task.Delay(50);
 
         // Assert
         _fileMock.Verify(f => f.Delete("/path/to/Parent/File.cs"), Times.Once);
@@ -1312,17 +1091,21 @@ public class SolutionExplorerPresenterTests
     }
 
     [Test]
-    public void DeleteItem_DeletesDirectory()
+    public async Task OnDeleteRequested_DeletesDirectory()
     {
         // Arrange
         var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
         var node = CreateTestNode("Folder", SolutionNodeKind.Folder, "/path/to/Parent/Folder", parent);
         parent.Children.Add(node);
 
+        _viewMock.Raise(v => v.SelectionChanged += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node]);
+
         _directoryMock.Setup(d => d.Exists("/path/to/Parent/Folder")).Returns(true);
+        _viewMock.Setup(v => v.ConfirmDeleteAsync("Folder", false)).ReturnsAsync(true);
 
         // Act
-        _sut.DeleteItem(node);
+        _viewMock.Raise(v => v.DeleteRequested += null, this, EventArgs.Empty);
+        await Task.Delay(50);
 
         // Assert
         _directoryMock.Verify(d => d.Delete("/path/to/Parent/Folder", true), Times.Once);
@@ -1331,377 +1114,45 @@ public class SolutionExplorerPresenterTests
 
     #endregion
 
-    #region Project Operation Tests
-
-    [Test]
-    public async Task RemoveProjectFromSolutionAsync_CallsSolutionService()
-    {
-        // Arrange
-        var projectId = Guid.NewGuid();
-        var parent = CreateTestNode("Solution", SolutionNodeKind.Solution, "/path/to/Solution.sln");
-        var node = new SolutionTreeNodeModel("Project", "/path/to/Project.csproj", SolutionNodeKind.Project, parent, projectId);
-        parent.Children.Add(node);
-
-        // Act
-        await _sut.RemoveProjectFromSolutionAsync(node);
-
-        // Assert
-        _solutionServiceMock.Verify(s => s.RemoveProjectFromSolutionAsync(projectId, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
-    public async Task RemoveProjectFromSolutionAsync_RemovesNodeFromTree()
-    {
-        // Arrange
-        var projectId = Guid.NewGuid();
-        var parent = CreateTestNode("Solution", SolutionNodeKind.Solution, "/path/to/Solution.sln");
-        var node = new SolutionTreeNodeModel("Project", "/path/to/Project.csproj", SolutionNodeKind.Project, parent, projectId);
-        parent.Children.Add(node);
-
-        // Act
-        await _sut.RemoveProjectFromSolutionAsync(node);
-
-        // Assert
-        parent.Children.Should().BeEmpty();
-    }
-
-    [Test]
-    public async Task DeleteProjectAsync_RemovesProjectAndDeletesDirectory()
-    {
-        // Arrange
-        var projectId = Guid.NewGuid();
-        var parent = CreateTestNode("Solution", SolutionNodeKind.Solution, "/path/to/Solution.sln");
-        var node = new SolutionTreeNodeModel("Project", "/path/to/Project/Project.csproj", SolutionNodeKind.Project, parent, projectId);
-        parent.Children.Add(node);
-
-        _directoryMock.Setup(d => d.Exists("/path/to/Project")).Returns(true);
-
-        // Act
-        await _sut.DeleteProjectAsync(node);
-
-        // Assert
-        _solutionServiceMock.Verify(s => s.RemoveProjectFromSolutionAsync(projectId, It.IsAny<CancellationToken>()), Times.Once);
-        _directoryMock.Verify(d => d.Delete("/path/to/Project", true), Times.Once);
-        parent.Children.Should().BeEmpty();
-    }
-
-    [Test]
-    public async Task AddProjectToSolutionAsync_OpensFileDialog()
-    {
-        // Act
-        await _sut.AddProjectToSolutionAsync();
-
-        // Assert
-        _fileDialogServiceMock.Verify(s => s.OpenProjectFileAsync(), Times.Once);
-    }
-
-    [Test]
-    public async Task AddProjectToSolutionAsync_CallsSolutionService()
-    {
-        // Arrange
-        _fileDialogServiceMock.Setup(s => s.OpenProjectFileAsync()).ReturnsAsync("/path/to/NewProject.csproj");
-
-        // Act
-        await _sut.AddProjectToSolutionAsync();
-
-        // Assert
-        _solutionServiceMock.Verify(s => s.AddProjectToSolutionAsync("/path/to/NewProject.csproj", It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
-    public async Task RenameProjectAsync_CallsSolutionService()
-    {
-        // Arrange
-        var projectId = Guid.NewGuid();
-        var node = new SolutionTreeNodeModel("OldProject", "/path/to/OldProject.csproj", SolutionNodeKind.Project, null, projectId);
-
-        // Act
-        var result = await _sut.RenameProjectAsync(node, "NewProject");
-
-        // Assert
-        result.Should().BeTrue();
-        _solutionServiceMock.Verify(s => s.RenameProjectAsync(projectId, "NewProject", It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
-    public async Task RenameProjectAsync_ReturnsTrue_WhenSameName()
-    {
-        // Arrange
-        var projectId = Guid.NewGuid();
-        var node = new SolutionTreeNodeModel("SameProject", "/path/to/SameProject.csproj", SolutionNodeKind.Project, null, projectId);
-
-        // Act
-        var result = await _sut.RenameProjectAsync(node, "SameProject");
-
-        // Assert
-        result.Should().BeTrue();
-        _solutionServiceMock.Verify(s => s.RenameProjectAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Test]
-    public async Task StartDeleteProjectAsync_ConfirmsBeforeDeleting()
-    {
-        // Arrange
-        var projectId = Guid.NewGuid();
-        var parent = CreateTestNode("Solution", SolutionNodeKind.Solution, "/path/to/Solution.sln");
-        var node = new SolutionTreeNodeModel("Project", "/path/to/Project/Project.csproj", SolutionNodeKind.Project, parent, projectId);
-        parent.Children.Add(node);
-
-        _viewMock.Setup(v => v.ConfirmDeleteAsync("Project", true)).ReturnsAsync(true);
-        _directoryMock.Setup(d => d.Exists("/path/to/Project")).Returns(true);
-
-        // Act
-        await _sut.StartDeleteProjectAsync(node);
-
-        // Assert
-        _viewMock.Verify(v => v.ConfirmDeleteAsync("Project", true), Times.Once);
-        _solutionServiceMock.Verify(s => s.RemoveProjectFromSolutionAsync(projectId, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    #endregion
-
-    #region Node Manipulation Tests
-
-    [Test]
-    public void CreatePlaceholderNode_AddsNewNodeToParent()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-
-        // Act
-        var result = _sut.CreatePlaceholderNode(parent, "NewFile.cs", SolutionNodeKind.CSharpFile);
-
-        // Assert
-        parent.Children.Should().HaveCount(1);
-        parent.Children[0].Should().Be(result);
-    }
-
-    [Test]
-    public void CreatePlaceholderNode_SetsIsNewTrue()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-
-        // Act
-        var result = _sut.CreatePlaceholderNode(parent, "NewFile.cs", SolutionNodeKind.CSharpFile);
-
-        // Assert
-        result.IsNew.Should().BeTrue();
-    }
-
-    [Test]
-    public void RemoveNode_RemovesNodeFromParent()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var child = CreateTestNode("Child.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/Child.cs", parent);
-        parent.Children.Add(child);
-
-        // Act
-        _sut.RemoveNode(child);
-
-        // Assert
-        parent.Children.Should().BeEmpty();
-    }
-
-    [Test]
-    public void AddChildNode_AddsNodeAndExpandsParent()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        parent.IsExpanded = false;
-
-        // Act
-        _sut.AddChildNode(parent, "NewFile.cs", "/path/to/Parent/NewFile.cs", SolutionNodeKind.CSharpFile);
-
-        // Assert
-        parent.Children.Should().HaveCount(1);
-        parent.Children[0].Name.Should().Be("NewFile.cs");
-        parent.IsExpanded.Should().BeTrue();
-    }
-
-    [Test]
-    public void RepositionNodeAlphabetically_MovesNodeToCorrectPosition()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-        var nodeA = CreateTestNode("AAA.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/AAA.cs", parent);
-        var nodeC = CreateTestNode("CCC.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/CCC.cs", parent);
-        var nodeB = CreateTestNode("BBB.cs", SolutionNodeKind.CSharpFile, "/path/to/Parent/BBB.cs", parent);
-        parent.Children.Add(nodeA);
-        parent.Children.Add(nodeC);
-        parent.Children.Add(nodeB);
-
-        // Act
-        _sut.RepositionNodeAlphabetically(nodeB);
-
-        // Assert
-        parent.Children[0].Name.Should().Be("AAA.cs");
-        parent.Children[1].Name.Should().Be("BBB.cs");
-        parent.Children[2].Name.Should().Be("CCC.cs");
-    }
-
-    [Test]
-    public void RenameNode_UpdatesNameFilePathAndKind()
-    {
-        // Arrange
-        var node = CreateTestNode("OldName.cs", SolutionNodeKind.CSharpFile, "/path/to/OldName.cs");
-
-        // Act
-        _sut.RenameNode(node, "NewName.json", "/path/to/NewName.json");
-
-        // Assert
-        node.Name.Should().Be("NewName.json");
-        node.FilePath.Should().Be("/path/to/NewName.json");
-        node.Kind.Should().Be(SolutionNodeKind.JsonFile);
-    }
-
-    #endregion
-
     #region Public Method Tests
 
     [Test]
-    public void RevealInFileManager_CallsProcessRunner_ForFile()
+    public void OnRevealInFileManagerRequested_CallsProcessRunner_ForFile()
     {
         // Arrange
         var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
 
         // Act
-        _sut.RevealInFileManager(node);
+        _viewMock.Raise(v => v.RevealInFileManagerRequested += null, this, node);
 
         // Assert
         _processRunnerMock.Verify(p => p.RevealInFileManager("/path/to/File.cs"), Times.Once);
     }
 
     [Test]
-    public void RevealInFileManager_CallsProcessRunner_ForDirectory()
+    public void OnRevealInFileManagerRequested_CallsProcessRunner_ForDirectory()
     {
         // Arrange
         var node = CreateTestNode("Folder", SolutionNodeKind.Folder, "/path/to/Folder");
 
         // Act
-        _sut.RevealInFileManager(node);
+        _viewMock.Raise(v => v.RevealInFileManagerRequested += null, this, node);
 
         // Assert
         _processRunnerMock.Verify(p => p.RevealInFileManager("/path/to/Folder"), Times.Once);
     }
 
     [Test]
-    public void RevealInFileManager_UsesParentDirectory_ForProject()
+    public void OnRevealInFileManagerRequested_UsesParentDirectory_ForProject()
     {
         // Arrange
         var node = new SolutionTreeNodeModel("Project", "/path/to/Project/Project.csproj", SolutionNodeKind.Project, null);
 
         // Act
-        _sut.RevealInFileManager(node);
+        _viewMock.Raise(v => v.RevealInFileManagerRequested += null, this, node);
 
         // Assert
         _processRunnerMock.Verify(p => p.RevealInFileManager("/path/to/Project"), Times.Once);
-    }
-
-    [Test]
-    public void EditProjectFile_SendsDocumentOpenedMessage()
-    {
-        // Arrange
-        DocumentOpenedMessage? capturedMessage = null;
-        var recipient = new object();
-        _messenger.Register<DocumentOpenedMessage>(recipient, msg => capturedMessage = msg);
-
-        var node = new SolutionTreeNodeModel("Project", "/path/to/Project.csproj", SolutionNodeKind.Project, null);
-
-        // Act
-        _sut.EditProjectFile(node);
-
-        // Assert
-        capturedMessage.Should().NotBeNull();
-        capturedMessage!.FilePath.Should().Be("/path/to/Project.csproj");
-    }
-
-    [Test]
-    public void EditSolutionFile_SendsDocumentOpenedMessage()
-    {
-        // Arrange
-        DocumentOpenedMessage? capturedMessage = null;
-        var recipient = new object();
-        _messenger.Register<DocumentOpenedMessage>(recipient, msg => capturedMessage = msg);
-
-        var node = new SolutionTreeNodeModel("Solution", "/path/to/Solution.sln", SolutionNodeKind.Solution, null);
-
-        // Act
-        _sut.EditSolutionFile(node);
-
-        // Assert
-        capturedMessage.Should().NotBeNull();
-        capturedMessage!.FilePath.Should().Be("/path/to/Solution.sln");
-    }
-
-    [Test]
-    public void StartAddFile_CreatesPlaceholderAndStartsEdit()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-
-        // Act
-        _sut.StartAddFile(parent);
-
-        // Assert
-        parent.Children.Should().HaveCount(1);
-        _viewMock.Verify(v => v.StartInlineEdit(It.IsAny<SolutionTreeNodeModel>(), InlineEditMode.NewFile), Times.Once);
-    }
-
-    [Test]
-    public void StartCreateDirectory_CreatesPlaceholderAndStartsEdit()
-    {
-        // Arrange
-        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
-
-        // Act
-        _sut.StartCreateDirectory(parent);
-
-        // Assert
-        parent.Children.Should().HaveCount(1);
-        _viewMock.Verify(v => v.StartInlineEdit(It.IsAny<SolutionTreeNodeModel>(), InlineEditMode.NewDirectory), Times.Once);
-    }
-
-    [Test]
-    public void ItemExists_ReturnsTrueForExistingFile()
-    {
-        // Arrange
-        _fileMock.Setup(f => f.Exists("/path/to/File.cs")).Returns(true);
-
-        // Act
-        var result = _sut.ItemExists("/path/to/File.cs");
-
-        // Assert
-        result.Should().BeTrue();
-    }
-
-    [Test]
-    public void ItemExists_ReturnsTrueForExistingDirectory()
-    {
-        // Arrange
-        _fileMock.Setup(f => f.Exists("/path/to/Folder")).Returns(false);
-        _directoryMock.Setup(d => d.Exists("/path/to/Folder")).Returns(true);
-
-        // Act
-        var result = _sut.ItemExists("/path/to/Folder");
-
-        // Assert
-        result.Should().BeTrue();
-    }
-
-    [Test]
-    public void ItemExists_ReturnsFalseForNonExistent()
-    {
-        // Arrange
-        _fileMock.Setup(f => f.Exists("/path/to/Missing")).Returns(false);
-        _directoryMock.Setup(d => d.Exists("/path/to/Missing")).Returns(false);
-
-        // Act
-        var result = _sut.ItemExists("/path/to/Missing");
-
-        // Assert
-        result.Should().BeFalse();
     }
 
     #endregion

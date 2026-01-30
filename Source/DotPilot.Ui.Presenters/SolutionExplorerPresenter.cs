@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Abstractions;
-using Avalonia.Threading;
 using DotPilot.Abstractions.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
@@ -89,14 +88,12 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
     {
         if (e.PropertyName == nameof(Model.FilterText))
         {
-            ApplyFilter(Model.FilterText);
+            foreach (var root in Model.RootNodes)
+                root.ApplyFilter(Model.FilterText.Trim());
         }
     }
 
-    private void OnSolutionLoading(SolutionLoadingMessage msg)
-    {
-        Model.IsLoading = true;
-    }
+    private void OnSolutionLoading(SolutionLoadingMessage msg) => Model.IsLoading = true;
 
     private void OnSolutionOpened(SolutionLoadedMessage msg)
     {
@@ -160,10 +157,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         return folderNode;
     }
 
-    private static bool IsExcludedFolder(IReadOnlyList<string> folders)
-    {
-        return folders.Any(f => ExcludedFolders.Contains(f));
-    }
+    private static bool IsExcludedFolder(IReadOnlyList<string> folders) => folders.Any(ExcludedFolders.Contains);
 
     private static SolutionTreeNodeModel BuildProjectNode(ProjectInfo project, SolutionTreeNodeModel parent)
     {
@@ -210,18 +204,15 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         return projectNode;
     }
 
-    private static SolutionNodeKind GetNodeKindFromDocKind(DocumentKind kind)
+    private static SolutionNodeKind GetNodeKindFromDocKind(DocumentKind kind) => kind switch
     {
-        return kind switch
-        {
-            DocumentKind.CSharp => SolutionNodeKind.CSharpFile,
-            DocumentKind.Razor => SolutionNodeKind.RazorFile,
-            DocumentKind.Xaml => SolutionNodeKind.XamlFile,
-            DocumentKind.Json => SolutionNodeKind.JsonFile,
-            DocumentKind.Xml => SolutionNodeKind.XmlFile,
-            _ => SolutionNodeKind.File
-        };
-    }
+        DocumentKind.CSharp => SolutionNodeKind.CSharpFile,
+        DocumentKind.Razor => SolutionNodeKind.RazorFile,
+        DocumentKind.Xaml => SolutionNodeKind.XamlFile,
+        DocumentKind.Json => SolutionNodeKind.JsonFile,
+        DocumentKind.Xml => SolutionNodeKind.XmlFile,
+        _ => SolutionNodeKind.File
+    };
 
     public static SolutionNodeKind GetNodeKindFromExtension(string filePath)
     {
@@ -245,65 +236,27 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
 
     private void OnViewNodeDoubleClicked(object? sender, SolutionTreeNodeModel node)
     {
-        OpenFile(node);
-    }
-
-    private void OpenFile(SolutionTreeNodeModel node)
-    {
         if (string.IsNullOrEmpty(node.FilePath)) return;
-
         if (node.IsFile)
-        {
             _messenger.Send(new DocumentOpenedMessage(node.FilePath));
-        }
-    }
-
-    private void ApplyFilter(string filterText)
-    {
-        var hasFilter = !string.IsNullOrWhiteSpace(filterText);
-        var filter = filterText.Trim();
-
-        foreach (var root in Model.RootNodes)
-        {
-            ApplyFilterToNode(root, filter, hasFilter);
-        }
-    }
-
-    private static bool ApplyFilterToNode(SolutionTreeNodeModel node, string filter, bool hasFilter)
-    {
-        if (!hasFilter)
-        {
-            node.IsVisible = true;
-            foreach (var child in node.Children)
-                ApplyFilterToNode(child, filter, hasFilter);
-            return true;
-        }
-
-        var isMatch = node.Name.Contains(filter, StringComparison.OrdinalIgnoreCase);
-
-        var hasVisibleChild = false;
-        foreach (var child in node.Children)
-        {
-            if (ApplyFilterToNode(child, filter, hasFilter))
-                hasVisibleChild = true;
-        }
-
-        node.IsVisible = isMatch || hasVisibleChild;
-
-        if (hasVisibleChild)
-            node.IsExpanded = true;
-
-        return node.IsVisible;
     }
 
     private void OnViewCopyRequested(object? sender, EventArgs e)
     {
-        PerformCopy();
+        if (Model.SelectedNodes.Count == 0) return;
+        ClearCutState();
+        Model.ClipboardNodes = Model.SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
+        Model.ClipboardOperation = ClipboardOperation.Copy;
     }
 
     private void OnViewCutRequested(object? sender, EventArgs e)
     {
-        PerformCut();
+        if (Model.SelectedNodes.Count == 0) return;
+        ClearCutState();
+        Model.ClipboardNodes = Model.SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
+        Model.ClipboardOperation = ClipboardOperation.Cut;
+        foreach (var node in Model.ClipboardNodes)
+            node.IsCut = true;
     }
 
     private async void OnViewPasteRequested(object? sender, SolutionTreeNodeModel? targetNode)
@@ -319,55 +272,88 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
 
     private void OnViewRenameRequested(object? sender, EventArgs e)
     {
-        PerformRename();
+        if (Model.SelectedNodes.Count != 1) return;
+
+        var node = Model.SelectedNodes[0];
+        if (node.IsFile)
+            View.StartInlineEdit(node, InlineEditMode.RenameFile);
+        else if (node.IsProject)
+            View.StartInlineEdit(node, InlineEditMode.RenameProject);
     }
 
     private void OnViewRevealInFileManagerRequested(object? sender, SolutionTreeNodeModel node)
-        => RevealInFileManager(node);
+    {
+        var path = node.IsFile || node.IsDirectory
+            ? node.FilePath
+            : Path.GetDirectoryName(node.FilePath);
+
+        if (!string.IsNullOrEmpty(path))
+            _processRunner.RevealInFileManager(path);
+    }
 
     private void OnViewNewFileRequested(object? sender, SolutionTreeNodeModel node)
-        => StartAddFile(node);
+    {
+        if (!node.CanAddItems) return;
+        var parentPath = node.IsProject ? Path.GetDirectoryName(node.FilePath)! : node.FilePath;
+        var newNode = node.AddPlaceholder("NewFile.cs", parentPath, SolutionNodeKind.CSharpFile);
+        View.StartInlineEdit(newNode, InlineEditMode.NewFile);
+    }
 
     private void OnViewNewDirectoryRequested(object? sender, SolutionTreeNodeModel node)
-        => StartCreateDirectory(node);
+    {
+        if (!node.CanAddItems) return;
+        var parentPath = node.IsProject ? Path.GetDirectoryName(node.FilePath)! : node.FilePath;
+        var newNode = node.AddPlaceholder("NewFolder", parentPath, SolutionNodeKind.Folder);
+        View.StartInlineEdit(newNode, InlineEditMode.NewDirectory);
+    }
 
     private void OnViewEditProjectFileRequested(object? sender, SolutionTreeNodeModel node)
-        => EditProjectFile(node);
+    {
+        if (node.Kind != SolutionNodeKind.Project || string.IsNullOrEmpty(node.FilePath)) return;
+        _messenger.Send(new DocumentOpenedMessage(node.FilePath));
+    }
 
     private async void OnViewRemoveFromSolutionRequested(object? sender, SolutionTreeNodeModel node)
-        => await StartRemoveFromSolutionAsync(node);
+    {
+        if (!node.IsProject || node.ProjectId is null) return;
+        var confirmed = await View.ConfirmDeleteAsync(node.Name, isProject: false);
+        if (!confirmed) return;
+
+        await _solutionService.RemoveProjectFromSolutionAsync(node.ProjectId.Value);
+        node.Remove();
+    }
 
     private async void OnViewDeleteProjectRequested(object? sender, SolutionTreeNodeModel node)
-        => await StartDeleteProjectAsync(node);
+    {
+        if (!node.IsProject) return;
+        var confirmed = await View.ConfirmDeleteAsync(node.Name, isProject: true);
+        if (confirmed)
+            await DeleteProjectAsync(node);
+    }
 
     private async void OnViewDeleteProjectsRequested(object? sender, IReadOnlyList<SolutionTreeNodeModel> nodes)
-        => await StartDeleteProjectsAsync(nodes);
+    {
+        var projectNodes = nodes.Where(n => n.IsProject).ToList();
+        if (projectNodes.Count == 0) return;
+        var confirmed = await View.ConfirmDeleteMultipleAsync(projectNodes.Count, areProjects: true);
+        if (confirmed)
+            await DeleteProjectsAsync(projectNodes);
+    }
 
     private void OnViewEditSolutionFileRequested(object? sender, SolutionTreeNodeModel node)
-        => EditSolutionFile(node);
+    {
+        if (string.IsNullOrEmpty(node.FilePath)) return;
+        _messenger.Send(new DocumentOpenedMessage(node.FilePath));
+    }
 
     private async void OnViewAddExistingProjectRequested(object? sender, EventArgs e)
-        => await StartAddExistingProjectAsync();
-
-    public void PerformCopy()
     {
-        if (Model.SelectedNodes.Count == 0) return;
-        ClearCutState();
-        Model.ClipboardNodes = Model.SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
-        Model.ClipboardOperation = ClipboardOperation.Copy;
+        var projectPath = await _fileDialogService.OpenProjectFileAsync();
+        if (string.IsNullOrEmpty(projectPath)) return;
+        await _solutionService.AddProjectToSolutionAsync(projectPath);
     }
 
-    public void PerformCut()
-    {
-        if (Model.SelectedNodes.Count == 0) return;
-        ClearCutState();
-        Model.ClipboardNodes = Model.SelectedNodes.Where(n => n.IsFile || n.IsDirectory).ToList();
-        Model.ClipboardOperation = ClipboardOperation.Cut;
-        foreach (var node in Model.ClipboardNodes)
-            node.IsCut = true;
-    }
-
-    public async Task PerformPasteAsync(SolutionTreeNodeModel targetNode)
+    private async Task PerformPasteAsync(SolutionTreeNodeModel targetNode)
     {
         if (!targetNode.CanAddItems) return;
         if (!Model.CanPaste) return;
@@ -391,7 +377,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         PasteItems(targetNode, validNodes, Model.ClipboardOperation);
     }
 
-    public void ClearClipboard()
+    private void ClearClipboard()
     {
         ClearCutState();
         Model.ClipboardNodes = [];
@@ -404,7 +390,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
             node.IsCut = false;
     }
 
-    public IReadOnlyList<SolutionTreeNodeModel> GetPasteConflicts(
+    private IReadOnlyList<SolutionTreeNodeModel> GetPasteConflicts(
         SolutionTreeNodeModel targetNode,
         IReadOnlyList<SolutionTreeNodeModel> sourceNodes)
     {
@@ -422,7 +408,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
             .ToList();
     }
 
-    public IReadOnlyList<SolutionTreeNodeModel> GetValidPasteSources(
+    private IReadOnlyList<SolutionTreeNodeModel> GetValidPasteSources(
         SolutionTreeNodeModel targetNode,
         IReadOnlyList<SolutionTreeNodeModel> sourceNodes)
     {
@@ -450,7 +436,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         return true;
     }
 
-    public void PasteItems(
+    private void PasteItems(
         SolutionTreeNodeModel targetNode,
         IReadOnlyList<SolutionTreeNodeModel> sourceNodes,
         ClipboardOperation operation)
@@ -468,8 +454,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
             {
                 var existingNode = targetNode.Children.FirstOrDefault(c =>
                     c.Name.Equals(destName, StringComparison.OrdinalIgnoreCase));
-                if (existingNode is not null)
-                    RemoveNode(existingNode);
+                existingNode?.Remove();
 
                 if (sourceNode.IsFile)
                 {
@@ -479,7 +464,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
                     if (operation == ClipboardOperation.Cut)
                     {
                         _fs.File.Move(sourceNode.FilePath, destPath);
-                        RemoveNode(sourceNode);
+                        sourceNode.Remove();
                     }
                     else
                     {
@@ -494,7 +479,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
                     if (operation == ClipboardOperation.Cut)
                     {
                         _fs.Directory.Move(sourceNode.FilePath, destPath);
-                        RemoveNode(sourceNode);
+                        sourceNode.Remove();
                     }
                     else
                     {
@@ -505,8 +490,8 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
                 var kind = sourceNode.IsDirectory
                     ? SolutionNodeKind.Folder
                     : GetNodeKindFromExtension(destPath);
-                AddChildNode(targetNode, destName, destPath, kind);
-                RepositionNodeAlphabetically(targetNode.Children[^1]);
+                var newNode = targetNode.AddChild(destName, destPath, kind);
+                newNode.RepositionAlphabetically();
             }
             catch (Exception ex)
             {
@@ -551,174 +536,71 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         }
     }
 
-    private void PerformRename()
+    private async void OnViewInlineEditCompleted(object? sender, InlineEditCompletedEventArgs e)
     {
-        if (Model.SelectedNodes.Count != 1) return;
+        var node = e.Node;
+        var name = e.NewName;
 
-        var node = Model.SelectedNodes[0];
-        if (node.IsFile)
-        {
-            View.StartInlineEdit(node, InlineEditMode.RenameFile);
-        }
-        else if (node.IsProject)
-        {
-            View.StartInlineEdit(node, InlineEditMode.RenameProject);
-        }
-    }
-
-    public void RevealInFileManager(SolutionTreeNodeModel node)
-    {
-        var path = node.IsFile || node.IsDirectory
-            ? node.FilePath
-            : Path.GetDirectoryName(node.FilePath);
-
-        if (!string.IsNullOrEmpty(path))
-            _processRunner.RevealInFileManager(path);
-    }
-
-    public void EditProjectFile(SolutionTreeNodeModel node)
-    {
-        if (node.Kind != SolutionNodeKind.Project || string.IsNullOrEmpty(node.FilePath)) return;
-        _messenger.Send(new DocumentOpenedMessage(node.FilePath));
-    }
-
-    public void EditSolutionFile(SolutionTreeNodeModel node)
-    {
-        if (string.IsNullOrEmpty(node.FilePath)) return;
-        _messenger.Send(new DocumentOpenedMessage(node.FilePath));
-    }
-
-    public void StartAddFile(SolutionTreeNodeModel node)
-    {
-        if (!node.CanAddItems) return;
-        var newNode = CreatePlaceholderNode(node, "NewFile.cs", SolutionNodeKind.CSharpFile);
-        View.StartInlineEdit(newNode, InlineEditMode.NewFile);
-    }
-
-    public void StartCreateDirectory(SolutionTreeNodeModel node)
-    {
-        if (!node.CanAddItems) return;
-        var newNode = CreatePlaceholderNode(node, "NewFolder", SolutionNodeKind.Folder);
-        View.StartInlineEdit(newNode, InlineEditMode.NewDirectory);
-    }
-
-    public async Task StartDeleteAsync(SolutionTreeNodeModel node)
-    {
-        if (!node.CanDelete) return;
-        var confirmed = await View.ConfirmDeleteAsync(node.Name);
-        if (confirmed)
-            DeleteItem(node);
-    }
-
-    public async Task StartRemoveFromSolutionAsync(SolutionTreeNodeModel node)
-    {
-        if (!node.IsProject) return;
-        var confirmed = await View.ConfirmDeleteAsync(node.Name, isProject: false);
-        if (confirmed)
-            await RemoveProjectFromSolutionAsync(node);
-    }
-
-    public async Task StartDeleteProjectAsync(SolutionTreeNodeModel node)
-    {
-        if (!node.IsProject) return;
-        var confirmed = await View.ConfirmDeleteAsync(node.Name, isProject: true);
-        if (confirmed)
-            await DeleteProjectAsync(node);
-    }
-
-    public async Task StartDeleteProjectsAsync(IReadOnlyList<SolutionTreeNodeModel> nodes)
-    {
-        var projectNodes = nodes.Where(n => n.IsProject).ToList();
-        if (projectNodes.Count == 0) return;
-        var confirmed = await View.ConfirmDeleteMultipleAsync(projectNodes.Count, areProjects: true);
-        if (confirmed)
-            await DeleteProjectsAsync(projectNodes);
-    }
-
-    public async Task StartAddExistingProjectAsync()
-    {
-        await AddProjectToSolutionAsync();
-    }
-
-    private void OnViewInlineEditCompleted(object? sender, InlineEditCompletedEventArgs e)
-    {
         switch (e.Mode)
         {
             case InlineEditMode.NewFile:
-                CreateNewFile(e.Node, e.NewName);
+            {
+                var parentPath = Path.GetDirectoryName(node.FilePath)!;
+                var newPath = Path.Combine(parentPath, name);
+                if (_fs.File.Exists(newPath) || _fs.Directory.Exists(newPath)) return;
+
+                await _fs.File.WriteAllTextAsync(newPath, string.Empty);
+                node.IsNew = false;
+                node.Rename(name, newPath, GetNodeKindFromExtension);
+                node.RepositionAlphabetically();
+                Model.SelectedNode = node;
+                View.SelectNode(node);
+                View.FocusNode(node);
                 break;
+            }
             case InlineEditMode.NewDirectory:
-                CreateNewDirectory(e.Node, e.NewName);
+            {
+                var parentPath = Path.GetDirectoryName(node.FilePath)!;
+                var newPath = Path.Combine(parentPath, name);
+                if (_fs.File.Exists(newPath) || _fs.Directory.Exists(newPath)) return;
+
+                _fs.Directory.CreateDirectory(newPath);
+                node.IsNew = false;
+                node.Rename(name, newPath, GetNodeKindFromExtension);
+                node.RepositionAlphabetically();
+                Model.SelectedNode = node;
+                View.SelectNode(node);
+                View.FocusNode(node);
                 break;
+            }
             case InlineEditMode.RenameFile:
-                RenameFile(e.Node, e.NewName);
+            {
+                if (name == node.Name) return;
+                var directory = Path.GetDirectoryName(node.FilePath);
+                var newPath = Path.Combine(directory!, name);
+                if (_fs.File.Exists(newPath)) return;
+
+                _fs.File.Move(node.FilePath, newPath);
+                node.Rename(name, newPath, GetNodeKindFromExtension);
                 break;
+            }
             case InlineEditMode.RenameProject:
-                _ = RenameProjectAsync(e.Node, e.NewName);
+            {
+                if (!node.IsProject || node.ProjectId is null) return;
+                if (name == node.Name) return;
+                await _solutionService.RenameProjectAsync(node.ProjectId.Value, name);
                 break;
+            }
         }
     }
 
     private void OnViewInlineEditCancelled(object? sender, SolutionTreeNodeModel node)
     {
         if (node.IsNew)
-            RemoveNode(node);
+            node.Remove();
     }
 
-    public void RenameNode(SolutionTreeNodeModel node, string newName, string newFilePath)
-    {
-        node.Name = newName;
-        node.FilePath = newFilePath;
-        if (node.IsFile)
-            node.Kind = GetNodeKindFromExtension(newFilePath);
-    }
-
-    public void RepositionNodeAlphabetically(SolutionTreeNodeModel node)
-    {
-        if (node.Parent is not { } parent)
-            return;
-
-        parent.Children.Remove(node);
-        var insertIndex = parent.Children
-            .TakeWhile(c => string.Compare(c.Name, node.Name, StringComparison.OrdinalIgnoreCase) < 0)
-            .Count();
-        parent.Children.Insert(insertIndex, node);
-    }
-
-    public void AddChildNode(SolutionTreeNodeModel parent, string name, string filePath, SolutionNodeKind kind)
-    {
-        var newNode = new SolutionTreeNodeModel(name, filePath, kind, parent);
-        parent.Children.Add(newNode);
-        parent.IsExpanded = true;
-    }
-
-    public SolutionTreeNodeModel CreatePlaceholderNode(SolutionTreeNodeModel parent, string defaultName, SolutionNodeKind kind)
-    {
-        var parentPath = parent.IsProject
-            ? Path.GetDirectoryName(parent.FilePath)!
-            : parent.FilePath;
-        var filePath = Path.Combine(parentPath, defaultName);
-
-        var newNode = new SolutionTreeNodeModel(defaultName, filePath, kind, parent) { IsNew = true };
-        parent.Children.Insert(0, newNode);
-        parent.IsExpanded = true;
-        return newNode;
-    }
-
-    public void RemoveNode(SolutionTreeNodeModel node)
-    {
-        node.Parent?.Children.Remove(node);
-    }
-
-    public async Task RemoveProjectFromSolutionAsync(SolutionTreeNodeModel node)
-    {
-        if (!node.IsProject || node.ProjectId is null) return;
-
-        await _solutionService.RemoveProjectFromSolutionAsync(node.ProjectId.Value);
-        RemoveNode(node);
-    }
-
-    public async Task DeleteProjectAsync(SolutionTreeNodeModel node)
+    private async Task DeleteProjectAsync(SolutionTreeNodeModel node)
     {
         if (!node.IsProject || node.ProjectId is null) return;
 
@@ -728,127 +610,27 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         if (!string.IsNullOrEmpty(projectDir) && _fs.Directory.Exists(projectDir))
             _fs.Directory.Delete(projectDir, recursive: true);
 
-        RemoveNode(node);
+        node.Remove();
     }
 
-    public async Task DeleteProjectsAsync(IReadOnlyList<SolutionTreeNodeModel> nodes)
+    private async Task DeleteProjectsAsync(IReadOnlyList<SolutionTreeNodeModel> nodes)
     {
         foreach (var node in nodes.Where(n => n.IsProject && n.ProjectId.HasValue))
             await DeleteProjectAsync(node);
     }
 
-    public async Task AddProjectToSolutionAsync()
+    private void DeleteItems(IReadOnlyList<SolutionTreeNodeModel> nodes)
     {
-        var projectPath = await _fileDialogService.OpenProjectFileAsync();
-        if (string.IsNullOrEmpty(projectPath))
-            return;
-
-        await _solutionService.AddProjectToSolutionAsync(projectPath);
-    }
-
-    public bool CreateNewFile(SolutionTreeNodeModel node, string name)
-    {
-        var parentPath = Path.GetDirectoryName(node.FilePath)!;
-        var newPath = Path.Combine(parentPath, name);
-
-        if (_fs.File.Exists(newPath) || _fs.Directory.Exists(newPath))
-            return false;
-
-        _fs.File.WriteAllText(newPath, string.Empty);
-        node.IsNew = false;
-        RenameNode(node, name, newPath);
-        RepositionNodeAlphabetically(node);
-        Model.SelectedNode = node;
-        View.SelectNode(node);
-        View.FocusNode(node);
-        return true;
-    }
-
-    public bool CreateNewDirectory(SolutionTreeNodeModel node, string name)
-    {
-        var parentPath = Path.GetDirectoryName(node.FilePath)!;
-        var newPath = Path.Combine(parentPath, name);
-
-        if (_fs.File.Exists(newPath) || _fs.Directory.Exists(newPath))
-            return false;
-
-        _fs.Directory.CreateDirectory(newPath);
-        node.IsNew = false;
-        RenameNode(node, name, newPath);
-        RepositionNodeAlphabetically(node);
-        Model.SelectedNode = node;
-        View.SelectNode(node);
-        View.FocusNode(node);
-        return true;
-    }
-
-    public bool RenameFile(SolutionTreeNodeModel node, string newName)
-    {
-        if (newName == node.Name)
-            return true;
-
-        var directory = Path.GetDirectoryName(node.FilePath);
-        var newPath = Path.Combine(directory!, newName);
-
-        if (_fs.File.Exists(newPath))
-            return false;
-
-        _fs.File.Move(node.FilePath, newPath);
-        RenameNode(node, newName, newPath);
-        return true;
-    }
-
-    public async Task<bool> RenameProjectAsync(SolutionTreeNodeModel node, string newName)
-    {
-        if (!node.IsProject || node.ProjectId is null)
-            return false;
-
-        if (newName == node.Name)
-            return true;
-
-        await _solutionService.RenameProjectAsync(node.ProjectId.Value, newName);
-        return true;
-    }
-
-    public void DeleteItem(SolutionTreeNodeModel node)
-    {
-        if (node.IsFile && _fs.File.Exists(node.FilePath))
-            _fs.File.Delete(node.FilePath);
-        else if (node.IsDirectory && _fs.Directory.Exists(node.FilePath))
-            _fs.Directory.Delete(node.FilePath, recursive: true);
-
-        RemoveNode(node);
-    }
-
-    public void DeleteItems(IReadOnlyList<SolutionTreeNodeModel> nodes)
-    {
-        var sortedNodes = nodes.OrderByDescending(GetNodeDepth).ToList();
-
-        foreach (var node in sortedNodes)
+        foreach (var node in nodes.OrderByDescending(n => n.GetDepth()))
         {
             if (node.IsFile && _fs.File.Exists(node.FilePath))
                 _fs.File.Delete(node.FilePath);
             else if (node.IsDirectory && _fs.Directory.Exists(node.FilePath))
                 _fs.Directory.Delete(node.FilePath, recursive: true);
 
-            RemoveNode(node);
+            node.Remove();
         }
     }
-
-    private static int GetNodeDepth(SolutionTreeNodeModel node)
-    {
-        var depth = 0;
-        var current = node.Parent;
-        while (current is not null)
-        {
-            depth++;
-            current = current.Parent;
-        }
-        return depth;
-    }
-
-    public bool ItemExists(string path) =>
-        _fs.File.Exists(path) || _fs.Directory.Exists(path);
 
     private void CopyDirectory(string source, string destination)
     {

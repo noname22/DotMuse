@@ -11,6 +11,7 @@
     <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
     <NoWarn>$(NoWarn);CA1054;CA1848;CA2007;CA1031;CA1707;CA1003;CA1308;CA1307;CA1310</NoWarn>
     <NoWarn>$(NoWarn);S3267;CA1859;CA1062;S108;S5445;CA1826;S3220;CA1720;CA1051;CA1002;S2365;S1075</NoWarn>
+    <NoWarn>$(NoWarn);CA1822;S2325</NoWarn>
   </PropertyGroup>
   <ItemGroup Label="Analyzers">
     <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />

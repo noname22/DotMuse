@@ -37,6 +37,57 @@ public sealed class ProcessRunner : IProcessRunner
 
         return new ProcessHandle(process);
     }
+
+    public void RevealInFileManager(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+            return;
+
+        var isFile = File.Exists(path);
+        var isDirectory = Directory.Exists(path);
+
+        if (!isFile && !isDirectory)
+            return;
+
+        if (OperatingSystem.IsWindows())
+        {
+            if (isFile)
+                Process.Start("explorer.exe", $"/select,\"{path}\"");
+            else
+                Process.Start("explorer.exe", $"\"{path}\"");
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            if (isFile)
+                Process.Start("open", $"-R \"{path}\"");
+            else
+                Process.Start("open", $"\"{path}\"");
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            if (isFile)
+            {
+                var uri = new Uri(path).AbsoluteUri;
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "dbus-send",
+                    Arguments = $"--session --dest=org.freedesktop.FileManager1 --type=method_call " +
+                                $"/org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems " +
+                                $"array:string:\"{uri}\" string:\"\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+            }
+            else
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = path,
+                    UseShellExecute = true
+                });
+            }
+        }
+    }
 }
 
 public sealed class ProcessHandle : IProcessHandle

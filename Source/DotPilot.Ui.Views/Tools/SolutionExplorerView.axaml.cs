@@ -29,7 +29,6 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
 
     public event EventHandler<IReadOnlyList<SolutionTreeNodeModel>>? SelectionChanged;
     public event EventHandler<SolutionTreeNodeModel>? NodeDoubleClicked;
-    public event EventHandler<SolutionTreeNodeModel>? NodeRightClicked;
     public event EventHandler<InlineEditCompletedEventArgs>? InlineEditCompleted;
     public event EventHandler<SolutionTreeNodeModel>? InlineEditCancelled;
     public event EventHandler? CopyRequested;
@@ -37,6 +36,17 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
     public event EventHandler<SolutionTreeNodeModel?>? PasteRequested;
     public event EventHandler? DeleteRequested;
     public event EventHandler? RenameRequested;
+
+    // Context menu action events
+    public event EventHandler<SolutionTreeNodeModel>? RevealInFileManagerRequested;
+    public event EventHandler<SolutionTreeNodeModel>? NewFileRequested;
+    public event EventHandler<SolutionTreeNodeModel>? NewDirectoryRequested;
+    public event EventHandler<SolutionTreeNodeModel>? EditProjectFileRequested;
+    public event EventHandler<SolutionTreeNodeModel>? RemoveFromSolutionRequested;
+    public event EventHandler<SolutionTreeNodeModel>? DeleteProjectRequested;
+    public event EventHandler<IReadOnlyList<SolutionTreeNodeModel>>? DeleteProjectsRequested;
+    public event EventHandler<SolutionTreeNodeModel>? EditSolutionFileRequested;
+    public event EventHandler? AddExistingProjectRequested;
 
     private static MenuItem CreateMenuItem(string header, MaterialIconKind iconKind, KeyGesture? gesture = null)
     {
@@ -104,7 +114,6 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
             }
             _activeContextMenu.Open(treeViewItem);
             e.Handled = true;
-            NodeRightClicked?.Invoke(this, nodeModel);
         }
     }
 
@@ -311,21 +320,13 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
             menu.Items.Add(new Separator());
 
         var revealItem = CreateMenuItem("Reveal in File Manager", MaterialIconKind.FolderOpen);
-        revealItem.Click += (_, _) =>
-        {
-            if (DataContext is SolutionExplorerModel && GetPresenter() is { } presenter)
-                presenter.RevealInFileManager(node);
-        };
+        revealItem.Click += (_, _) => RevealInFileManagerRequested?.Invoke(this, node);
         menu.Items.Add(revealItem);
 
         if (node.IsFile)
         {
             var renameItem = CreateMenuItem("Rename", MaterialIconKind.RenameBox);
-            renameItem.Click += (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    presenter.StartRenameFile(node);
-            };
+            renameItem.Click += (_, _) => RenameRequested?.Invoke(this, EventArgs.Empty);
             menu.Items.Add(renameItem);
         }
 
@@ -334,19 +335,11 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
             menu.Items.Add(new Separator());
 
             var addFileItem = CreateMenuItem("New File", MaterialIconKind.FilePlus);
-            addFileItem.Click += (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    presenter.StartAddFile(node);
-            };
+            addFileItem.Click += (_, _) => NewFileRequested?.Invoke(this, node);
             menu.Items.Add(addFileItem);
 
             var createDirItem = CreateMenuItem("New Directory", MaterialIconKind.FolderPlus);
-            createDirItem.Click += (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    presenter.StartCreateDirectory(node);
-            };
+            createDirItem.Click += (_, _) => NewDirectoryRequested?.Invoke(this, node);
             menu.Items.Add(createDirItem);
         }
 
@@ -355,35 +348,19 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
             menu.Items.Add(new Separator());
 
             var renameProjectItem = CreateMenuItem("Rename", MaterialIconKind.RenameBox);
-            renameProjectItem.Click += (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    presenter.StartRenameProject(node);
-            };
+            renameProjectItem.Click += (_, _) => RenameRequested?.Invoke(this, EventArgs.Empty);
             menu.Items.Add(renameProjectItem);
 
             var editProjectItem = CreateMenuItem("Edit Project File", MaterialIconKind.FileEdit);
-            editProjectItem.Click += (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    presenter.EditProjectFile(node);
-            };
+            editProjectItem.Click += (_, _) => EditProjectFileRequested?.Invoke(this, node);
             menu.Items.Add(editProjectItem);
 
             var removeFromSolutionItem = CreateMenuItem("Remove from Solution", MaterialIconKind.PackageVariantRemove);
-            removeFromSolutionItem.Click += async (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    await presenter.StartRemoveFromSolutionAsync(node);
-            };
+            removeFromSolutionItem.Click += (_, _) => RemoveFromSolutionRequested?.Invoke(this, node);
             menu.Items.Add(removeFromSolutionItem);
 
             var deleteProjectItem = CreateMenuItem("Delete", MaterialIconKind.Delete);
-            deleteProjectItem.Click += async (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    await presenter.StartDeleteProjectAsync(node);
-            };
+            deleteProjectItem.Click += (_, _) => DeleteProjectRequested?.Invoke(this, node);
             menu.Items.Add(deleteProjectItem);
         }
 
@@ -392,11 +369,7 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
             menu.Items.Add(new Separator());
 
             var deleteItem = CreateMenuItem("Delete", MaterialIconKind.Delete);
-            deleteItem.Click += async (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    await presenter.StartDeleteAsync(node);
-            };
+            deleteItem.Click += (_, _) => DeleteRequested?.Invoke(this, EventArgs.Empty);
             menu.Items.Add(deleteItem);
         }
 
@@ -405,19 +378,11 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
             menu.Items.Add(new Separator());
 
             var editSolutionItem = CreateMenuItem("Edit Solution File", MaterialIconKind.FileEdit);
-            editSolutionItem.Click += (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    presenter.EditSolutionFile(node);
-            };
+            editSolutionItem.Click += (_, _) => EditSolutionFileRequested?.Invoke(this, node);
             menu.Items.Add(editSolutionItem);
 
             var addProjectItem = CreateMenuItem("Add Existing Project...", MaterialIconKind.PackageVariantPlus);
-            addProjectItem.Click += async (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    await presenter.StartAddExistingProjectAsync();
-            };
+            addProjectItem.Click += (_, _) => AddExistingProjectRequested?.Invoke(this, EventArgs.Empty);
             menu.Items.Add(addProjectItem);
         }
 
@@ -454,22 +419,11 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
         if (projectNodes.Count > 0)
         {
             var deleteProjectItem = CreateMenuItem($"Delete ({projectNodes.Count} projects)", MaterialIconKind.Delete);
-            deleteProjectItem.Click += async (_, _) =>
-            {
-                if (GetPresenter() is { } presenter)
-                    await presenter.StartDeleteProjectsAsync(projectNodes);
-            };
+            deleteProjectItem.Click += (_, _) => DeleteProjectsRequested?.Invoke(this, projectNodes);
             menu.Items.Add(deleteProjectItem);
         }
 
         return menu;
-    }
-
-    private static DotPilot.Ui.Presenters.SolutionExplorerPresenter? GetPresenter()
-    {
-        // This is a workaround - in a proper MVP setup, the presenter would be injected
-        // For now, we can't easily access it from the view
-        return null;
     }
 
     #endregion
@@ -596,6 +550,12 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
         {
             e.Handled = true;
         }
+    }
+
+    private void OnClearFilterClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SolutionExplorerModel model)
+            model.FilterText = string.Empty;
     }
 
     private void OnTreeViewKeyDown(object? sender, KeyEventArgs e)

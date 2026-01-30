@@ -30,7 +30,7 @@
                              BorderBrush="#555555"
                              Padding="4,2" />
                     <Button Grid.Column="1"
-                            Command="{Binding ClearFilterCommand}"
+                            Click="OnClearFilterClick"
                             IsVisible="{Binding FilterText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                             Background="Transparent"
                             Padding="4,0"

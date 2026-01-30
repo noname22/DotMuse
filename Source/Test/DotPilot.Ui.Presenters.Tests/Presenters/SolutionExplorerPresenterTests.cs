@@ -21,6 +21,7 @@ public class SolutionExplorerPresenterTests
     private readonly Mock<IFileSystem> _fileSystemMock;
     private readonly Mock<IFile> _fileMock;
     private readonly Mock<IDirectory> _directoryMock;
+    private readonly Mock<IProcessRunner> _processRunnerMock;
     private readonly TestMessenger _messenger;
     private readonly SolutionExplorerPresenter _sut;
 
@@ -39,6 +40,7 @@ public class SolutionExplorerPresenterTests
         _fileSystemMock.Setup(fs => fs.File).Returns(_fileMock.Object);
         _fileSystemMock.Setup(fs => fs.Directory).Returns(_directoryMock.Object);
 
+        _processRunnerMock = new Mock<IProcessRunner>();
         _messenger = new TestMessenger();
 
         _sut = new SolutionExplorerPresenter(
@@ -46,7 +48,8 @@ public class SolutionExplorerPresenterTests
             _solutionServiceMock.Object,
             _fileDialogServiceMock.Object,
             _fileSystemMock.Object,
-            _messenger);
+            _messenger,
+            _processRunnerMock.Object);
     }
 
     #region Constructor Tests
@@ -87,12 +90,12 @@ public class SolutionExplorerPresenterTests
             _solutionServiceMock.Object,
             _fileDialogServiceMock.Object,
             _fileSystemMock.Object,
-            new TestMessenger());
+            new TestMessenger(),
+            _processRunnerMock.Object);
 
         // Assert
         viewMock.VerifyAdd(v => v.SelectionChanged += It.IsAny<EventHandler<IReadOnlyList<SolutionTreeNodeModel>>>(), Times.Once);
         viewMock.VerifyAdd(v => v.NodeDoubleClicked += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
-        viewMock.VerifyAdd(v => v.NodeRightClicked += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
         viewMock.VerifyAdd(v => v.InlineEditCompleted += It.IsAny<EventHandler<InlineEditCompletedEventArgs>>(), Times.Once);
         viewMock.VerifyAdd(v => v.InlineEditCancelled += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
         viewMock.VerifyAdd(v => v.CopyRequested += It.IsAny<EventHandler>(), Times.Once);
@@ -100,6 +103,15 @@ public class SolutionExplorerPresenterTests
         viewMock.VerifyAdd(v => v.PasteRequested += It.IsAny<EventHandler<SolutionTreeNodeModel?>>(), Times.Once);
         viewMock.VerifyAdd(v => v.DeleteRequested += It.IsAny<EventHandler>(), Times.Once);
         viewMock.VerifyAdd(v => v.RenameRequested += It.IsAny<EventHandler>(), Times.Once);
+        viewMock.VerifyAdd(v => v.RevealInFileManagerRequested += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
+        viewMock.VerifyAdd(v => v.NewFileRequested += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
+        viewMock.VerifyAdd(v => v.NewDirectoryRequested += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
+        viewMock.VerifyAdd(v => v.EditProjectFileRequested += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
+        viewMock.VerifyAdd(v => v.RemoveFromSolutionRequested += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
+        viewMock.VerifyAdd(v => v.DeleteProjectRequested += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
+        viewMock.VerifyAdd(v => v.DeleteProjectsRequested += It.IsAny<EventHandler<IReadOnlyList<SolutionTreeNodeModel>>>(), Times.Once);
+        viewMock.VerifyAdd(v => v.EditSolutionFileRequested += It.IsAny<EventHandler<SolutionTreeNodeModel>>(), Times.Once);
+        viewMock.VerifyAdd(v => v.AddExistingProjectRequested += It.IsAny<EventHandler>(), Times.Once);
     }
 
     [Test]
@@ -120,7 +132,8 @@ public class SolutionExplorerPresenterTests
             solutionServiceMock.Object,
             _fileDialogServiceMock.Object,
             _fileSystemMock.Object,
-            new TestMessenger());
+            new TestMessenger(),
+            _processRunnerMock.Object);
 
         // Assert
         presenter.Model.RootNodes.Should().HaveCount(1);
@@ -708,6 +721,151 @@ public class SolutionExplorerPresenterTests
         node.IsCut.Should().BeTrue();
     }
 
+    [Test]
+    public void OnNewFileRequested_StartsInlineEditWithNewFileMode()
+    {
+        // Arrange
+        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
+
+        // Act
+        _viewMock.Raise(v => v.NewFileRequested += null, this, parent);
+
+        // Assert
+        parent.Children.Should().HaveCount(1);
+        _viewMock.Verify(v => v.StartInlineEdit(It.IsAny<SolutionTreeNodeModel>(), InlineEditMode.NewFile), Times.Once);
+    }
+
+    [Test]
+    public void OnNewDirectoryRequested_StartsInlineEditWithNewDirectoryMode()
+    {
+        // Arrange
+        var parent = CreateTestNode("Parent", SolutionNodeKind.Folder, "/path/to/Parent");
+
+        // Act
+        _viewMock.Raise(v => v.NewDirectoryRequested += null, this, parent);
+
+        // Assert
+        parent.Children.Should().HaveCount(1);
+        _viewMock.Verify(v => v.StartInlineEdit(It.IsAny<SolutionTreeNodeModel>(), InlineEditMode.NewDirectory), Times.Once);
+    }
+
+    [Test]
+    public void OnEditProjectFileRequested_SendsDocumentOpenedMessage()
+    {
+        // Arrange
+        DocumentOpenedMessage? capturedMessage = null;
+        var recipient = new object();
+        _messenger.Register<DocumentOpenedMessage>(recipient, msg => capturedMessage = msg);
+
+        var node = new SolutionTreeNodeModel("Project", "/path/to/Project.csproj", SolutionNodeKind.Project, null);
+
+        // Act
+        _viewMock.Raise(v => v.EditProjectFileRequested += null, this, node);
+
+        // Assert
+        capturedMessage.Should().NotBeNull();
+        capturedMessage!.FilePath.Should().Be("/path/to/Project.csproj");
+    }
+
+    [Test]
+    public void OnEditSolutionFileRequested_SendsDocumentOpenedMessage()
+    {
+        // Arrange
+        DocumentOpenedMessage? capturedMessage = null;
+        var recipient = new object();
+        _messenger.Register<DocumentOpenedMessage>(recipient, msg => capturedMessage = msg);
+
+        var node = new SolutionTreeNodeModel("Solution", "/path/to/Solution.sln", SolutionNodeKind.Solution, null);
+
+        // Act
+        _viewMock.Raise(v => v.EditSolutionFileRequested += null, this, node);
+
+        // Assert
+        capturedMessage.Should().NotBeNull();
+        capturedMessage!.FilePath.Should().Be("/path/to/Solution.sln");
+    }
+
+    [Test]
+    public async Task OnRemoveFromSolutionRequested_ConfirmsAndRemovesProject()
+    {
+        // Arrange
+        var projectId = Guid.NewGuid();
+        var parent = CreateTestNode("Solution", SolutionNodeKind.Solution, "/path/to/Solution.sln");
+        var node = new SolutionTreeNodeModel("Project", "/path/to/Project.csproj", SolutionNodeKind.Project, parent, projectId);
+        parent.Children.Add(node);
+
+        _viewMock.Setup(v => v.ConfirmDeleteAsync("Project", false)).ReturnsAsync(true);
+
+        // Act
+        _viewMock.Raise(v => v.RemoveFromSolutionRequested += null, this, node);
+        await Task.Delay(50);
+
+        // Assert
+        _viewMock.Verify(v => v.ConfirmDeleteAsync("Project", false), Times.Once);
+        _solutionServiceMock.Verify(s => s.RemoveProjectFromSolutionAsync(projectId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task OnDeleteProjectRequested_ConfirmsAndDeletesProject()
+    {
+        // Arrange
+        var projectId = Guid.NewGuid();
+        var parent = CreateTestNode("Solution", SolutionNodeKind.Solution, "/path/to/Solution.sln");
+        var node = new SolutionTreeNodeModel("Project", "/path/to/Project/Project.csproj", SolutionNodeKind.Project, parent, projectId);
+        parent.Children.Add(node);
+
+        _viewMock.Setup(v => v.ConfirmDeleteAsync("Project", true)).ReturnsAsync(true);
+        _directoryMock.Setup(d => d.Exists("/path/to/Project")).Returns(true);
+
+        // Act
+        _viewMock.Raise(v => v.DeleteProjectRequested += null, this, node);
+        await Task.Delay(50);
+
+        // Assert
+        _viewMock.Verify(v => v.ConfirmDeleteAsync("Project", true), Times.Once);
+        _solutionServiceMock.Verify(s => s.RemoveProjectFromSolutionAsync(projectId, It.IsAny<CancellationToken>()), Times.Once);
+        _directoryMock.Verify(d => d.Delete("/path/to/Project", true), Times.Once);
+    }
+
+    [Test]
+    public async Task OnDeleteProjectsRequested_ConfirmsAndDeletesMultipleProjects()
+    {
+        // Arrange
+        var projectId1 = Guid.NewGuid();
+        var projectId2 = Guid.NewGuid();
+        var parent = CreateTestNode("Solution", SolutionNodeKind.Solution, "/path/to/Solution.sln");
+        var node1 = new SolutionTreeNodeModel("Project1", "/path/to/Project1/Project1.csproj", SolutionNodeKind.Project, parent, projectId1);
+        var node2 = new SolutionTreeNodeModel("Project2", "/path/to/Project2/Project2.csproj", SolutionNodeKind.Project, parent, projectId2);
+        parent.Children.Add(node1);
+        parent.Children.Add(node2);
+
+        _viewMock.Setup(v => v.ConfirmDeleteMultipleAsync(2, true)).ReturnsAsync(true);
+        _directoryMock.Setup(d => d.Exists(It.IsAny<string>())).Returns(true);
+
+        // Act
+        _viewMock.Raise(v => v.DeleteProjectsRequested += null, this, (IReadOnlyList<SolutionTreeNodeModel>)[node1, node2]);
+        await Task.Delay(50);
+
+        // Assert
+        _viewMock.Verify(v => v.ConfirmDeleteMultipleAsync(2, true), Times.Once);
+        _solutionServiceMock.Verify(s => s.RemoveProjectFromSolutionAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Test]
+    public async Task OnAddExistingProjectRequested_OpensFileDialogAndAddsProject()
+    {
+        // Arrange
+        _fileDialogServiceMock.Setup(s => s.OpenProjectFileAsync()).ReturnsAsync("/path/to/NewProject.csproj");
+
+        // Act
+        _viewMock.Raise(v => v.AddExistingProjectRequested += null, this, EventArgs.Empty);
+        await Task.Delay(50);
+
+        // Assert
+        _fileDialogServiceMock.Verify(s => s.OpenProjectFileAsync(), Times.Once);
+        _solutionServiceMock.Verify(s => s.AddProjectToSolutionAsync("/path/to/NewProject.csproj", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     #endregion
 
     #region Filtering Tests
@@ -806,19 +964,6 @@ public class SolutionExplorerPresenterTests
 
         // Assert
         projectNode.Children[0].IsExpanded.Should().BeTrue();
-    }
-
-    [Test]
-    public void ClearFilter_ResetsFilterText()
-    {
-        // Arrange
-        _sut.Model.FilterText = "SomeFilter";
-
-        // Act
-        _sut.ClearFilter();
-
-        // Assert
-        _sut.Model.FilterText.Should().BeEmpty();
     }
 
     #endregion
@@ -1416,6 +1561,45 @@ public class SolutionExplorerPresenterTests
     #region Public Method Tests
 
     [Test]
+    public void RevealInFileManager_CallsProcessRunner_ForFile()
+    {
+        // Arrange
+        var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
+
+        // Act
+        _sut.RevealInFileManager(node);
+
+        // Assert
+        _processRunnerMock.Verify(p => p.RevealInFileManager("/path/to/File.cs"), Times.Once);
+    }
+
+    [Test]
+    public void RevealInFileManager_CallsProcessRunner_ForDirectory()
+    {
+        // Arrange
+        var node = CreateTestNode("Folder", SolutionNodeKind.Folder, "/path/to/Folder");
+
+        // Act
+        _sut.RevealInFileManager(node);
+
+        // Assert
+        _processRunnerMock.Verify(p => p.RevealInFileManager("/path/to/Folder"), Times.Once);
+    }
+
+    [Test]
+    public void RevealInFileManager_UsesParentDirectory_ForProject()
+    {
+        // Arrange
+        var node = new SolutionTreeNodeModel("Project", "/path/to/Project/Project.csproj", SolutionNodeKind.Project, null);
+
+        // Act
+        _sut.RevealInFileManager(node);
+
+        // Assert
+        _processRunnerMock.Verify(p => p.RevealInFileManager("/path/to/Project"), Times.Once);
+    }
+
+    [Test]
     public void EditProjectFile_SendsDocumentOpenedMessage()
     {
         // Arrange
@@ -1449,19 +1633,6 @@ public class SolutionExplorerPresenterTests
         // Assert
         capturedMessage.Should().NotBeNull();
         capturedMessage!.FilePath.Should().Be("/path/to/Solution.sln");
-    }
-
-    [Test]
-    public void StartRenameFile_StartsInlineEdit_ForFile()
-    {
-        // Arrange
-        var node = CreateTestNode("File.cs", SolutionNodeKind.CSharpFile, "/path/to/File.cs");
-
-        // Act
-        _sut.StartRenameFile(node);
-
-        // Assert
-        _viewMock.Verify(v => v.StartInlineEdit(node, InlineEditMode.RenameFile), Times.Once);
     }
 
     [Test]

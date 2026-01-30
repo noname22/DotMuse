@@ -21,6 +21,7 @@ dotnet run --project Source/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj
 - Code style is enforced in build (`EnforceCodeStyleInBuild: true`)
 - Nullable reference types are enabled
 - Target framework: .NET 10.0
+- Never disable warnings (`#pragma warning disable`, `[SuppressMessage]`, etc.) without consulting the user first
 
 ## Architecture
 
@@ -49,9 +50,11 @@ Source/
 ### MVP+ Pattern Summary
 
 - **Models**: Observable data containers inheriting from `ObservableModel`. Pure data with no logic.
-- **Views**: Passive UI layer. Bind to models (display and update), expose events for user actions, expose methods for presenter commands. **Views have no reference to presenters or services**—they only know about the model.
-- **Presenters**: UI business logic. Own views, subscribe to view events, call view methods, orchestrate interactions.
+- **Views**: Responsible for *displaying* the model. Bind to models, expose events for user actions, expose methods for presenter commands. May handle trivial UI conveniences (e.g., clearing a filter field). **Views have no reference to presenters or services**—they only know about the model.
+- **Presenters**: Handle business logic and coordination across systems. Own views, subscribe to view events, call view methods.
 - **Services**: Business logic not tied to specific views.
+
+**View vs Presenter boundary**: If an operation just changes how data is displayed or is a trivial UI convenience, it belongs in the view. If it does meaningful work or coordinates between multiple systems, it belongs in the presenter.
 
 ### Dependency Injection
 
@@ -84,6 +87,8 @@ UI code avoids `async/await` to prevent blocking. Instead, use request/event pat
 Tests use TUnit, Moq, and AwesomeAssertions. Follow AAA (Arrange-Act-Assert) structure with `// Arrange`, `// Act`, `// Assert` comments. The object under test is stored in `_sut`. Every test must assert against `_sut` behavior, not mock internals.
 
 Avoid redundant tests — if test A passing guarantees test B would pass, don't write test B. Use parameterized tests (`[Arguments]`) for similar cases. Aim for maximum coverage with minimum tests while keeping each test focused. See `TESTS.md` for full conventions.
+
+Don't make methods public just for testing. If behavior can be tested indirectly—through observable model changes, raising view events, or sending messages—keep the method private. Public API should reflect actual usage, not testing convenience.
 
 ## Examples and Reference Code
 The ref/ directory contains code examples and reference code from other projects.

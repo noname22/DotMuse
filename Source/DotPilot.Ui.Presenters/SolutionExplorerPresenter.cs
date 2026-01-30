@@ -28,6 +28,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
     private readonly IFileDialogService _fileDialogService;
     private readonly IFileSystem _fs;
     private readonly IMessenger _messenger;
+    private readonly IProcessRunner _processRunner;
 
     public ISolutionExplorerView View { get; }
     public SolutionExplorerModel Model { get; }
@@ -38,12 +39,14 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         ISolutionService solutionService,
         IFileDialogService fileDialogService,
         IFileSystem fs,
-        IMessenger messenger)
+        IMessenger messenger,
+        IProcessRunner processRunner)
     {
         _solutionService = solutionService;
         _fileDialogService = fileDialogService;
         _fs = fs;
         _messenger = messenger;
+        _processRunner = processRunner;
 
         Model = new SolutionExplorerModel();
         View = viewFactory.Create<ISolutionExplorerView>();
@@ -53,7 +56,6 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
 
         View.SelectionChanged += OnViewSelectionChanged;
         View.NodeDoubleClicked += OnViewNodeDoubleClicked;
-        View.NodeRightClicked += OnViewNodeRightClicked;
         View.InlineEditCompleted += OnViewInlineEditCompleted;
         View.InlineEditCancelled += OnViewInlineEditCancelled;
         View.CopyRequested += OnViewCopyRequested;
@@ -61,6 +63,15 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         View.PasteRequested += OnViewPasteRequested;
         View.DeleteRequested += OnViewDeleteRequested;
         View.RenameRequested += OnViewRenameRequested;
+        View.RevealInFileManagerRequested += OnViewRevealInFileManagerRequested;
+        View.NewFileRequested += OnViewNewFileRequested;
+        View.NewDirectoryRequested += OnViewNewDirectoryRequested;
+        View.EditProjectFileRequested += OnViewEditProjectFileRequested;
+        View.RemoveFromSolutionRequested += OnViewRemoveFromSolutionRequested;
+        View.DeleteProjectRequested += OnViewDeleteProjectRequested;
+        View.DeleteProjectsRequested += OnViewDeleteProjectsRequested;
+        View.EditSolutionFileRequested += OnViewEditSolutionFileRequested;
+        View.AddExistingProjectRequested += OnViewAddExistingProjectRequested;
 
         Model.PropertyChanged += OnModelPropertyChanged;
 
@@ -237,11 +248,6 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         OpenFile(node);
     }
 
-    private void OnViewNodeRightClicked(object? sender, SolutionTreeNodeModel node)
-    {
-        // Context menus are handled by the view based on node properties
-    }
-
     private void OpenFile(SolutionTreeNodeModel node)
     {
         if (string.IsNullOrEmpty(node.FilePath)) return;
@@ -290,11 +296,6 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         return node.IsVisible;
     }
 
-    public void ClearFilter()
-    {
-        Model.FilterText = string.Empty;
-    }
-
     private void OnViewCopyRequested(object? sender, EventArgs e)
     {
         PerformCopy();
@@ -320,6 +321,33 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
     {
         PerformRename();
     }
+
+    private void OnViewRevealInFileManagerRequested(object? sender, SolutionTreeNodeModel node)
+        => RevealInFileManager(node);
+
+    private void OnViewNewFileRequested(object? sender, SolutionTreeNodeModel node)
+        => StartAddFile(node);
+
+    private void OnViewNewDirectoryRequested(object? sender, SolutionTreeNodeModel node)
+        => StartCreateDirectory(node);
+
+    private void OnViewEditProjectFileRequested(object? sender, SolutionTreeNodeModel node)
+        => EditProjectFile(node);
+
+    private async void OnViewRemoveFromSolutionRequested(object? sender, SolutionTreeNodeModel node)
+        => await StartRemoveFromSolutionAsync(node);
+
+    private async void OnViewDeleteProjectRequested(object? sender, SolutionTreeNodeModel node)
+        => await StartDeleteProjectAsync(node);
+
+    private async void OnViewDeleteProjectsRequested(object? sender, IReadOnlyList<SolutionTreeNodeModel> nodes)
+        => await StartDeleteProjectsAsync(nodes);
+
+    private void OnViewEditSolutionFileRequested(object? sender, SolutionTreeNodeModel node)
+        => EditSolutionFile(node);
+
+    private async void OnViewAddExistingProjectRequested(object? sender, EventArgs e)
+        => await StartAddExistingProjectAsync();
 
     public void PerformCopy()
     {
@@ -538,51 +566,14 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         }
     }
 
-#pragma warning disable CA1822, S2325
     public void RevealInFileManager(SolutionTreeNodeModel node)
     {
-        if (node.IsFile && !string.IsNullOrEmpty(node.FilePath))
-        {
-            RevealFileInFileManager(node.FilePath);
-            return;
-        }
-
-        var path = node.IsDirectory
+        var path = node.IsFile || node.IsDirectory
             ? node.FilePath
             : Path.GetDirectoryName(node.FilePath);
 
-        if (string.IsNullOrEmpty(path)) return;
-
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = path,
-            UseShellExecute = true
-        });
-    }
-
-    private static void RevealFileInFileManager(string filePath)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            Process.Start("explorer.exe", $"/select,\"{filePath}\"");
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            Process.Start("open", $"-R \"{filePath}\"");
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            var uri = new Uri(filePath).AbsoluteUri;
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "dbus-send",
-                Arguments = $"--session --dest=org.freedesktop.FileManager1 --type=method_call " +
-                            $"/org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems " +
-                            $"array:string:\"{uri}\" string:\"\"",
-                UseShellExecute = false,
-                CreateNoWindow = true
-            });
-        }
+        if (!string.IsNullOrEmpty(path))
+            _processRunner.RevealInFileManager(path);
     }
 
     public void EditProjectFile(SolutionTreeNodeModel node)
@@ -595,18 +586,6 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
     {
         if (string.IsNullOrEmpty(node.FilePath)) return;
         _messenger.Send(new DocumentOpenedMessage(node.FilePath));
-    }
-
-    public void StartRenameFile(SolutionTreeNodeModel node)
-    {
-        if (!node.IsFile) return;
-        View.StartInlineEdit(node, InlineEditMode.RenameFile);
-    }
-
-    public void StartRenameProject(SolutionTreeNodeModel node)
-    {
-        if (!node.IsProject) return;
-        View.StartInlineEdit(node, InlineEditMode.RenameProject);
     }
 
     public void StartAddFile(SolutionTreeNodeModel node)
@@ -730,7 +709,6 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
     {
         node.Parent?.Children.Remove(node);
     }
-#pragma warning restore CA1822, S2325
 
     public async Task RemoveProjectFromSolutionAsync(SolutionTreeNodeModel node)
     {

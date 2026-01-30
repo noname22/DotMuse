@@ -121,6 +121,18 @@ public partial class EditorView : UserControl, IEditorView, IDockable
 }
 ```
 
+### View vs Presenter Boundary
+
+Views are responsible for *displaying* the model. Different view implementations (e.g., Avalonia GUI, TUI) would render the same model differently, but the logic is purely presentational.
+
+Presenters are responsible for:
+- **Business logic** — operations that affect application state
+- **Coordination** — anything involving multiple services or systems
+
+**The rule:** If an operation just changes how data is displayed or performs a trivial UI convenience (like clearing a filter text field), it belongs in the view. If it does meaningful work or coordinates between multiple systems, it belongs in the presenter.
+
+**Example:** Deleting a project requires a confirmation dialog, calling the solution service, updating the file system, and refreshing the tree. That's coordination across multiple systems — presenter logic. Clearing a filter input is just resetting a bound property — the view can handle that directly.
+
 ### Presenter
 
 Presenters contain UI business logic. They create views via a factory, bind models to views, and orchestrate interactions.

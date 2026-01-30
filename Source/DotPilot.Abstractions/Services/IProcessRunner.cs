@@ -8,6 +8,8 @@ public interface IProcessRunner
         string? workingDirectory,
         Action<string>? onOutput,
         Action<string>? onError);
+
+    void RevealInFileManager(string path);
 }
 
 public interface IProcessHandle : IDisposable

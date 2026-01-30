@@ -18,7 +18,6 @@ public interface ISolutionExplorerView : IDockableView
 
     event EventHandler<IReadOnlyList<SolutionTreeNodeModel>>? SelectionChanged;
     event EventHandler<SolutionTreeNodeModel>? NodeDoubleClicked;
-    event EventHandler<SolutionTreeNodeModel>? NodeRightClicked;
     event EventHandler<InlineEditCompletedEventArgs>? InlineEditCompleted;
     event EventHandler<SolutionTreeNodeModel>? InlineEditCancelled;
 
@@ -27,4 +26,15 @@ public interface ISolutionExplorerView : IDockableView
     event EventHandler<SolutionTreeNodeModel?>? PasteRequested;
     event EventHandler? DeleteRequested;
     event EventHandler? RenameRequested;
+
+    // Context menu action events
+    event EventHandler<SolutionTreeNodeModel>? RevealInFileManagerRequested;
+    event EventHandler<SolutionTreeNodeModel>? NewFileRequested;
+    event EventHandler<SolutionTreeNodeModel>? NewDirectoryRequested;
+    event EventHandler<SolutionTreeNodeModel>? EditProjectFileRequested;
+    event EventHandler<SolutionTreeNodeModel>? RemoveFromSolutionRequested;
+    event EventHandler<SolutionTreeNodeModel>? DeleteProjectRequested;
+    event EventHandler<IReadOnlyList<SolutionTreeNodeModel>>? DeleteProjectsRequested;
+    event EventHandler<SolutionTreeNodeModel>? EditSolutionFileRequested;
+    event EventHandler? AddExistingProjectRequested;
 }

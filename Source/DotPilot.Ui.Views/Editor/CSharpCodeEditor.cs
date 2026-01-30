@@ -9,7 +9,7 @@ using Material.Icons.Avalonia;
 using AvaloniaEdit.Document;
 using Avalonia.Threading;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DiagnosticInfo = DotPilot.Models.DiagnosticInfo;
 using DiagnosticSeverity = DotPilot.Models.DiagnosticSeverity;
 using Location = DotPilot.Models.Location;

@@ -1,7 +1,7 @@
 using System.IO.Abstractions;
 using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Services;
 using DotPilot.Tests.Common;
 using Moq;
@@ -12,7 +12,7 @@ public sealed class RecentSolutionsServiceTests
 {
     private readonly Mock<IFileSystem> _fileSystem = new();
     private readonly Mock<IFile> _file = new();
-    private readonly Mock<IPaths> _paths = new();
+    private readonly Mock<IPathService> _paths = new();
     private readonly TestMessenger _messenger = new();
 
     private const string TestRecentSolutionsPath = "/test/recent-solutions.json";

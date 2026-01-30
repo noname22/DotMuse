@@ -3,7 +3,7 @@ using Dock.Model.Avalonia.Controls;
 using Dock.Model.Controls;
 using Dock.Model.Core;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 using DotPilot.Ui.Views.Dock;
 

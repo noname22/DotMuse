@@ -1,6 +1,6 @@
 using System.Text.Json;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Services.Debugging;
 using DotPilot.Models;
 using Microsoft.Extensions.Logging;

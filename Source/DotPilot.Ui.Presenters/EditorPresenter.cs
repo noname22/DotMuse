@@ -1,6 +1,6 @@
 using Avalonia.Threading;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Services;
 using DotPilot.Models;
 using DotPilot.Abstractions;

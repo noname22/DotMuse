@@ -25,7 +25,7 @@ public partial class Application : Avalonia.Application
         ServiceConfiguration.ConfigureServices(services);
         Services = services.BuildServiceProvider();
 
-        var paths = Services.GetRequiredService<IPaths>();
+        var paths = Services.GetRequiredService<IPathService>();
         paths.EnsureHomeExists();
 
         var preferencesService = Services.GetRequiredService<IPreferencesService>();

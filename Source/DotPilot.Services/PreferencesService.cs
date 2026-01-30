@@ -8,12 +8,12 @@ namespace DotPilot.Services;
 public sealed class PreferencesService : IPreferencesService
 {
     private readonly IFileSystem _fs;
-    private readonly IPaths _paths;
+    private readonly IPathService _paths;
 
     public Preferences Current { get; private set; } = new();
     public string? LastLoadError { get; private set; }
 
-    public PreferencesService(IFileSystem fs, IPaths paths)
+    public PreferencesService(IFileSystem fs, IPathService paths)
     {
         _fs = fs;
         _paths = paths;

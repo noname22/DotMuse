@@ -1,6 +1,6 @@
 using DotPilot.Abstractions.Services;
 using DotPilot.Models;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 
 namespace DotPilot.Services;
 

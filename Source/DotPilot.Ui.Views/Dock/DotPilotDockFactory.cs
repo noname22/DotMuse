@@ -7,7 +7,7 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Abstractions.Views;
 using DotPilot.Models;
 using DotPilot.Ui.Presenters;

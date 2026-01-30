@@ -1,7 +1,7 @@
 using System.Reflection;
 using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Services;
 using DotPilot.Models;
 using DotPilot.Tests.Common;

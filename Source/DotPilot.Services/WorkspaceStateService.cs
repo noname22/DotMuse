@@ -15,7 +15,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
     private const string OpenDocumentsFileName = "open-documents.json";
 
     private readonly IFileSystem _fs;
-    private readonly IPaths _paths;
+    private readonly IPathService _paths;
     private string? _currentSolutionPath;
     private Func<IEnumerable<DocumentState>>? _getDocumentStates;
     private Func<IEnumerable<string>>? _getOpenWindows;
@@ -23,7 +23,7 @@ public sealed class WorkspaceStateService : IWorkspaceStateService, IDisposable
     private CancellationTokenSource? _timerCts;
     private bool _isStopping;
 
-    public WorkspaceStateService(IFileSystem fs, IPaths paths)
+    public WorkspaceStateService(IFileSystem fs, IPathService paths)
     {
         _fs = fs;
         _paths = paths;

@@ -13,7 +13,7 @@ public sealed class WorkspaceStateServiceTests : IDisposable
     private readonly Mock<IFileSystem> _fileSystem = new();
     private readonly Mock<IFile> _file = new();
     private readonly Mock<IDirectory> _directory = new();
-    private readonly Mock<IPaths> _paths = new();
+    private readonly Mock<IPathService> _paths = new();
     private readonly List<IDisposable> _disposables = [];
 
     private const string TestWorkspacesDirectory = "/test/workspaces";

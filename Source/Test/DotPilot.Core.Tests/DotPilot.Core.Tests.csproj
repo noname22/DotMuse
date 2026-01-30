@@ -9,7 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\DotPilot.Core\DotPilot.Core.csproj" />
     <ProjectReference Include="..\..\DotPilot.Services\DotPilot.Services.csproj" />
     <ProjectReference Include="..\DotPilot.Tests.Common\DotPilot.Tests.Common.csproj" />
   </ItemGroup>

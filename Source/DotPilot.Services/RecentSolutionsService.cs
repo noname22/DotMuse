@@ -1,7 +1,7 @@
 using System.IO.Abstractions;
 using System.Text.Json;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 
 namespace DotPilot.Services;
@@ -10,7 +10,7 @@ public sealed class RecentSolutionsService : IRecentSolutionsService
 {
     private const int MaxRecentSolutions = 11;
     private readonly IFileSystem _fs;
-    private readonly IPaths _paths;
+    private readonly IPathService _paths;
     private readonly IMessenger _messenger;
     private readonly List<RecentSolutionEntry> _recentSolutions = [];
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -21,7 +21,7 @@ public sealed class RecentSolutionsService : IRecentSolutionsService
 
     public IReadOnlyList<RecentSolutionEntry> RecentSolutions => _recentSolutions.AsReadOnly();
 
-    public RecentSolutionsService(IFileSystem fs, IPaths paths, IMessenger messenger)
+    public RecentSolutionsService(IFileSystem fs, IPathService paths, IMessenger messenger)
     {
         _fs = fs;
         _paths = paths;

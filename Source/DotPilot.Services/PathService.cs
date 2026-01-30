@@ -1,9 +1,9 @@
 using System.IO.Abstractions;
 using DotPilot.Abstractions.Services;
 
-namespace DotPilot.Core;
+namespace DotPilot.Services;
 
-public sealed class Paths : IPaths
+public sealed class PathService : IPathService
 {
     private readonly IFileSystem _fs;
 
@@ -17,7 +17,7 @@ public sealed class Paths : IPaths
 
     public string WorkspacesDirectory => Path.Combine(Home, "workspaces");
 
-    public Paths(IFileSystem fs)
+    public PathService(IFileSystem fs)
     {
         _fs = fs;
     }

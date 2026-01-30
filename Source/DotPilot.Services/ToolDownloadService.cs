@@ -1,5 +1,5 @@
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Services.Debugging;
 using Microsoft.Extensions.Logging;
 

@@ -1,6 +1,6 @@
 using System.IO.Abstractions;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.SolutionPersistence;

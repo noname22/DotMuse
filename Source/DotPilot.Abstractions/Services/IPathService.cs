@@ -1,6 +1,6 @@
 namespace DotPilot.Abstractions.Services;
 
-public interface IPaths
+public interface IPathService
 {
     string Home { get; }
     string PreferencesFile { get; }

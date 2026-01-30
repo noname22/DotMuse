@@ -11,7 +11,7 @@ public sealed class PreferencesServiceTests
 {
     private readonly Mock<IFileSystem> _fileSystem = new();
     private readonly Mock<IFile> _file = new();
-    private readonly Mock<IPaths> _paths = new();
+    private readonly Mock<IPathService> _paths = new();
     private readonly PreferencesService _sut;
 
     private const string TestPreferencesPath = "/test/preferences.toml";

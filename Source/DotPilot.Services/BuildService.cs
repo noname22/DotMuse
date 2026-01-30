@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 using DotPilot.Services.Building;
 using Microsoft.Extensions.Logging;

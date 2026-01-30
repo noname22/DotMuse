@@ -1,7 +1,7 @@
 using DotPilot.Abstractions.Services;
 using DotPilot.Models;
 
-namespace DotPilot.Core.Messaging;
+namespace DotPilot.Abstractions.Messaging;
 
 // Build messages
 public sealed record BuildStartedMessage(string TargetPath, string Command);

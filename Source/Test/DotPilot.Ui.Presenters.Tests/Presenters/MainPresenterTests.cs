@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Views;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 using DotPilot.Tests.Common;
 using DotPilot.Ui.Presenters;

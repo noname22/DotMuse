@@ -1,4 +1,4 @@
-namespace DotPilot.Core.Messaging;
+namespace DotPilot.Abstractions.Messaging;
 
 /// <summary>
 /// Specifies which thread the message handler should be invoked on.

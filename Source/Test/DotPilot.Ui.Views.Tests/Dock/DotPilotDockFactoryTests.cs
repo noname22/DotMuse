@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Tests.Common;
 using DotPilot.Models;
 using Moq;

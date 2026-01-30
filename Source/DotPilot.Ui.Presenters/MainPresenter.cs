@@ -5,7 +5,7 @@ using AvaloniaEdit.Document;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Views;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 
 namespace DotPilot.Ui.Presenters;

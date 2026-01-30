@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using DotPilot.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Threading;
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Tests.Common;
 using Microsoft.Extensions.Logging;
 using Moq;

@@ -1,4 +1,4 @@
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 using DotPilot.Models;

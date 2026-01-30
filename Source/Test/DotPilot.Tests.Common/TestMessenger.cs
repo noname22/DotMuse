@@ -1,4 +1,4 @@
-using DotPilot.Core.Messaging;
+using DotPilot.Abstractions.Messaging;
 
 namespace DotPilot.Tests.Common;
 

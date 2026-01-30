@@ -1,4 +1,4 @@
-namespace DotPilot.Services.Roslyn;
+namespace DotPilot.Abstractions.Services;
 
 public interface IRoslynBackgroundWorkService
 {

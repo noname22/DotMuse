@@ -2,7 +2,6 @@ using Avalonia.Threading;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Services;
-using DotPilot.Services.Roslyn;
 using DotPilot.Models;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;

@@ -3,7 +3,6 @@ using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
 using DotPilot.Models;
 using DotPilot.Abstractions.Services;
-using DotPilot.Services.Roslyn;
 
 namespace DotPilot.Ui.Views.Editor.Completion;
 

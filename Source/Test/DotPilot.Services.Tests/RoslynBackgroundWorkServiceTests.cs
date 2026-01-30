@@ -3,7 +3,6 @@ using DotPilot.Models;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Threading;
 using DotPilot.Core.Messaging;
-using DotPilot.Services.Roslyn;
 using DotPilot.Tests.Common;
 using Microsoft.Extensions.Logging;
 using Moq;

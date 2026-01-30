@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Core.Messaging;
 using DotPilot.Services;
-using DotPilot.Services.Roslyn;
 using DotPilot.Models;
 using DotPilot.Tests.Common;
 using DotPilot.Abstractions;

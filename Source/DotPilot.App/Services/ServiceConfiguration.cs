@@ -7,7 +7,6 @@ using DotPilot.Core;
 using DotPilot.Core.Messaging;
 using DotPilot.Services.Debugging;
 using DotPilot.Services;
-using DotPilot.Services.Roslyn;
 using DotPilot.Models;
 using DotPilot.Ui.Presenters;
 using DotPilot.Ui.Views;

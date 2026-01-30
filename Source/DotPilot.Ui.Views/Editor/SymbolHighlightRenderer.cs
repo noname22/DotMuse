@@ -1,7 +1,7 @@
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
-using DotPilot.Services.Roslyn;
+using DotPilot.Abstractions.Services;
 
 namespace DotPilot.Ui.Views.Editor;
 

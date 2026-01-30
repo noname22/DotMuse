@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace DotPilot.Services;
 
-public abstract class BackgroundWorkService<TRequest, TResult> : IAsyncDisposable
+public abstract class BackgroundWorkServiceBase<TRequest, TResult> : IAsyncDisposable
     where TRequest : class
     where TResult : class
 {
@@ -17,7 +17,7 @@ public abstract class BackgroundWorkService<TRequest, TResult> : IAsyncDisposabl
 
     protected CancellationToken ShutdownToken => _shutdownCts.Token;
 
-    protected BackgroundWorkService(IDispatcher dispatcher, ILogger logger)
+    protected BackgroundWorkServiceBase(IDispatcher dispatcher, ILogger logger)
     {
         _dispatcher = dispatcher;
         _logger = logger;

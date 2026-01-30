@@ -1,7 +1,6 @@
-using DotPilot.Abstractions.Services;
 using DotPilot.Models;
 
-namespace DotPilot.Services.Roslyn;
+namespace DotPilot.Abstractions.Services;
 
 public abstract record RoslynWorkRequest
 {

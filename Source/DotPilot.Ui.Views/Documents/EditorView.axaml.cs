@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Interactivity;
-using DotPilot.Services.Roslyn;
+using DotPilot.Abstractions.Services;
 using DotPilot.Models;
 using DotPilot.Abstractions.Views;
 using DotPilot.Ui.Views.Editor;

@@ -4,9 +4,9 @@ using DotPilot.Abstractions.Threading;
 using DotPilot.Core.Messaging;
 using Microsoft.Extensions.Logging;
 
-namespace DotPilot.Services.Roslyn;
+namespace DotPilot.Services;
 
-public sealed class RoslynBackgroundWorkService : BackgroundWorkService<RoslynWorkRequest, RoslynWorkResult>, IRoslynBackgroundWorkService
+public sealed class RoslynBackgroundWorkService : BackgroundWorkServiceBase<RoslynWorkRequest, RoslynWorkResult>, IRoslynBackgroundWorkService
 {
     private const int MaxCompletionItems = 100;
 

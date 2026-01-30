@@ -14,10 +14,9 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
 
     public ICallStackView View { get; }
     public CallStackModel Model { get; }
-    IView IPresenter.View => View;
 
     public CallStackPresenter(
-        IViewFactory viewFactory,
+        ICallStackView view,
         IDebugService debugService,
         IMessenger messenger,
         AppModel appModel)
@@ -27,7 +26,7 @@ public class CallStackPresenter : IPresenter<ICallStackView, CallStackModel>
         _appModel = appModel;
 
         Model = new CallStackModel();
-        View = viewFactory.Create<ICallStackView>();
+        View = view;
         View.DataContext = Model;
         View.Title = "Call Stack";
         View.Id = "CallStack";

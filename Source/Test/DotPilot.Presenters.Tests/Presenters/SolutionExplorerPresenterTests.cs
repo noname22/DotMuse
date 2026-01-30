@@ -4,7 +4,6 @@ using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 using DotPilot.Tests.Common;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 using DotPilot.Presenters;
 using Moq;
@@ -14,7 +13,6 @@ namespace DotPilot.Presenters.Tests.Presenters;
 public class SolutionExplorerPresenterTests
 {
     private readonly Mock<ISolutionExplorerView> _viewMock;
-    private readonly Mock<IViewFactory> _viewFactoryMock;
     private readonly Mock<ISolutionService> _solutionServiceMock;
     private readonly Mock<IFileDialogService> _fileDialogServiceMock;
     private readonly Mock<IFileSystem> _fileSystemMock;
@@ -27,9 +25,6 @@ public class SolutionExplorerPresenterTests
     public SolutionExplorerPresenterTests()
     {
         _viewMock = new Mock<ISolutionExplorerView>();
-        _viewFactoryMock = new Mock<IViewFactory>();
-        _viewFactoryMock.Setup(f => f.Create<ISolutionExplorerView>()).Returns(_viewMock.Object);
-
         _solutionServiceMock = new Mock<ISolutionService>();
         _fileDialogServiceMock = new Mock<IFileDialogService>();
 
@@ -43,7 +38,7 @@ public class SolutionExplorerPresenterTests
         _messenger = new TestMessenger();
 
         _sut = new SolutionExplorerPresenter(
-            _viewFactoryMock.Object,
+            _viewMock.Object,
             _solutionServiceMock.Object,
             _fileDialogServiceMock.Object,
             _fileSystemMock.Object,
@@ -52,13 +47,6 @@ public class SolutionExplorerPresenterTests
     }
 
     #region Constructor Tests
-
-    [Test]
-    public void Constructor_CreatesViewViaFactory()
-    {
-        // Assert
-        _viewFactoryMock.Verify(f => f.Create<ISolutionExplorerView>(), Times.Once);
-    }
 
     [Test]
     public void Constructor_SetsViewDataContextToModel()
@@ -80,12 +68,10 @@ public class SolutionExplorerPresenterTests
     {
         // Arrange
         var viewMock = new Mock<ISolutionExplorerView>();
-        var viewFactoryMock = new Mock<IViewFactory>();
-        viewFactoryMock.Setup(f => f.Create<ISolutionExplorerView>()).Returns(viewMock.Object);
 
         // Act
         _ = new SolutionExplorerPresenter(
-            viewFactoryMock.Object,
+            viewMock.Object,
             _solutionServiceMock.Object,
             _fileDialogServiceMock.Object,
             _fileSystemMock.Object,
@@ -122,12 +108,10 @@ public class SolutionExplorerPresenterTests
         solutionServiceMock.Setup(s => s.CurrentSolution).Returns(solution);
 
         var viewMock = new Mock<ISolutionExplorerView>();
-        var viewFactoryMock = new Mock<IViewFactory>();
-        viewFactoryMock.Setup(f => f.Create<ISolutionExplorerView>()).Returns(viewMock.Object);
 
         // Act
         var presenter = new SolutionExplorerPresenter(
-            viewFactoryMock.Object,
+            viewMock.Object,
             solutionServiceMock.Object,
             _fileDialogServiceMock.Object,
             _fileSystemMock.Object,

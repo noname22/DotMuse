@@ -13,10 +13,9 @@ public class LocalsPresenter : IPresenter<ILocalsView, LocalsModel>
 
     public ILocalsView View { get; }
     public LocalsModel Model { get; }
-    IView IPresenter.View => View;
 
     public LocalsPresenter(
-        IViewFactory viewFactory,
+        ILocalsView view,
         IDebugService debugService,
         IMessenger messenger,
         AppModel appModel)
@@ -25,7 +24,7 @@ public class LocalsPresenter : IPresenter<ILocalsView, LocalsModel>
         _appModel = appModel;
 
         Model = new LocalsModel();
-        View = viewFactory.Create<ILocalsView>();
+        View = view;
         View.DataContext = Model;
         View.Title = "Locals";
         View.Id = "Locals";

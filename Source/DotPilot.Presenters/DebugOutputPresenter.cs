@@ -2,6 +2,7 @@ using DotPilot.Abstractions.Messaging;
 using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 using DotPilot.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.Presenters;
 
@@ -11,17 +12,16 @@ public class DebugOutputPresenter : IPresenter<IOutputView, OutputModel>
 
     public IOutputView View { get; }
     public OutputModel Model { get; }
-    IView IPresenter.View => View;
 
     public DebugOutputPresenter(
-        IViewFactory viewFactory,
+        [FromKeyedServices("DebugOutput")] IOutputView view,
         IMessenger messenger,
         AppModel appModel)
     {
         _appModel = appModel;
 
         Model = new OutputModel();
-        View = viewFactory.Create<IOutputView>();
+        View = view;
         View.DataContext = Model;
         View.Title = "Debug Output";
         View.Id = "DebugOutput";

@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 using DotPilot.Tests.Common;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 using DotPilot.Presenters;
 using Moq;
@@ -11,7 +10,6 @@ namespace DotPilot.Presenters.Tests.Presenters;
 
 public class ErrorListPresenterTests
 {
-    private readonly Mock<IViewFactory> _viewFactoryMock;
     private readonly Mock<IErrorListView> _viewMock;
     private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
@@ -20,13 +18,10 @@ public class ErrorListPresenterTests
     public ErrorListPresenterTests()
     {
         _viewMock = new Mock<IErrorListView>();
-        _viewFactoryMock = new Mock<IViewFactory>();
-        _viewFactoryMock.Setup(f => f.Create<IErrorListView>()).Returns(_viewMock.Object);
-
         _messenger = new TestMessenger();
         _appModel = new AppModel();
 
-        _sut = new ErrorListPresenter(_viewFactoryMock.Object, _messenger, _appModel);
+        _sut = new ErrorListPresenter(_viewMock.Object, _messenger, _appModel);
     }
 
     private static DiagnosticInfo CreateDiagnostic(
@@ -46,13 +41,6 @@ public class ErrorListPresenterTests
             Visible: visible);
 
     #region Constructor Tests
-
-    [Test]
-    public void Constructor_CreatesViewViaFactory()
-    {
-        // Assert
-        _viewFactoryMock.Verify(f => f.Create<IErrorListView>(), Times.Once);
-    }
 
     [Test]
     public void Constructor_SetsViewDataContextToModel()

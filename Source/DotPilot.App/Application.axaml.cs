@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using DotPilot.Abstractions.Services;
+using DotPilot.Abstractions.Views;
 using DotPilot.App.Services;
 using DotPilot.Presenters;
 using DotPilot.Views;
@@ -36,8 +37,10 @@ internal sealed partial class Application : Avalonia.Application
             TextEditorBaseView.ApplicationPreferences = preferencesService.Current;
             TextEditorBaseView.ShortcutManager = Services.GetRequiredService<IShortcutManager>();
 
-            var presenter = Services.GetRequiredService<MainPresenter>();
-            desktop.MainWindow = (Window)presenter.View;
+            // Resolve MainPresenter to wire up event handlers, then get view
+            _ = Services.GetRequiredService<MainPresenter>();
+            var mainView = Services.GetRequiredService<IMainView>();
+            desktop.MainWindow = (Window)mainView;
         }
 
         base.OnFrameworkInitializationCompleted();

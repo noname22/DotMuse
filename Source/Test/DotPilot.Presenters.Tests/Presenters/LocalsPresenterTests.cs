@@ -3,7 +3,6 @@ using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 using DotPilot.Tests.Common;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 using DotPilot.Presenters;
 using Moq;
@@ -13,7 +12,6 @@ namespace DotPilot.Presenters.Tests.Presenters;
 public class LocalsPresenterTests
 {
     private readonly Mock<ILocalsView> _viewMock;
-    private readonly Mock<IViewFactory> _viewFactoryMock;
     private readonly Mock<IDebugService> _debugServiceMock;
     private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
@@ -22,9 +20,6 @@ public class LocalsPresenterTests
     public LocalsPresenterTests()
     {
         _viewMock = new Mock<ILocalsView>();
-        _viewFactoryMock = new Mock<IViewFactory>();
-        _viewFactoryMock.Setup(f => f.Create<ILocalsView>()).Returns(_viewMock.Object);
-
         _debugServiceMock = new Mock<IDebugService>();
         _debugServiceMock
             .Setup(s => s.GetStackFramesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
@@ -40,20 +35,13 @@ public class LocalsPresenterTests
         _appModel = new AppModel();
 
         _sut = new LocalsPresenter(
-            _viewFactoryMock.Object,
+            _viewMock.Object,
             _debugServiceMock.Object,
             _messenger,
             _appModel);
     }
 
     #region Constructor Tests
-
-    [Test]
-    public void Constructor_CreatesViewViaFactory()
-    {
-        // Assert
-        _viewFactoryMock.Verify(f => f.Create<ILocalsView>(), Times.Once);
-    }
 
     [Test]
     public void Constructor_SetsViewDataContextToModel()

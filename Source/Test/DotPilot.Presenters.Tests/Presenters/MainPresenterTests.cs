@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Views;
 using DotPilot.Abstractions.Views.Factories;
@@ -14,7 +13,6 @@ namespace DotPilot.Presenters.Tests.Presenters;
 public class MainPresenterTests
 {
     private readonly Mock<IMainView> _viewMock;
-    private readonly Mock<IViewFactory> _viewFactoryMock;
     private readonly Mock<ISolutionService> _solutionServiceMock;
     private readonly Mock<IDocumentService> _documentServiceMock;
     private readonly Mock<IBuildService> _buildServiceMock;
@@ -33,9 +31,6 @@ public class MainPresenterTests
     public MainPresenterTests()
     {
         _viewMock = new Mock<IMainView>();
-        _viewFactoryMock = new Mock<IViewFactory>();
-        _viewFactoryMock.Setup(f => f.Create<IMainView>()).Returns(_viewMock.Object);
-
         _solutionServiceMock = new Mock<ISolutionService>();
         _documentServiceMock = new Mock<IDocumentService>();
         _buildServiceMock = new Mock<IBuildService>();
@@ -62,7 +57,7 @@ public class MainPresenterTests
         _messenger = new TestMessenger();
 
         _sut = new MainPresenter(
-            _viewFactoryMock.Object,
+            _viewMock.Object,
             _solutionServiceMock.Object,
             _documentServiceMock.Object,
             _buildServiceMock.Object,
@@ -79,13 +74,6 @@ public class MainPresenterTests
     }
 
     #region Constructor Tests
-
-    [Test]
-    public void Constructor_CreatesViewViaFactory()
-    {
-        // Assert
-        _viewFactoryMock.Verify(f => f.Create<IMainView>(), Times.Once);
-    }
 
     [Test]
     public void Constructor_SetsViewDataContextToModel()
@@ -115,8 +103,6 @@ public class MainPresenterTests
         recentServiceMock.Setup(s => s.RecentSolutions).Returns(recentEntries);
 
         var viewMock = new Mock<IMainView>();
-        var viewFactoryMock = new Mock<IViewFactory>();
-        viewFactoryMock.Setup(f => f.Create<IMainView>()).Returns(viewMock.Object);
 
         var dockServiceMock = new Mock<IDocumentDockFactory>();
         dockServiceMock.Setup(s => s.Layout).Returns(new object());
@@ -127,7 +113,7 @@ public class MainPresenterTests
 
         // Act
         var presenter = new MainPresenter(
-            viewFactoryMock.Object,
+            viewMock.Object,
             _solutionServiceMock.Object,
             _documentServiceMock.Object,
             _buildServiceMock.Object,

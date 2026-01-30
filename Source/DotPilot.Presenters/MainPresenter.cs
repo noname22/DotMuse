@@ -31,13 +31,12 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
 
     public IMainView View { get; }
     public MainModel Model { get; }
-    IView IPresenter.View => View;
 
     private CodeEditorDocumentModel? _trackedDocument;
     private bool _isNavigating;
 
     public MainPresenter(
-        IViewFactory viewFactory,
+        IMainView view,
         ISolutionService solutionService,
         IDocumentService documentService,
         IBuildService buildService,
@@ -67,7 +66,7 @@ public class MainPresenter : IPresenter<IMainView, MainModel>
         _preferencesService = preferencesService;
 
         Model = new MainModel();
-        View = viewFactory.Create<IMainView>();
+        View = view;
         View.DataContext = Model;
 
         Model.Layout = _dockService.Layout;

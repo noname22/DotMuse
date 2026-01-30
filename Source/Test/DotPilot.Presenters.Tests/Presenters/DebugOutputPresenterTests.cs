@@ -1,9 +1,7 @@
 using AwesomeAssertions;
-using DotPilot.Abstractions.Services;
 using DotPilot.Abstractions.Messaging;
 using DotPilot.Models;
 using DotPilot.Tests.Common;
-using DotPilot.Abstractions;
 using DotPilot.Abstractions.Views;
 using DotPilot.Presenters;
 using Moq;
@@ -13,7 +11,6 @@ namespace DotPilot.Presenters.Tests.Presenters;
 public class DebugOutputPresenterTests
 {
     private readonly Mock<IOutputView> _viewMock;
-    private readonly Mock<IViewFactory> _viewFactoryMock;
     private readonly TestMessenger _messenger;
     private readonly AppModel _appModel;
     private readonly DebugOutputPresenter _sut;
@@ -21,24 +18,13 @@ public class DebugOutputPresenterTests
     public DebugOutputPresenterTests()
     {
         _viewMock = new Mock<IOutputView>();
-        _viewFactoryMock = new Mock<IViewFactory>();
-        _viewFactoryMock.Setup(f => f.Create<IOutputView>()).Returns(_viewMock.Object);
-
         _messenger = new TestMessenger();
-
         _appModel = new AppModel();
 
         _sut = new DebugOutputPresenter(
-            _viewFactoryMock.Object,
+            _viewMock.Object,
             _messenger,
             _appModel);
-    }
-
-    [Test]
-    public void Constructor_CreatesViewViaFactory()
-    {
-        // Assert
-        _viewFactoryMock.Verify(f => f.Create<IOutputView>(), Times.Once);
     }
 
     [Test]

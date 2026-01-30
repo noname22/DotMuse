@@ -13,10 +13,9 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
 
     public IErrorListView View { get; }
     public ErrorListModel Model { get; }
-    IView IPresenter.View => View;
 
     public ErrorListPresenter(
-        IViewFactory viewFactory,
+        IErrorListView view,
         IMessenger messenger,
         AppModel appModel)
     {
@@ -24,7 +23,7 @@ public class ErrorListPresenter : IPresenter<IErrorListView, ErrorListModel>
         _appModel = appModel;
 
         Model = new ErrorListModel();
-        View = viewFactory.Create<IErrorListView>();
+        View = view;
         View.DataContext = Model;
         View.Title = "Error List";
         View.Id = "ErrorList";

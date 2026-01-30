@@ -30,10 +30,9 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
 
     public ISolutionExplorerView View { get; }
     public SolutionExplorerModel Model { get; }
-    IView IPresenter.View => View;
 
     public SolutionExplorerPresenter(
-        IViewFactory viewFactory,
+        ISolutionExplorerView view,
         ISolutionService solutionService,
         IFileDialogService fileDialogService,
         IFileSystem fs,
@@ -47,7 +46,7 @@ public class SolutionExplorerPresenter : IPresenter<ISolutionExplorerView, Solut
         _processRunner = processRunner;
 
         Model = new SolutionExplorerModel();
-        View = viewFactory.Create<ISolutionExplorerView>();
+        View = view;
         View.DataContext = Model;
         View.Title = "Solution Explorer";
         View.Id = "SolutionExplorer";

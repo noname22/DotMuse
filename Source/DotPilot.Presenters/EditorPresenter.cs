@@ -26,7 +26,6 @@ public sealed class EditorPresenter : IPresenter<IEditorView, EditorModel>, IDis
 
     public IEditorView View { get; }
     public EditorModel Model { get; }
-    IView IPresenter.View => View;
 
     public EditorPresenter(
         IViewFactory viewFactory,

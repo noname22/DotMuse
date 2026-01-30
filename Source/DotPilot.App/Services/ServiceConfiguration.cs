@@ -82,13 +82,21 @@ internal static class ServiceConfiguration
     {
         services.AddSingleton<DocumentDockFactory>(sp =>
         {
-            // Get views via their presenter singletons
-            var solutionExplorerView = sp.GetRequiredService<SolutionExplorerPresenter>().View;
-            var errorListView = sp.GetRequiredService<ErrorListPresenter>().View;
-            var buildOutputView = sp.GetRequiredService<BuildOutputPresenter>().View;
-            var debugOutputView = sp.GetRequiredService<DebugOutputPresenter>().View;
-            var callStackView = sp.GetRequiredService<CallStackPresenter>().View;
-            var localsView = sp.GetRequiredService<LocalsPresenter>().View;
+            // Get views directly from DI
+            var solutionExplorerView = sp.GetRequiredService<ISolutionExplorerView>();
+            var errorListView = sp.GetRequiredService<IErrorListView>();
+            var buildOutputView = sp.GetRequiredKeyedService<IOutputView>("BuildOutput");
+            var debugOutputView = sp.GetRequiredKeyedService<IOutputView>("DebugOutput");
+            var callStackView = sp.GetRequiredService<ICallStackView>();
+            var localsView = sp.GetRequiredService<ILocalsView>();
+
+            // Ensure presenters are resolved to wire up event handlers
+            _ = sp.GetRequiredService<SolutionExplorerPresenter>();
+            _ = sp.GetRequiredService<ErrorListPresenter>();
+            _ = sp.GetRequiredService<BuildOutputPresenter>();
+            _ = sp.GetRequiredService<DebugOutputPresenter>();
+            _ = sp.GetRequiredService<CallStackPresenter>();
+            _ = sp.GetRequiredService<LocalsPresenter>();
 
             var factory = new DocumentDockFactory(
                 solutionExplorerView,
@@ -117,13 +125,19 @@ internal static class ServiceConfiguration
 
     private static void ConfigureMvpViews(IServiceCollection services)
     {
-        services.AddTransient<ICallStackView, CallStackView>();
+        // Static tool views are singletons
+        services.AddSingleton<ICallStackView, CallStackView>();
+        services.AddSingleton<IErrorListView, ErrorListView>();
+        services.AddSingleton<ILocalsView, LocalsView>();
+        services.AddSingleton<IMainView, MainView>();
+        services.AddSingleton<ISolutionExplorerView, SolutionExplorerView>();
+
+        // Two instances of OutputView with different keys
+        services.AddKeyedSingleton<IOutputView, OutputView>("BuildOutput");
+        services.AddKeyedSingleton<IOutputView, OutputView>("DebugOutput");
+
+        // EditorView stays transient (created per document)
         services.AddTransient<IEditorView, EditorView>();
-        services.AddTransient<IErrorListView, ErrorListView>();
-        services.AddTransient<ILocalsView, LocalsView>();
-        services.AddTransient<IMainView, MainView>();
-        services.AddTransient<IOutputView, OutputView>();
-        services.AddTransient<ISolutionExplorerView, SolutionExplorerView>();
     }
 
     private static void ConfigureMvpPresenters(IServiceCollection services)

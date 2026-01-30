@@ -10,11 +10,9 @@ using DotPilot.Models;
 using DotPilot.Presenters;
 using DotPilot.Views;
 using DotPilot.Views.Dock;
-using DotPilot.Views.Documents;
 using DotPilot.Views.Editor;
 using DotPilot.Views.Factories;
 using DotPilot.Views.Threading;
-using DotPilot.Views.Tools;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 

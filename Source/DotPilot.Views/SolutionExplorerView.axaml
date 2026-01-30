@@ -6,7 +6,7 @@
              xmlns:converters="using:DotPilot.Views.Converters"
              xmlns:mi="using:Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="450"
-             x:Class="DotPilot.Views.Tools.SolutionExplorerView"
+             x:Class="DotPilot.Views.SolutionExplorerView"
              x:DataType="models:SolutionExplorerModel"
              Background="#252526">
 

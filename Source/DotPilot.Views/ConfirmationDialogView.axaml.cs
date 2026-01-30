@@ -2,14 +2,14 @@ using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace DotPilot.Views.Dialogs;
+namespace DotPilot.Views;
 
-public partial class ConfirmationDialog : Window
+public partial class ConfirmationDialogView : Window
 {
     public string Message { get; set; } = "Are you sure?";
     public bool Confirmed { get; private set; }
 
-    public ConfirmationDialog()
+    public ConfirmationDialogView()
     {
         InitializeComponent();
     }

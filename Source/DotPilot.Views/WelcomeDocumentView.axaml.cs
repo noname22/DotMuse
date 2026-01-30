@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace DotPilot.Views.Documents;
+namespace DotPilot.Views;
 
 public partial class WelcomeDocumentView : UserControl
 {

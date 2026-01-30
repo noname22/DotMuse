@@ -9,7 +9,6 @@ using Avalonia.Interactivity;
 using DotPilot.Abstractions.Services;
 using DotPilot.Models;
 using DotPilot.Abstractions.Views;
-using DotPilot.Views.Dialogs;
 using DotPilot.Views.Utilities;
 
 namespace DotPilot.Views;
@@ -151,7 +150,7 @@ public partial class MainView : Window, IMainView
 
     public async Task ShowFatalErrorAsync(string message)
     {
-        var dialog = new ErrorDialog(message);
+        var dialog = new ErrorDialogView(message);
         await dialog.ShowDialog(this);
     }
 

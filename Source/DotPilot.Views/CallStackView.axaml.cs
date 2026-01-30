@@ -3,7 +3,7 @@ using Avalonia.Input;
 using DotPilot.Models;
 using DotPilot.Abstractions.Views;
 
-namespace DotPilot.Views.Tools;
+namespace DotPilot.Views;
 
 public partial class CallStackView : UserControl, ICallStackView
 {

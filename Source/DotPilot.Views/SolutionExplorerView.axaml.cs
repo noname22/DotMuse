@@ -5,11 +5,10 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DotPilot.Models;
 using DotPilot.Abstractions.Views;
-using DotPilot.Views.Dialogs;
 using Material.Icons;
 using Material.Icons.Avalonia;
 
-namespace DotPilot.Views.Tools;
+namespace DotPilot.Views;
 
 public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
 {
@@ -219,14 +218,14 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
     public async Task<bool> ConfirmDeleteAsync(string itemDescription, bool isProject = false)
     {
         var dialog = isProject
-            ? new ConfirmationDialog
+            ? new ConfirmationDialogView
             {
                 Title = "Delete Project",
                 Message = $"Are you sure you want to delete the project '{itemDescription}'?\n\n" +
                           "This will remove the project from the solution and permanently delete all project files from disk.\n\n" +
                           "This action cannot be undone."
             }
-            : new ConfirmationDialog
+            : new ConfirmationDialogView
             {
                 Title = "Delete",
                 Message = $"Are you sure you want to delete '{itemDescription}'?"
@@ -242,14 +241,14 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
     public async Task<bool> ConfirmDeleteMultipleAsync(int count, bool areProjects = false)
     {
         var dialog = areProjects
-            ? new ConfirmationDialog
+            ? new ConfirmationDialogView
             {
                 Title = "Delete Projects",
                 Message = $"Are you sure you want to delete {count} projects?\n\n" +
                           "This will remove the projects from the solution and permanently delete all project files from disk.\n\n" +
                           "This action cannot be undone."
             }
-            : new ConfirmationDialog
+            : new ConfirmationDialogView
             {
                 Title = "Delete",
                 Message = $"Are you sure you want to delete {count} items?"
@@ -271,7 +270,7 @@ public partial class SolutionExplorerView : UserControl, ISolutionExplorerView
         if (conflictingNames.Count > maxDisplayed)
             fileList += $"\n\n+{conflictingNames.Count - maxDisplayed} more item(s)";
 
-        var dialog = new ConfirmationDialog
+        var dialog = new ConfirmationDialogView
         {
             Title = "Confirm Overwrite",
             Message = $"The following items already exist in the destination:\n\n{fileList}\n\nDo you want to overwrite them?"

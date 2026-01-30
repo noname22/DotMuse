@@ -15,7 +15,7 @@ using EditorZoomRequestedEventArgs = DotPilot.Views.Editor.ZoomRequestedEventArg
 using EditorTextContentChangedEventArgs = DotPilot.Views.Editor.TextContentChangedEventArgs;
 using EditorNavigationRequestedEventArgs = DotPilot.Views.Editor.NavigationRequestedEventArgs;
 
-namespace DotPilot.Views.Documents;
+namespace DotPilot.Views;
 
 #pragma warning disable CA1001 // Type owns disposable field - disposed in OnUnloaded (Avalonia lifecycle)
 public partial class CodeEditorDocumentView : UserControl, IServiceConsumer

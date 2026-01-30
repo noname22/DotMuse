@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="DotPilot.Views.Dialogs.ConfirmationDialog"
+        x:Class="DotPilot.Views.ConfirmationDialogView"
         Title="Confirm"
         Width="400" MinHeight="150" MaxHeight="400"
         SizeToContent="Height"

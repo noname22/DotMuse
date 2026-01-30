@@ -1,15 +1,15 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace DotPilot.Views.Dialogs;
+namespace DotPilot.Views;
 
-public partial class InputDialog : Window
+public partial class InputDialogView : Window
 {
     public string Prompt { get; set; } = "Enter value:";
     public string InputText { get; set; } = string.Empty;
     public bool Confirmed { get; private set; }
 
-    public InputDialog()
+    public InputDialogView()
     {
         InitializeComponent();
         Title = "Input";

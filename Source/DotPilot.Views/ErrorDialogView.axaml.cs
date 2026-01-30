@@ -1,16 +1,16 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace DotPilot.Views.Dialogs;
+namespace DotPilot.Views;
 
-public partial class ErrorDialog : Window
+public partial class ErrorDialogView : Window
 {
-    public ErrorDialog()
+    public ErrorDialogView()
     {
         InitializeComponent();
     }
 
-    public ErrorDialog(string message) : this()
+    public ErrorDialogView(string message) : this()
     {
         MessageText.Text = message;
     }

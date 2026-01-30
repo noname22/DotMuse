@@ -3,7 +3,7 @@ using Avalonia.Interactivity;
 using DotPilot.Models;
 using DotPilot.Abstractions.Views;
 
-namespace DotPilot.Views.Tools;
+namespace DotPilot.Views;
 
 public partial class LocalsView : UserControl, ILocalsView
 {

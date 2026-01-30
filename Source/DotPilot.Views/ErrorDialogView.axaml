@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mi="using:Material.Icons.Avalonia"
-        x:Class="DotPilot.Views.Dialogs.ErrorDialog"
+        x:Class="DotPilot.Views.ErrorDialogView"
         Title="Error"
         Width="450" MinHeight="150" MaxHeight="400"
         SizeToContent="Height"

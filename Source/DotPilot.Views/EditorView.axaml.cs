@@ -12,7 +12,7 @@ using ViewZoomRequestedEventArgs = DotPilot.Abstractions.Views.ZoomRequestedEven
 using ViewTextContentChangedEventArgs = DotPilot.Abstractions.Views.TextContentChangedEventArgs;
 using ViewNavigationRequestedEventArgs = DotPilot.Abstractions.Views.NavigationRequestedEventArgs;
 
-namespace DotPilot.Views.Documents;
+namespace DotPilot.Views;
 
 public partial class EditorView : UserControl, IEditorView, IServiceConsumer
 {

@@ -8,7 +8,7 @@ using Avalonia.Interactivity;
 using DotPilot.Abstractions.Views;
 using DotPilot.Models;
 
-namespace DotPilot.Views.Tools;
+namespace DotPilot.Views;
 
 public partial class OutputView : UserControl, IOutputView
 {

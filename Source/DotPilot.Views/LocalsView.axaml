@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:models="using:DotPilot.Models"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="200"
-             x:Class="DotPilot.Views.Tools.LocalsView"
+             x:Class="DotPilot.Views.LocalsView"
              x:DataType="models:LocalsModel"
              Background="#1E1E1E">
 

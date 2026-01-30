@@ -4,7 +4,7 @@ using DotPilot.Abstractions.Messaging;
 using DotPilot.Services;
 using DotPilot.Tests.Common;
 
-namespace DotPilot.Services.Debugging.Tests;
+namespace DotPilot.Services.Tests;
 
 public sealed class BreakpointServiceTests
 {

@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using DotPilot.Abstractions.Services;
 using DotPilot.Services;
 
-namespace DotPilot.Core.Tests.Services;
+namespace DotPilot.Services.Tests;
 
 public sealed class NavigationHistoryServiceTests
 {

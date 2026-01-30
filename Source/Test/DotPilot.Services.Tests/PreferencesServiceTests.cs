@@ -5,7 +5,7 @@ using DotPilot.Abstractions.Services;
 using DotPilot.Services;
 using Moq;
 
-namespace DotPilot.Core.Tests.Services;
+namespace DotPilot.Services.Tests;
 
 public sealed class PreferencesServiceTests
 {

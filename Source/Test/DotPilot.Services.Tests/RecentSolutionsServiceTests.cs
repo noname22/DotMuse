@@ -6,7 +6,7 @@ using DotPilot.Services;
 using DotPilot.Tests.Common;
 using Moq;
 
-namespace DotPilot.Core.Tests.Services;
+namespace DotPilot.Services.Tests;
 
 public sealed class RecentSolutionsServiceTests
 {

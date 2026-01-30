@@ -8,7 +8,7 @@ using DotPilot.Tests.Common;
 using Microsoft.Extensions.Logging;
 using Moq;
 
-namespace DotPilot.Services.Debugging.Tests;
+namespace DotPilot.Services.Tests;
 
 public sealed class DebugServiceTests : IDisposable
 {

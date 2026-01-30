@@ -1,7 +1,7 @@
 using System;
 using Avalonia.Logging;
 
-namespace DotPilot.App.Desktop;
+namespace DotPilot.App;
 
 internal sealed class FilteredLogSink : ILogSink
 {

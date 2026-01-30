@@ -1,10 +1,9 @@
 using System;
 using Avalonia;
 using Avalonia.Logging;
-using DotPilot.App;
 using Microsoft.Build.Locator;
 
-namespace DotPilot.App.Desktop;
+namespace DotPilot.App;
 
 internal static class Program
 {

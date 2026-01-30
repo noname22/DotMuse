@@ -9,10 +9,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 dotnet build Source/DotPilot.slnx
 
 # Build specific project
-dotnet build Source/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj
+dotnet build Source/DotPilot.App/DotPilot.App.csproj
 
 # Run the application
-dotnet run --project Source/DotPilot.App.Desktop/DotPilot.App.Desktop.csproj
+dotnet run --project Source/DotPilot.App/DotPilot.App.csproj
 ```
 
 ## Code Quality
@@ -43,8 +43,7 @@ Source/
 ├── DotPilot.Models/                    # Observable models
 ├── DotPilot.Presenters/                # UI business logic
 ├── DotPilot.Views/                     # XAML views
-├── DotPilot.App/                       # App shell, DI configuration
-├── DotPilot.App.Desktop/               # Desktop entry point
+├── DotPilot.App/                       # App shell, DI configuration, desktop entry point
 └── DotPilot.Resources/                 # Shared resources, fonts
 ```
 
@@ -110,7 +109,7 @@ find Source -name "*.cs" -not -path "*/obj/*" \
 
 ## Entry Points
 
-- **Desktop:** `Source/DotPilot.App.Desktop/Program.cs`
+- **Desktop:** `Source/DotPilot.App/Program.cs`
 - **DI Setup:** `DotPilot.App.Services.ServiceConfiguration`
 
 ## Testing

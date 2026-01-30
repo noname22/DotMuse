@@ -2,7 +2,6 @@
   <Project Path="DotPilot.Abstractions/DotPilot.Abstractions.csproj" />
   <Project Path="DotPilot.Models/DotPilot.Models.csproj" />
   <Project Path="DotPilot.App/DotPilot.App.csproj" />
-  <Project Path="DotPilot.App.Desktop/DotPilot.App.Desktop.csproj" />
   <Project Path="DotPilot.Services/DotPilot.Services.csproj" />
   <Project Path="DotPilot.Resources/DotPilot.Resources.csproj" />
   <Project Path="DotPilot.Presenters/DotPilot.Presenters.csproj" />

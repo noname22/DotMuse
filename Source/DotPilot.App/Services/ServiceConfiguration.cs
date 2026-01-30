@@ -20,7 +20,7 @@ using Microsoft.Extensions.Logging;
 
 namespace DotPilot.App.Services;
 
-public static class ServiceConfiguration
+internal static class ServiceConfiguration
 {
     public static void ConfigureServices(IServiceCollection services)
     {

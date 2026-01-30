@@ -1,6 +1,6 @@
 using DotPilot.Core.Messaging;
-using DotPilot.Ui.Abstractions;
-using DotPilot.Ui.Abstractions.Views;
+using DotPilot.Abstractions;
+using DotPilot.Abstractions.Views;
 using DotPilot.Models;
 
 namespace DotPilot.Ui.Presenters;

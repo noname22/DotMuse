@@ -1,7 +1,7 @@
 using Avalonia.Input;
 using DotPilot.Models;
 
-namespace DotPilot.Ui.Abstractions.Views;
+namespace DotPilot.Abstractions.Views;
 
 public interface IMainView : IView
 {

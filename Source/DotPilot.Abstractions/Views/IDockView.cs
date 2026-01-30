@@ -1,4 +1,4 @@
-namespace DotPilot.Ui.Abstractions;
+namespace DotPilot.Abstractions.Views;
 
 public enum DockPosition { Left, Right, Top, Bottom }
 

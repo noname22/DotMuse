@@ -2,8 +2,8 @@ using AwesomeAssertions;
 using DotPilot.Core.Messaging;
 using DotPilot.Models;
 using DotPilot.Tests.Common;
-using DotPilot.Ui.Abstractions;
-using DotPilot.Ui.Abstractions.Views;
+using DotPilot.Abstractions;
+using DotPilot.Abstractions.Views;
 using DotPilot.Ui.Presenters;
 using Moq;
 

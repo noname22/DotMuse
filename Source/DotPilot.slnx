@@ -1,7 +1,6 @@
 <Solution>
   <Project Path="DotPilot.Abstractions/DotPilot.Abstractions.csproj" />
   <Project Path="DotPilot.Models/DotPilot.Models.csproj" />
-  <Project Path="DotPilot.Ui.Abstractions/DotPilot.Ui.Abstractions.csproj" />
   <Project Path="DotPilot.App/DotPilot.App.csproj" />
   <Project Path="DotPilot.App.Desktop/DotPilot.App.Desktop.csproj" />
   <Project Path="DotPilot.Core/DotPilot.Core.csproj" />

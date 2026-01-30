@@ -1,4 +1,6 @@
-namespace DotPilot.Ui.Abstractions;
+using DotPilot.Abstractions.Views;
+
+namespace DotPilot.Abstractions;
 
 public interface IPresenter
 {

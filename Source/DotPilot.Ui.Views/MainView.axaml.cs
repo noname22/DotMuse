@@ -8,7 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using DotPilot.Abstractions.Services;
 using DotPilot.Models;
-using DotPilot.Ui.Abstractions.Views;
+using DotPilot.Abstractions.Views;
 using DotPilot.Ui.Views.Dialogs;
 using DotPilot.Ui.Views.Utilities;
 

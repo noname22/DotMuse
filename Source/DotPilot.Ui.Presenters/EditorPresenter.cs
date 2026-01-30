@@ -4,8 +4,8 @@ using DotPilot.Core.Messaging;
 using DotPilot.Services;
 using DotPilot.Services.Roslyn;
 using DotPilot.Models;
-using DotPilot.Ui.Abstractions;
-using DotPilot.Ui.Abstractions.Views;
+using DotPilot.Abstractions;
+using DotPilot.Abstractions.Views;
 using Microsoft.CodeAnalysis;
 using Location = DotPilot.Models.Location;
 

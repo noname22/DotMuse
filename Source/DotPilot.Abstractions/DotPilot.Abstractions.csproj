@@ -5,6 +5,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Material.Icons" />
     <PackageReference Include="System.IO.Abstractions" />
   </ItemGroup>
 

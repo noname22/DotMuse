@@ -2,11 +2,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using DotPilot.App.Services;
 using DotPilot.Abstractions.Services;
-using DotPilot.Ui.Abstractions.Services;
-using DotPilot.Ui.Views.Editor;
+using DotPilot.App.Services;
 using DotPilot.Ui.Presenters;
+using DotPilot.Ui.Views.Editor;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DotPilot.App;

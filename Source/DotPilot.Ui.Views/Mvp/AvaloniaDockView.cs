@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using DotPilot.Ui.Abstractions;
+using DotPilot.Abstractions.Views;
 using DotPilot.Ui.Views.Dock;
 
 namespace DotPilot.Ui.Views.Factories;

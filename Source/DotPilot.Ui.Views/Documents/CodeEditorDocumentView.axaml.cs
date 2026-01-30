@@ -7,7 +7,7 @@ using DotPilot.Core.Messaging;
 using DotPilot.Services;
 using DotPilot.Services.Roslyn;
 using DotPilot.Models;
-using DotPilot.Ui.Abstractions.Views;
+using DotPilot.Abstractions.Views;
 using DotPilot.Ui.Views.Editor;
 using Microsoft.Extensions.DependencyInjection;
 using Location = DotPilot.Models.Location;

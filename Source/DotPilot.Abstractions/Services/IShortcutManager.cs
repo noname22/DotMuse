@@ -1,6 +1,6 @@
 using Avalonia.Input;
 
-namespace DotPilot.Ui.Abstractions.Services;
+namespace DotPilot.Abstractions.Services;
 
 public interface IShortcutManager
 {

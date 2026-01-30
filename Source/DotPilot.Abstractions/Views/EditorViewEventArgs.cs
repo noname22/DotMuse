@@ -1,4 +1,4 @@
-namespace DotPilot.Ui.Abstractions.Views;
+namespace DotPilot.Abstractions.Views;
 
 public sealed class BreakpointToggledEventArgs(string filePath, int line) : EventArgs
 {
